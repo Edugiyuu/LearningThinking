@@ -234,6 +234,13 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **HOST · H2 Hora do power-up (qual):** "A Bia_07 ganhou um power-up!", a Aqua dela e os dois cartões de power-up; o sorteado fica aceso (laranja, com a seta) e o outro apagado. Embaixo, a faixa "Vale na próxima pergunta: a Bia_07 está no Dobro ou nada!".
 - Nas duas, "Pular → (espaço)". As Aquas soltas saem de `web/scripts/gerar-cenas-quiz.py`.
 
+**Passo 7, feito (à espera da revisão do autor): o samurai.** Três telas no fim da fileira das cenas e três poses novas no quadro da Aqua (linha "SAMURAI").
+- **C6a · em guarda** ("Duelo pelo 1º lugar!"): o Theo, com a plaquinha "2º", segura a espada para cima; a Mari tem a plaquinha amarela "1º".
+- **C6b · o corte** ("Ele some e corta a plaquinha da Mari"): o palco fica escuro por um instante (o *flash* invertido), do Theo sobra só o contorno com linhas de velocidade, e um risco branco atravessa a tela na diagonal, passando pela plaquinha "1º".
+- **C6c · do outro lado** ("O Theo passou a Mari!"): o Theo aparece à direita, de costas, guardando a espada na bainha ("tchin!"), já com a plaquinha "1º"; a da Mari se partiu em "1" e "º", que caem no chão, e ela leva o susto. A Aqua da Mari não sofre nada.
+- **Poses novas** (em `web/scripts/gerar-quadros-aqua-quiz.py`): em guarda (espada na porta direita: cabo preto, guarda amarela, lâmina fina cinza), sumiu (só o contorno) e de costas (sem olhos, porque é a parte de trás, com a bainha preta). A espada é um objeto ao lado do bracinho; o bracinho continua 2 × 2.
+- **Animação proposta:** C6a parado ~0,8 s → C6b dura ~0,3 s (o risco cresce com `scaleX`, a tela treme 4 px) → C6c, as metades caem com um pulinho e o "tchin!" aparece. ~2,5 s no total.
+
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 
 **Próximos:** telas de power-up do aluno → ajustes em P2, P5, P6 e D6.

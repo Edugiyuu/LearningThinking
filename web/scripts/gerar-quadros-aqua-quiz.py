@@ -81,6 +81,27 @@ def no_buraco(fase):
     return chao() + rachas + corpo("baixo")
 
 
+LAMINA = "#B8C2CC"
+
+
+def espada_em_pe(ox, oy):
+    # a espada na mão direita (a porta 2 x 2), lâmina para cima: cabo, guarda amarela e lâmina fina
+    return [(ox + 18, oy + 3, 2, 1, PRETO), (ox + 17, oy + 2, 4, 1, AMARELO), (ox + 19, oy - 7, 1, 9, LAMINA)]
+
+
+def samurai(fase):
+    ox, oy = OX, OY
+    if fase == 1:  # em guarda, olhando para quem vai ser ultrapassado
+        return chao() + corpo("lado") + espada_em_pe(ox, oy)
+    if fase == 2:  # sumiu: fica só o contorno (o rastro) e as linhas de velocidade
+        rastro = [(ox + 2, oy, 16, 1, CLARO), (ox + 2, oy + 9, 16, 1, CLARO), (ox + 2, oy, 1, 10, CLARO), (ox + 17, oy, 1, 10, CLARO)]
+        return chao() + rastro + [(ox + 20, oy + 3, 6, 1, CLARO), (ox + 21, oy + 6, 7, 1, CLARO)]
+    # de costas, guardando a espada na bainha (sem olhos: é a parte de trás)
+    c = [(ox + 2, oy, 16, 10, AQUA), (ox, oy + 4, 2, 2, PORTA), (ox + 18, oy + 4, 2, 2, PORTA), (ox + 4, oy + 10, 2, 2, AQUA), (ox + 14, oy + 10, 2, 2, AQUA)]
+    c += [(ox - 5, oy + 7, 7, 2, PRETO), (ox + 2, oy + 6, 1, 4, AMARELO), (ox + 3, oy + 7, 3, 2, PRETO)]
+    return chao() + c + estrela(ox - 8, oy + 2)
+
+
 def letra_z(x, y, s, cor):
     diagonal = [(x + s - 1 - i, y + i) for i in range(1, s - 1)]
     return [(x, y, s, 1, cor), (x, y + s - 1, s, 1, cor)] + pts(diagonal, cor)
@@ -108,6 +129,12 @@ QUADROS = {
         ("1 o chão racha", no_buraco(1)),
         ("2 caindo", no_buraco(2)),
         ("3 sumiu", no_buraco(3)),
+    ],
+    # quem ultrapassa alguém no placar (pedido do autor)
+    "samurai": [
+        ("1 em guarda", samurai(1)),
+        ("2 sumiu (rastro)", samurai(2)),
+        ("3 de costas, guarda a espada", samurai(3)),
     ],
     # igual ao "dormindo" de web/components/aqua-animada.tsx (respira e solta os Z)
     "dormindo": [

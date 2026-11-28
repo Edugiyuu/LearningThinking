@@ -36,18 +36,20 @@ def aqua(apelido, cel, gx, dy=0):
     return [(x + gx, y + gy, w, h, c) for x, y, w, h, c in pintar(sem_chao(cel), COR[apelido])], (apelido, gx + 15, gy + 25)
 
 
-def palco(itens, chao=True, buraco=False, extra=()):
+def palco(itens, chao=True, buraco=False, extra=(), fundo="#F7F7FA", svg_extra=""):
     rects, nomes = [], []
     for r, n in itens:
         rects += r
         if n: nomes.append(n)
+    escuro = fundo != "#F7F7FA"
     partes = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{LARG}" height="{ALT}" viewBox="0 0 {LARG} {ALT}" shape-rendering="crispEdges">',
-              f'<rect width="{LARG}" height="{ALT}" rx="24" fill="#F7F7FA"/>']
-    if chao: partes.append(f'<rect x="0" y="{CHAO*U}" width="{LARG}" height="{U}" fill="#C7C7CC"/>')
+              f'<rect width="{LARG}" height="{ALT}" rx="24" fill="{fundo}"/>']
+    if chao: partes.append(f'<rect x="0" y="{CHAO*U}" width="{LARG}" height="{U}" fill="{"#3A3A3C" if escuro else "#C7C7CC"}"/>')
     if buraco: partes.append(f'<rect x="0" y="{(CHAO-2)*U}" width="{LARG}" height="{ALT-(CHAO-2)*U}" fill="#1D1D1F"/>')
     for x, y, w, h, c in list(extra) + rects:
         partes.append(f'<rect x="{x*U}" y="{y*U}" width="{w*U}" height="{h*U}" fill="{c}"/>')
-    cor_nome = "#FFFFFF" if buraco else "#1D1D1F"
+    partes.append(svg_extra)
+    cor_nome = "#FFFFFF" if (buraco or escuro) else "#1D1D1F"
     for n, x, y in nomes:
         partes.append(f'<text x="{x*U}" y="{min(y*U + 14, ALT - 10)}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="18" fill="{cor_nome}">{n}</text>')
     partes.append('</svg>')
@@ -88,6 +90,35 @@ def coroa(gx):
     y = CHAO - 22 + 8 - 2 - 3  # em cima da cabeça no quadro "comemora" (dy = -2)
     return [(gx + 11, y + 2, 6, 2, "#F5B82E"), (gx + 11, y, 2, 2, "#F5B82E"), (gx + 13, y + 1, 2, 1, "#F5B82E"), (gx + 15, y, 2, 2, "#F5B82E")]
 cenas["primeiro"] = palco([aqua("Theo", Q("chutar", 3), 18), (coroa(18), None), aqua("Mari", Q("chutada", 0), 66)])
+
+# 6 · Samurai (pedido do autor): quem ultrapassa some, corta e aparece do outro lado.
+# Quem leva o corte é a plaquinha da posição, nunca a Aqua.
+def plaquinha(gx, texto, cor="#F5B82E", dx=0, dy=0, giro=0):
+    x, y = (gx + 10 + dx) * U, (CHAO - 22 + 3 + dy) * U  # em cima da cabeça
+    w, h = 10 * U, 5 * U
+    meio = f'translate({x + w / 2} {y + h / 2}) rotate({giro}) translate({-w / 2} {-h / 2})'
+    return (f'<g transform="{meio}"><rect width="{w}" height="{h}" rx="6" fill="{cor}"/>'
+            f'<text x="{w / 2}" y="{h / 2 + 8}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="22" fill="#1D1D1F">{texto}</text></g>')
+
+
+def metade(gx, texto, lado, dy, giro):
+    """Meia plaquinha caindo depois do corte."""
+    w, h = 5 * U, 5 * U
+    x, y = (gx + 10 + (0 if lado == "esq" else 5) + (-9 if lado == "esq" else 9)) * U, (CHAO - 22 + 3 + dy) * U
+    return (f'<g transform="translate({x + w / 2} {y + h / 2}) rotate({giro}) translate({-w / 2} {-h / 2})">'
+            f'<rect width="{w}" height="{h}" rx="4" fill="#F5B82E"/>'
+            f'<text x="{w / 2}" y="{h / 2 + 8}" text-anchor="middle" font-family="Inter" font-weight="800" font-size="22" fill="#1D1D1F">{texto}</text></g>')
+
+
+# o risco passa pelo meio da plaquinha da Mari (x 125, y 40,5 em células)
+corte = '<polygon points="200 60 230 52 1240 392 1210 400" fill="#FFFFFF"/>'
+cenas["samurai_a"] = palco([aqua("Theo", Q("samurai", 0), 40), aqua("Mari", q.corpo("normal"), 110)],
+                           svg_extra=plaquinha(40, "2º", cor="#E5E5EA") + plaquinha(110, "1º"))
+cenas["samurai_b"] = palco([aqua("Theo", Q("samurai", 1), 40), aqua("Mari", q.corpo("normal"), 110)],
+                           fundo="#1D1D1F", svg_extra=plaquinha(110, "1º") + corte)
+cenas["samurai_c"] = palco([aqua("Mari", Q("chutada", 0), 110), aqua("Theo", Q("samurai", 2), 150)],
+                           svg_extra=metade(110, "1", "esq", 13, -24) + metade(110, "º", "dir", 14, 30) + plaquinha(150, "1º")
+                           + f'<text x="{150 * U}" y="{(CHAO - 22 + 9) * U}" font-family="Inter" font-weight="700" font-size="20" fill="#6E6E73">tchin!</text>')
 
 
 def solta(apelido, cel, u=8):
