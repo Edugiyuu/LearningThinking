@@ -204,9 +204,15 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - As cenas saem de `web/scripts/gerar-cenas-quiz.py`, que monta o palco com os quadros do passo 4.
 - **Decidido pela IA:** com muitos alunos, a cena mostra até ~6 Aquas por vez (a seção 4 falava em ~12; com o tamanho que dá para ver no projetor, cabem 6 lado a lado). Quais aparecem: quem acertou mais rápido e quem errou estando no topo.
 
+**Passo 6, feito (à espera da revisão do autor):** na primeira fileira da seção HOST v2, depois dos quadros da Aqua.
+- **HOST · P3c contagem 3, 2, 1:** antes de cada pergunta. Um círculo teal com o número grande, a Aqua olhando para ele, "Prepare-se!", o tipo e o tempo da pergunta ("Alternativas · 20 s · quanto mais rápido, mais pontos") e a sequência "3 · 2 · 1 · já!". Cada número dura 1 s, com um bipe; o "já!" é mais agudo.
+- **HOST · H1 Hora do power-up (quem ganha):** três cartões, o 1º, o 2º e o 3º, cada um com a Aqua, o apelido e os pontos. Uma luz passa de cartão em cartão, cada vez mais devagar, e para num deles (≈ 3 s, com o som da roleta). O escolhido fica com a borda teal, uma seta ▼ em cima e a Aqua comemorando.
+- **HOST · H2 Hora do power-up (qual):** "A Bia_07 ganhou um power-up!", a Aqua dela e os dois cartões de power-up; o sorteado fica aceso (laranja, com a seta) e o outro apagado. Embaixo, a faixa "Vale na próxima pergunta: a Bia_07 está no Dobro ou nada!".
+- Nas duas, "Pular → (espaço)". As Aquas soltas saem de `web/scripts/gerar-cenas-quiz.py`.
+
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 
-**Próximos:** contagem 3, 2, 1 e a "Hora do power-up" → telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
+**Próximos:** telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
 
 ## Nomes técnicos
 

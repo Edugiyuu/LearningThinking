@@ -89,6 +89,21 @@ def coroa(gx):
     return [(gx + 11, y + 2, 6, 2, "#F5B82E"), (gx + 11, y, 2, 2, "#F5B82E"), (gx + 13, y + 1, 2, 1, "#F5B82E"), (gx + 15, y, 2, 2, "#F5B82E")]
 cenas["primeiro"] = palco([aqua("Theo", Q("chutar", 3), 18), (coroa(18), None), aqua("Mari", Q("chutada", 0), 66)])
 
+
+def solta(apelido, cel, u=8):
+    """Uma Aqua sozinha, sem palco nem fundo (para a contagem e a Hora do power-up)."""
+    rects = pintar(sem_chao(cel), COR.get(apelido, q.AQUA))
+    partes = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{30*u}" height="{24*u}" viewBox="0 0 {30*u} {24*u}" shape-rendering="crispEdges">']
+    partes += [f'<rect x="{x*u}" y="{y*u}" width="{w*u}" height="{h*u}" fill="{c}"/>' for x, y, w, h, c in rects]
+    return "".join(partes) + "</svg>", []
+
+
+COR["Aqua"] = q.AQUA
+cenas["solta_aqua_espera"] = solta("Aqua", Q("chutar", 0))  # olhando para o lado, esperando o "já"
+cenas["solta_mari"] = solta("Mari", q.corpo("normal"))
+cenas["solta_bia"] = solta("Bia_07", Q("festa", 0))
+cenas["solta_lu"] = solta("Lu", q.corpo("normal"))
+
 json.dump(cenas, open(argv[1], "w", encoding="utf-8"), ensure_ascii=False)
 sys.stdout.reconfigure(encoding="utf-8")
 for k, (s, nomes) in cenas.items():
