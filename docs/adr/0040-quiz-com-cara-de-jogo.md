@@ -195,9 +195,18 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **Cor de cada aluno:** na cena, cada Aqua usa a cor do aluno; nos quadros todas estão na cor da Aqua. O autor vai decidir isso mais para frente.
 - Os quadros saem de `web/scripts/gerar-quadros-aqua-quiz.py`, com a mesma conta do componente (corpo, olhos, portas, perninhas), para o código depois só copiar as células.
 
+**Passo 5, feito (à espera da revisão do autor):** as cenas de transição, na segunda fileira da seção HOST v2. Cada uma é uma tela do projetor (1440 × 900): o topo ("Pergunta 3 de 10 · Soma ponderada · Tempo esgotado"), um título grande, uma linha de apoio, o palco com as mini-Aquas (cada aluno na sua cor, apelido embaixo) e, no rodapé, "A cena dura uns 5 s e depois vem o placar" e "Pular → (espaço)".
+- **C1a, C1b, C1c · só 1 acertou** ("Só a Mari acertou!"): a mira (quem errou leva o susto, quem não respondeu dorme) → o chute (as três voam em diagonal para fora) → "+900 para a Mari" (ela comemora sozinha; a Malu continua dormindo).
+- **C2 · todos acertaram** ("Todo mundo acertou!"): festa, todas pulando com confete.
+- **C3 · ninguém acertou** ("Ninguém acertou…"): o chão vira um buraco gigante de ponta a ponta e todas caem juntas.
+- **C4 · a maioria acertou** ("17 de 24 acertaram"): quem acertou comemora, quem errou escorrega.
+- **C5 · o 1º lugar mudou** ("O Theo passou a Mari!"): o Theo comemora com uma coroa, a Mari leva o susto.
+- As cenas saem de `web/scripts/gerar-cenas-quiz.py`, que monta o palco com os quadros do passo 4.
+- **Decidido pela IA:** com muitos alunos, a cena mostra até ~6 Aquas por vez (a seção 4 falava em ~12; com o tamanho que dá para ver no projetor, cabem 6 lado a lado). Quais aparecem: quem acertou mais rápido e quem errou estando no topo.
+
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 
-**Próximos:** cenas de transição → contagem 3, 2, 1 e a "Hora do power-up" → telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
+**Próximos:** contagem 3, 2, 1 e a "Hora do power-up" → telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
 
 ## Nomes técnicos
 
