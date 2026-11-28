@@ -33,7 +33,7 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 
 7. **Pontos: de 500 a 1000.** Responder no primeiro instante vale 1000, no último segundo vale 500, errar vale 0 (a conta do Kahoot, seção 3).
 8. **Quem ganha o power-up: uma roleta entre os 3 primeiros.** Muda o pedido 6 ("o aluno com mais pontos"): a roleta sorteia quem ganha entre o 1º, o 2º e o 3º.
-9. **O power-up é entregue durante a cena de transição e vale para a próxima pergunta.** O aluno não guarda nem escolhe a hora.
+9. ~~O power-up é entregue durante a cena de transição e vale para a próxima pergunta. O aluno não guarda nem escolhe a hora.~~ *(Mudou em 2026-11-28: ver a decisão 17.)*
 10. **Nenhum som no computador do aluno.** Todos os sons tocam só no projetor; o aluno não ganha botão de mudo.
 11. **A Aqua bagunceira age em todos os outros** (todo mundo, menos quem ganhou).
 12. **Sem power-up, errar não tira pontos; com o Dobro ou nada, tira.** Numa pergunta normal, quem erra fica com 0 naquela pergunta: só deixa de ganhar. O Dobro ou nada é o único jeito de perder pontos: acertou = 2× os pontos, errou = perde pontos. É esse risco que faz dele um power-up de "ou nada". Quem erra com ele perde **500 fixos** (autor, 2026-11-27), e o total nunca fica abaixo de 0. *(Corrigido em 2026-11-27: antes estava escrito que ninguém perde ponto nunca.)*
@@ -41,6 +41,7 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 14. **Outros power-ups (Relógio apressado, Escudo, Espiada) ficam para uma conversa à parte.** Por enquanto, só os dois do autor.
 15. **O power-up também é sorteado** (autor: "pra ficar equilibrado, é melhor sortear o power-up"). Quem ganha não escolhe: pode vir um arriscado (Dobro ou nada) ou um de atrapalhar (Aqua bagunceira). Como o Dobro ou nada pode tirar pontos, é a sorte que decide se quem ganhou leva o risco ou a vantagem.
 16. **Melhorar as perguntas atuais** (autor: "tá mais pra uma refatoração, isso é o de menos"). Revisar os 18 modelos de pergunta da [ADR-0034](0034-quiz-ao-vivo.md) (texto, alternativas, regras de sorteio). É a parte menos urgente; o que muda em cada uma ainda vai ser conversado.
+17. **O power-up fica guardado e o aluno escolhe quando usar** (autor, 2026-11-28; substitui a 9). Ele aparece guardado na tela do aluno, que pode usar ou não. **Só dá para usar durante as transições** (entre o tempo acabar e a próxima pergunta começar); quando ele usa, o power-up vale para a pergunta seguinte. **Antes da pergunta, a tela do professor mostra quem usou** (e qual).
 
 ## Proposta da IA (a alinhar)
 
@@ -153,7 +154,9 @@ A tela "Criar sala" passa a ter três cartões:
 - **Na tela "Criar sala"**, uma seção nova: "Power-ups: ligado/desligado" e "a cada [3] perguntas" (de 2 a 5).
 - **A cada N perguntas**, na cena de transição, o projetor mostra **"Hora do power-up!"**: uma roleta gira entre as Aquas do 1º, do 2º e do 3º lugar e para numa delas (decisão 8), e uma segunda roleta sorteia qual power-up ela leva (decisão 15).
 - **O aluno que ganhou** vê no computador dele (sem som): "Você ganhou: Dobro ou nada!", com o efeito explicado numa frase.
-- **Vale na próxima pergunta** (decisão 9): é entregue durante a transição e age sozinho na pergunta seguinte.
+- **Fica guardado** (decisão 17): o aluno vê o power-up na tela dele e aperta "Usar na próxima pergunta" quando quiser, mas só durante as transições. Se não usar, continua guardado.
+- **Antes da pergunta**, o projetor mostra "Power-ups nesta pergunta": quem usou e qual. Só aparece se alguém usou.
+- **Proposta da IA (a confirmar):** cada aluno guarda **no máximo 1** power-up; se a roleta cair em quem já tem um, ele escolhe qual fica. Power-up não usado até o fim do quiz se perde.
 - **O projetor mostra quem está com power-up** ("Theo está no Dobro ou nada!"). Isso faz a turma torcer contra.
 
 **Os dois do autor:**
@@ -231,7 +234,7 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 **Passo 6, feito (à espera da revisão do autor):** na primeira fileira da seção HOST v2, depois dos quadros da Aqua.
 - **HOST · P3c contagem 3, 2, 1:** antes de cada pergunta. Um círculo teal com o número grande, a Aqua olhando para ele, "Prepare-se!", o tipo e o tempo da pergunta ("Alternativas · 20 s · quanto mais rápido, mais pontos") e a sequência "3 · 2 · 1 · já!". Cada número dura 1 s, com um bipe; o "já!" é mais agudo.
 - **HOST · H1 Hora do power-up (quem ganha):** três cartões, o 1º, o 2º e o 3º, cada um com a Aqua, o apelido e os pontos. Uma luz passa de cartão em cartão, cada vez mais devagar, e para num deles (≈ 3 s, com o som da roleta). O escolhido fica com a borda teal, uma seta ▼ em cima e a Aqua comemorando.
-- **HOST · H2 Hora do power-up (qual):** "A Bia_07 ganhou um power-up!", a Aqua dela e os dois cartões de power-up; o sorteado fica aceso (laranja, com a seta) e o outro apagado. Embaixo, a faixa "Vale na próxima pergunta: a Bia_07 está no Dobro ou nada!".
+- **HOST · H2 Hora do power-up (qual):** "A Bia_07 ganhou um power-up!", a Aqua dela e os dois cartões de power-up; o sorteado fica aceso (laranja, com a seta) e o outro apagado. Embaixo, a faixa "Fica guardado com a Bia_07: ela usa quando quiser, numa transição" (mudou com a decisão 17).
 - Nas duas, "Pular → (espaço)". As Aquas soltas saem de `web/scripts/gerar-cenas-quiz.py`.
 
 **Passo 7, feito (à espera da revisão do autor): o samurai.** Três telas no fim da fileira das cenas e três poses novas no quadro da Aqua (linha "SAMURAI").
@@ -245,6 +248,12 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **ALUNO · PU1 você ganhou um power-up:** aparece para quem a roleta escolheu, durante a transição. A Aqua do aluno comemorando, "Você ganhou um power-up!", o cartão laranja (×2, "Dobro ou nada", "Vale na próxima pergunta. Acertou: 2× os pontos. Errou: −500.") e "Olhe a tela do professor". Sem som (decisão 10).
 - **ALUNO · PU2 pergunta com o Dobro ativo:** a tela de alternativas de sempre com um selo laranja embaixo da pergunta: "×2 Dobro ou nada ativo · acertou: 2× · errou: −500".
 - **ALUNO · PU3 a Aqua bagunceira na tela dos outros:** um aviso teal ("A Aqua bagunceira da Bia_07 troca as alternativas a cada 5 s · faltam 10 s"), a Aqua empurrando os botões pelo lado e a seta ⇅ entre os dois que trocaram. **Decidido pela IA:** as letras A, B, C ficam no lugar e **só os textos trocam**; por isso o rodapé diz "A letra do projetor pode não bater: leia o texto".
+
+**Passo 9, feito (à espera da revisão do autor): guardar e usar o power-up** (decisão 17).
+- **ALUNO · PU1** ganhou os botões **Guardar** e **Usar na próxima pergunta**, e o texto "Dá para usar agora ou guardar para depois. Durante a pergunta, não dá."
+- **ALUNO · PU1b resultado com o power-up guardado:** a tela de resultado de sempre (aqui, Bia_07 +960) com uma faixa laranja "Guardado: Dobro ou nada · Só dá para usar agora, entre as perguntas" e o botão **Usar na próxima**. Ela aparece em toda transição enquanto o aluno tiver um power-up guardado.
+- **HOST · H3 Power-ups nesta pergunta:** antes da contagem 3, 2, 1, um cartão por aluno que usou ("Bia_07 usou o Dobro ou nada", "Theo soltou a Aqua bagunceira"), com a Aqua dele e o efeito. Só aparece se alguém usou.
+- **A ordem entre duas perguntas fica:** tempo acabou → cena de transição → placar (P4) → *(a cada N perguntas)* Hora do power-up (H1, H2) → *(se alguém usou)* H3 → contagem (P3c) → pergunta. O aluno pode apertar "Usar" do placar até a contagem começar.
 
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 
