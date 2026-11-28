@@ -36,7 +36,7 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 9. **O power-up é entregue durante a cena de transição e vale para a próxima pergunta.** O aluno não guarda nem escolhe a hora.
 10. **Nenhum som no computador do aluno.** Todos os sons tocam só no projetor; o aluno não ganha botão de mudo.
 11. **A Aqua bagunceira age em todos os outros** (todo mundo, menos quem ganhou).
-12. **Sem power-up, errar não tira pontos; com o Dobro ou nada, tira.** Numa pergunta normal, quem erra fica com 0 naquela pergunta: só deixa de ganhar. O Dobro ou nada é o único jeito de perder pontos: acertou = 2× os pontos, errou = perde pontos. É esse risco que faz dele um power-up de "ou nada". Quanto perde ainda está para decidir (ver "Pontos para alinhar"). *(Corrigido em 2026-11-27: antes estava escrito que ninguém perde ponto nunca.)*
+12. **Sem power-up, errar não tira pontos; com o Dobro ou nada, tira.** Numa pergunta normal, quem erra fica com 0 naquela pergunta: só deixa de ganhar. O Dobro ou nada é o único jeito de perder pontos: acertou = 2× os pontos, errou = perde pontos. É esse risco que faz dele um power-up de "ou nada". Quem erra com ele perde **500 fixos** (autor, 2026-11-27), e o total nunca fica abaixo de 0. *(Corrigido em 2026-11-27: antes estava escrito que ninguém perde ponto nunca.)*
 13. **Os sons são arquivos .mp3 que o autor vai escolher.** Ele cria uma pasta com os arquivos e a IA coloca cada um no seu lugar (em `web/public/sons/`, onde já estão `quiz.mp3` e `results.mp3`).
 14. **Outros power-ups (Relógio apressado, Escudo, Espiada) ficam para uma conversa à parte.** Por enquanto, só os dois do autor.
 15. **O power-up também é sorteado** (autor: "pra ficar equilibrado, é melhor sortear o power-up"). Quem ganha não escolhe: pode vir um arriscado (Dobro ou nada) ou um de atrapalhar (Aqua bagunceira). Como o Dobro ou nada pode tirar pontos, é a sorte que decide se quem ganhou leva o risco ou a vantagem.
@@ -136,7 +136,7 @@ A tela "Criar sala" passa a ter três cartões:
 
 | Power-up | Efeito | Detalhes propostos |
 |---|---|---|
-| **Dobro ou nada** | acertou: 2× os pontos (de 1000 a 2000); errou: **perde pontos** (decisão 12) | é o único jeito de perder pontos no quiz. Proposta da IA: perde **500** fixos, e o total nunca fica abaixo de 0 (a decidir) |
+| **Dobro ou nada** | acertou: 2× os pontos (de 1000 a 2000); errou: **perde pontos** (decisão 12) | é o único jeito de perder pontos no quiz. perde **500 fixos** (autor), e o total nunca fica abaixo de 0 |
 | **A Aqua bagunceira** | nos computadores **de todos os outros** (decisão 11), uma Aqua anda pela tela e troca a ordem das alternativas a cada 5 s, durante 15 s | a troca é uma animação curta: a Aqua empurra dois botões e eles trocam de lugar (não embaralha tudo de uma vez). A resposta enviada é a **alternativa**, não a letra, então clicar no meio da troca vale o botão que estava embaixo do mouse. Só vale em pergunta de **alternativas**; se a próxima for de digitar, espera a próxima de alternativas |
 
 **Outras ideias (ficam para uma conversa à parte, decisão 14):**
@@ -164,8 +164,7 @@ Respondidos em 2026-11-27 (decisões 7 a 14). Faltam:
 1. **O resultado da pergunta (P4):** com pontos de 500 a 1000, os degraus por pontos param de funcionar. A IA propõe uma fila por posição; a forma sai no Figma.
 2. **Outros power-ups:** conversa à parte (decisão 14).
 3. **Os .mp3:** o autor manda a pasta; aí se decide qual arquivo toca em cada momento da tabela da seção 1.
-4. **Quanto o Dobro ou nada tira de quem erra** (decisão 12): 500 fixos (proposta da IA), o que teria ganhado, ou outro valor.
-5. **O que melhorar nas perguntas atuais** (decisão 16).
+4. **O que melhorar nas perguntas atuais** (decisão 16).
 
 ## Nomes técnicos
 
