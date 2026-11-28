@@ -66,17 +66,24 @@ def deitada_voando():
 
 
 def no_buraco(fase):
-    buraco = [(4, 21, 22, 3, PRETO), (6, 20, 18, 1, PRETO)]
+    # um buraco gigante: o chão some de ponta a ponta, embaixo de todas as Aquas de uma vez
+    buraco = [(0, 20, COLS, 4, PRETO)]
     if fase == 2:
-        # metade do corpo já dentro: só a parte de cima aparece, bracinhos para cima
+        # metade do corpo já dentro: só a parte de cima aparece, bracinhos no alto do corpo
         ox, oy = OX, OY + 6
-        c = [(ox + 2, oy, 16, 4, AQUA)] + olhos("cima", ox, oy)[:0]
-        c += [(ox + 6, oy + 1, 2, 2, OLHO), (ox + 12, oy + 1, 2, 2, OLHO)]
-        c += [(ox, oy - 3, 2, 2, PORTA), (ox + 18, oy - 3, 2, 2, PORTA)]
-        return [(0, 20, 4, 1, CLARO), (26, 20, 4, 1, CLARO)] + c + buraco
+        c = [(ox + 2, oy, 16, 4, AQUA), (ox + 6, oy + 1, 2, 2, OLHO), (ox + 12, oy + 1, 2, 2, OLHO)]
+        c += [(ox, oy, 2, 2, PORTA), (ox + 18, oy, 2, 2, PORTA)]
+        return c + buraco
     if fase == 3:
-        return [(0, 20, 4, 1, CLARO), (26, 20, 4, 1, CLARO)] + buraco + [(10, 19, 2, 2, PORTA), (18, 19, 2, 2, PORTA)]
-    return [(0, 22, 4, 1, CLARO), (26, 22, 4, 1, CLARO)] + buraco + corpo("baixo", dy=-2)
+        return buraco + [(10, 20, 2, 2, PORTA), (18, 20, 2, 2, PORTA)]
+    # o chão racha embaixo dela
+    rachas = pts([(2, 22), (3, 23), (8, 22), (9, 23), (14, 22), (15, 23), (16, 22), (21, 22), (22, 23), (27, 22), (28, 23)], PRETO)
+    return chao() + rachas + corpo("baixo")
+
+
+def letra_z(x, y, s, cor):
+    diagonal = [(x + s - 1 - i, y + i) for i in range(1, s - 1)]
+    return [(x, y, s, 1, cor), (x, y + s - 1, s, 1, cor)] + pts(diagonal, cor)
 
 
 QUADROS = {
@@ -98,9 +105,14 @@ QUADROS = {
         ("3 no chão", chao() + corpo("xis", amassa=2, dy=2, pernas=()) + estrela(5, 8) + estrela(22, 7)),
     ],
     "buraco": [
-        ("1 olha para baixo", no_buraco(1)),
+        ("1 o chão racha", no_buraco(1)),
         ("2 caindo", no_buraco(2)),
         ("3 sumiu", no_buraco(3)),
+    ],
+    # igual ao "dormindo" de web/components/aqua-animada.tsx (respira e solta os Z)
+    "dormindo": [
+        ("1 respira", chao() + corpo("fechado", esq=6, dir=6, amassa=1) + letra_z(OX + 20, OY - 4, 4, CINZA)),
+        ("2 solta o Z", chao() + corpo("fechado", esq=6, dir=6) + letra_z(OX + 20, OY - 6, 4, CINZA) + letra_z(OX + 22, OY - 10, 3, CLARO)),
     ],
     "festa": [
         ("1 pulo", chao() + corpo("feliz", esq=0, dir=0, dy=-3) + confete([(2, 2), (7, 5), (12, 1), (19, 3), (25, 1), (28, 6), (4, 12), (26, 13)])),

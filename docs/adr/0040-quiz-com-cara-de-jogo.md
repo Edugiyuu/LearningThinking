@@ -188,9 +188,11 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **Chutar** (quem acertou): 1 mira (olhos de lado) · 2 preparo (amassa, perna recolhida) · 3 chute (perna curta à frente, estrelinha do impacto, olhos > <) · 4 comemora (pulinho, bracinhos para cima, olhos ^ ^, confete).
 - **Ser chutada** (quem errou): 1 susto ("!" vermelho, olhos para cima) · 2 o chute (amassada, olhos × ×, estrelinhas) · 3 voando (a Aqua de lado, linhas de velocidade) · 4 fora da tela (só a estrelinha).
 - **Escorregar** (a maioria acertou): 1 andando até a poça · 2 escorregou (pés para cima) · 3 no chão (amassada, × ×).
-- **Buraco** (ninguém acertou): 1 olha para baixo · 2 caindo (só a parte de cima e os bracinhos) · 3 sumiu (só os bracinhos na borda).
+- **Buraco gigante** (ninguém acertou): o chão some **de ponta a ponta, embaixo de todas as Aquas de uma vez** (autor: "seria todo mundo, um buraco gigante"). 1 o chão racha · 2 caindo (só a parte de cima e os bracinhos) · 3 sumiu (só os bracinhos afundando).
+- **Não respondeu** (autor: faltava): a Aqua dormindo, igual à do site (`dormindo` em `aqua-animada.tsx`): 1 respira · 2 solta o Z. Na cena, ela fica dormindo enquanto as outras se mexem.
 - **Festa** (todos acertaram): 1 pulo · 2 aterrissa (> <, confete).
-- **Olhos novos:** × × (tonta) e > < (força ou festa, como o Clawd). Na cena, cada aluno usa a sua cor.
+- **Olhos novos:** × × (tonta) e > < (força ou festa, como o Clawd).
+- **Cor de cada aluno:** na cena, cada Aqua usa a cor do aluno; nos quadros todas estão na cor da Aqua. O autor vai decidir isso mais para frente.
 - Os quadros saem de `web/scripts/gerar-quadros-aqua-quiz.py`, com a mesma conta do componente (corpo, olhos, portas, perninhas), para o código depois só copiar as células.
 
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
