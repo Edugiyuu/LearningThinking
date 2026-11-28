@@ -161,7 +161,7 @@ A tela "Criar sala" passa a ter três cartões:
 
 Respondidos em 2026-11-27 (decisões 7 a 14). Faltam:
 
-1. **O resultado da pergunta (P4):** com pontos de 500 a 1000, os degraus por pontos param de funcionar. A IA propõe uma fila por posição; a forma sai no Figma.
+1. **O resultado da pergunta (P4):** desenhado no Figma como o placar dos 10 primeiros (ver "Figma", passo 3); falta a revisão do autor.
 2. **Outros power-ups:** conversa à parte (decisão 14).
 3. **Os .mp3:** o autor manda a pasta; aí se decide qual arquivo toca em cada momento da tabela da seção 1.
 4. **O que melhorar nas perguntas atuais** (decisão 16).
