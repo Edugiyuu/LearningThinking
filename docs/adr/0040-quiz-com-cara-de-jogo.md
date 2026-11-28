@@ -184,9 +184,18 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **HOST · P4 v2 resultado da pergunta:** o pódio de degraus por pontos virou o **placar dos 10 primeiros, em duas colunas**. Cada linha tem a posição, a Aqua da cor do aluno, o apelido, quanto ganhou nesta pergunta (verde, ex.: +900; vermelho +0 para quem errou), o total e quanto subiu (▲ verde), desceu (▼ vermelho) ou ficou (=). A linha de quem errou fica rosada. Embaixo: "+14 alunos abaixo" e a regra dos pontos. "A conta certa" continua à direita. Os números batem com a D5a (Mari em 1º, 2740, +900).
 - **Decidido pela IA:** mostrar só os 10 primeiros (com 24 alunos a lista inteira não cabe legível no projetor) e não mostrar quem não respondeu no placar (isso aparece na cena de transição, com a Aqua dormindo).
 
+**Passo 4, feito (à espera da revisão do autor):** quadro "Aqua · quadros novos para as cenas (ADR-0040)", na seção HOST v2. Mesma grade do código (`web/components/aqua-animada.tsx`: 30 × 24, corpo 16 × 10, um tamanho de pixel só), sem boca, bracinhos = as portas 2 × 2, mesmas cores (`#5ED3DB`, `#0E7C86`, `#06363A`).
+- **Chutar** (quem acertou): 1 mira (olhos de lado) · 2 preparo (amassa, perna recolhida) · 3 chute (perna curta à frente, estrelinha do impacto, olhos > <) · 4 comemora (pulinho, bracinhos para cima, olhos ^ ^, confete).
+- **Ser chutada** (quem errou): 1 susto ("!" vermelho, olhos para cima) · 2 o chute (amassada, olhos × ×, estrelinhas) · 3 voando (a Aqua de lado, linhas de velocidade) · 4 fora da tela (só a estrelinha).
+- **Escorregar** (a maioria acertou): 1 andando até a poça · 2 escorregou (pés para cima) · 3 no chão (amassada, × ×).
+- **Buraco** (ninguém acertou): 1 olha para baixo · 2 caindo (só a parte de cima e os bracinhos) · 3 sumiu (só os bracinhos na borda).
+- **Festa** (todos acertaram): 1 pulo · 2 aterrissa (> <, confete).
+- **Olhos novos:** × × (tonta) e > < (força ou festa, como o Clawd). Na cena, cada aluno usa a sua cor.
+- Os quadros foram gerados por um script com a mesma conta do componente (corpo, olhos, portas, perninhas), para o código depois só copiar as células.
+
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 
-**Próximos:** quadros novos da Aqua → cenas de transição → contagem 3, 2, 1 e a "Hora do power-up" → telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
+**Próximos:** cenas de transição → contagem 3, 2, 1 e a "Hora do power-up" → telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
 
 ## Nomes técnicos
 
