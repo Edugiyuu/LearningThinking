@@ -116,7 +116,7 @@ A tela "Criar sala" passa a ter três cartões:
 | Tema | O que entra | Quando aparece |
 |---|---|---|
 | **Classificador** | os 10 assuntos de hoje (Entrada, Saída, Pesos, Soma ponderada, ReLU, Sigmoide, Forward pass, Erro, Backward pass, Treino) | já |
-| **Busca por significado** | os assuntos da aba da [ADR-0037](0037-aba-busca-por-significado.md) | só quando a aba estiver na `main` (até lá o cartão não aparece) |
+| **Busca por significado** | os assuntos da aba da [ADR-0037](0037-aba-busca-por-significado.md) | só quando a aba estiver na `main` (até lá o cartão aparece apagado, com "Em breve", como no lab) |
 | **Customizado** | o professor marca os assuntos que quer, de qualquer tema, agrupados por aba ("Classificador: ☑ ReLU ☑ Sigmoide…", "Busca por significado: ☑ Tokens…") | já, só com o Classificador |
 
 - **"Só forward" vira um Customizado** com os assuntos 1 a 7 marcados. Ninguém perde nada.
@@ -175,9 +175,14 @@ Página **Quiz**, seção nova **"ADR-0040 · quiz com cara de jogo"**, abaixo d
 - **ALUNO · D5a v2:** "+900" no lugar de "+1000", com "Você respondeu 0,00 em 12 s · quanto mais rápido, mais pontos" (12 s de 60: 1000 × (1 − 0,2 ÷ 2) = 900). O total perde o "empatada com 5".
 - **ALUNO · D5b v2:** "Você respondeu: Muda: desce · a certa era: Não muda, o B era 0".
 
+**Passo 2, feito (à espera da revisão do autor):**
+- **HOST · P1 v2 criar sala:** os cartões viraram **Classificador** · **Busca por significado** · **Customizado**. O assunto marcado mostra "Assuntos do Classificador (10 de 10)". No tempo: "Acertou: de 500 a 1000 pontos. Quanto mais rápido, mais pontos." Seção nova **4 · Power-ups**: chave "Ligados", "Aparecem a cada [3] perguntas (de 2 a 5)", um cartão para cada power-up (Dobro ou nada: "Acertou: 2× os pontos. Errou: −500."; Aqua bagunceira: "Troca as alternativas dos outros por 15 s.") e a frase da roleta. O resumo diz "Power-ups a cada 3 perguntas" e "Cerca de 9 minutos" (as cenas somam ~1 min em 10 perguntas).
+- **Mudou em relação à seção 5 (proposta da IA, a confirmar):** o cartão Busca por significado **aparece apagado, com "Em breve"**, em vez de sumir. É o mesmo jeito do laboratório e dos tutoriais, que já mostram "Busca por significado (em breve)".
+- **Não desenhado:** a P1 com o Customizado marcado (os assuntos agrupados por aba). Fica para depois, se o autor quiser ver.
+
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 
-**Próximos:** P1 (temas e power-ups) → P4 (fila por posição) → quadros novos da Aqua → cenas de transição → contagem 3, 2, 1 e a "Hora do power-up" → telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
+**Próximos:** P4 (fila por posição) → quadros novos da Aqua → cenas de transição → contagem 3, 2, 1 e a "Hora do power-up" → telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
 
 ## Nomes técnicos
 
