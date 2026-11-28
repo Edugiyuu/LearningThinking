@@ -3,21 +3,23 @@
 import { SalaDoAluno } from "./aluno";
 import { textoDaCerta, type Pergunta, type Resposta } from "./perguntas";
 import { SalaDoProfessor, type Conexao } from "./professor";
-import { montarPlano, type Config } from "./quiz";
+import { montarPlano, tempoDoModelo, type Config } from "./quiz";
 import { lerMsgAluno, type MsgProfessor } from "./sala";
 
 const CONFIG: Config = {
-  tema: "geral",
+  tema: "customizado",
   assuntos: ["soma", "relu", "erro"],
   quantidade: 3,
   tempoAlternativas: 20,
   tempoContas: 60,
+  powerUps: { ligados: false, aCada: 3 },
 };
 
-function montar(config: Config = CONFIG) {
+/** `contagemMs` 0: a pergunta abre na hora (só o teste da contagem usa os 3 s de verdade). */
+function montar(config: Config = CONFIG, contagemMs = 0) {
   let agora = 1_000_000;
   const relogio = () => agora;
-  const prof = new SalaDoProfessor("K7M2QX", config, montarPlano(config.assuntos, config.quantidade, 3), 12345, relogio);
+  const prof = new SalaDoProfessor("K7M2QX", config, montarPlano(config.assuntos, config.quantidade, 3), 12345, relogio, contagemMs);
   const alunos = new Map<string, SalaDoAluno>();
   const caixas = new Map<string, MsgProfessor[]>();
 
@@ -276,4 +278,31 @@ test("o professor tira um aluno da sala de espera, e aquele apelido não volta (
   // com outro apelido, entra
   const outro = entrar("b3", "Bruno");
   expect(outro.estado().fase).not.toBe("recusado");
+});
+
+test("a contagem 3, 2, 1 vem antes de cada pergunta, só no projetor", () => {
+  const { prof, entrar, caixas, passar } = montar(CONFIG, 3500);
+  entrar("m", "Mari");
+  prof.comecar();
+  expect(prof.estado().fase).toBe("contagem");
+  expect(prof.estado().indice).toBe(0);
+  expect(caixas.get("m")!.some((m) => m.tipo === "pergunta")).toBe(false); // o aluno ainda não recebeu
+  // quem entra durante a contagem da 1ª ainda está "na espera"
+  entrar("l", "Lu");
+  expect(caixas.get("l")!.find((m) => m.tipo === "bem-vindo")).toMatchObject({ fase: "espera" });
+  passar(3499);
+  prof.tique();
+  expect(prof.estado().fase).toBe("contagem");
+  passar(1);
+  prof.tique();
+  expect(prof.estado().fase).toBe("pergunta");
+  expect(caixas.get("m")!.filter((m) => m.tipo === "pergunta")).toHaveLength(1);
+  expect(caixas.get("l")!.filter((m) => m.tipo === "pergunta")).toHaveLength(1);
+  // o tempo da pergunta começa a contar depois da contagem
+  const e = prof.estado();
+  expect(e.prazo).toBe(1_003_500 + tempoDoModelo(e.plano[0].modelo, CONFIG) * 1000);
+  prof.encerrar();
+  prof.proxima();
+  expect(prof.estado().fase).toBe("contagem");
+  expect(prof.estado().indice).toBe(1);
 });

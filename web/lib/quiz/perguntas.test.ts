@@ -175,9 +175,9 @@ describe("regras de cada modelo", () => {
 });
 
 describe("temas", () => {
-  test("Só forward fica do Entrada ao Forward pass", () => {
-    expect(TEMAS.forward).toEqual(["entrada", "saida", "pesos", "soma", "relu", "sigmoide", "forward"]);
-    expect(TEMAS.geral).toHaveLength(10);
+  test("o Classificador tem os 10 assuntos; a Busca por significado ainda não tem perguntas", () => {
+    expect(TEMAS.classificador).toEqual(ASSUNTOS.map((a) => a.id));
+    expect(TEMAS.significado).toHaveLength(0);
   });
 
   test("todo assunto tem pelo menos um modelo", () => {

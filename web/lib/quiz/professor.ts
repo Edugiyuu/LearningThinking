@@ -12,6 +12,7 @@ import {
   type Resposta,
 } from "./perguntas";
 import {
+  CONTAGEM_MS,
   classificar,
   empatadosCom,
   faltaramParaSubir,
@@ -43,7 +44,8 @@ export type AlunoNaSala = {
   respostas: (RespostaRegistrada | undefined)[];
 };
 
-export type Fase = "espera" | "pergunta" | "resultado" | "fim";
+/** "contagem": o 3, 2, 1 antes de cada pergunta (P3c, ADR-0040); o `indice` já é o da pergunta que vem. */
+export type Fase = "espera" | "contagem" | "pergunta" | "resultado" | "fim";
 
 export type GrupoDeResposta = { texto: string; quantos: number; certa: boolean; erro?: string };
 
@@ -75,6 +77,8 @@ export type EstadoDoProfessor = {
   alunos: AlunoNaSala[];
   /** quando a pergunta acaba (ms, no relógio do professor) */
   prazo: number | null;
+  /** quando a contagem 3, 2, 1 acaba e a pergunta abre (ms) */
+  fimDaContagem: number | null;
   responderam: number;
   participando: number;
   resultado: ResultadoDaPergunta | null;
@@ -87,6 +91,7 @@ export class SalaDoProfessor {
   private fase: Fase = "espera";
   private indice = -1;
   private prazo: number | null = null;
+  private fimDaContagem: number | null = null;
   /** quando a pergunta da vez abriu (ms): daqui saem os segundos de cada resposta */
   private abriu: number | null = null;
   private alunos = new Map<string, AlunoNaSala>();
@@ -106,6 +111,8 @@ export class SalaDoProfessor {
     readonly plano: ItemDoPlano[],
     readonly semente: number,
     private agora: () => number = Date.now,
+    /** quanto dura a contagem 3, 2, 1 (0 = a pergunta abre na hora) */
+    private contagemMs = CONTAGEM_MS,
   ) {
     this.foto = this.fotografar();
   }
@@ -135,6 +142,7 @@ export class SalaDoProfessor {
       indice: this.indice,
       alunos,
       prazo: this.prazo,
+      fimDaContagem: this.fimDaContagem,
       responderam: participantes.filter((a) => a.respostas[this.indice]!.segundos !== null).length,
       participando: participantes.length,
       resultado: this.resultado,
@@ -216,7 +224,7 @@ export class SalaDoProfessor {
     }
     aluno.conectado = true;
     this.alunoDaConexao.set(conexaoId, id);
-    conexao.enviar({ tipo: "bem-vindo", apelido: aluno.apelido, pontos: aluno.pontos, fase: this.indice < 0 ? "espera" : "no-meio" });
+    conexao.enviar({ tipo: "bem-vindo", apelido: aluno.apelido, pontos: aluno.pontos, fase: this.antesDaPrimeira() ? "espera" : "no-meio" });
     this.mandarTurma();
     this.reenviar(aluno);
     this.mudou();
@@ -249,12 +257,28 @@ export class SalaDoProfessor {
   /* ---------- O andamento do quiz ---------- */
 
   comecar() {
-    if (this.fase === "espera" && this.plano.length > 0) this.abrirPergunta(0);
+    if (this.fase === "espera" && this.plano.length > 0) this.contar(0);
+  }
+
+  /** Ninguém viu pergunta ainda (a sala de espera, ou a contagem da 1ª). */
+  private antesDaPrimeira() {
+    return this.indice < 0 || (this.fase === "contagem" && this.indice === 0);
+  }
+
+  /** A contagem 3, 2, 1 (P3c): só na tela projetada; quando acaba, o `tique` abre a pergunta. */
+  private contar(indice: number) {
+    if (this.contagemMs <= 0) return this.abrirPergunta(indice);
+    this.indice = indice;
+    this.fase = "contagem";
+    this.resultado = null;
+    this.fimDaContagem = this.agora() + this.contagemMs;
+    this.mudou();
   }
 
   private abrirPergunta(indice: number) {
     this.indice = indice;
     this.fase = "pergunta";
+    this.fimDaContagem = null;
     this.resultado = null;
     this.abriu = this.agora();
     this.prazo = this.abriu + this.tempoDa(indice) * 1000;
@@ -289,8 +313,9 @@ export class SalaDoProfessor {
     else this.mudou();
   }
 
-  /** O relógio da tela chama de tempos em tempos: acabou o tempo, encerra. */
+  /** O relógio da tela chama de tempos em tempos: acabou a contagem, abre a pergunta; acabou o tempo, encerra. */
   tique() {
+    if (this.fase === "contagem" && this.fimDaContagem !== null && this.agora() >= this.fimDaContagem) return this.abrirPergunta(this.indice);
     if (this.fase === "pergunta" && this.prazo !== null && this.agora() >= this.prazo) this.encerrar();
   }
 
@@ -319,7 +344,7 @@ export class SalaDoProfessor {
 
   proxima() {
     if (this.fase !== "resultado") return;
-    if (this.indice + 1 < this.plano.length) this.abrirPergunta(this.indice + 1);
+    if (this.indice + 1 < this.plano.length) this.contar(this.indice + 1);
     else this.terminar();
   }
 

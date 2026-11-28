@@ -16,30 +16,31 @@ import {
 
 describe("plano do quiz", () => {
   test("tem a quantidade pedida, na ordem do lab", () => {
-    const plano = montarPlano(TEMAS.geral, 10, 7);
+    const plano = montarPlano(TEMAS.classificador, 10, 7);
     expect(plano).toHaveLength(10);
-    const ordem = TEMAS.geral;
+    const ordem = TEMAS.classificador;
     const indices = plano.map((p) => ordem.indexOf(p.assunto));
     expect([...indices].sort((a, b) => a - b)).toEqual(indices);
     expect(new Set(plano.map((p) => p.assunto)).size).toBe(10); // 10 perguntas, 10 assuntos: um de cada
   });
 
-  test("Só forward não cobra erro, backward nem treino", () => {
+  test("um Customizado só com o forward (o antigo \"Só forward\") não cobra erro, backward nem treino", () => {
+    const soForward = TEMAS.classificador.slice(0, 7);
     for (const s of [1, 2, 3, 4, 5]) {
-      const plano = montarPlano(TEMAS.forward, 20, s);
+      const plano = montarPlano(soForward, 20, s);
       expect(plano).toHaveLength(20);
-      expect(plano.every((p) => TEMAS.forward.includes(p.assunto))).toBe(true);
+      expect(plano.every((p) => soForward.includes(p.assunto))).toBe(true);
     }
   });
 
   test("com menos perguntas que assuntos, sorteia quais entram", () => {
-    const plano = montarPlano(TEMAS.geral, 3, 11);
+    const plano = montarPlano(TEMAS.classificador, 3, 11);
     expect(plano).toHaveLength(3);
     expect(new Set(plano.map((p) => p.assunto)).size).toBe(3);
   });
 
   test("a mesma semente dá o mesmo plano", () => {
-    expect(montarPlano(TEMAS.geral, 12, 99)).toEqual(montarPlano(TEMAS.geral, 12, 99));
+    expect(montarPlano(TEMAS.classificador, 12, 99)).toEqual(montarPlano(TEMAS.classificador, 12, 99));
   });
 
   test("cada pergunta tem a sua semente, a mesma para a turma toda", () => {

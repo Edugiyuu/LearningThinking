@@ -53,10 +53,13 @@ export const ASSUNTOS = [
 export type Assunto = (typeof ASSUNTOS)[number]["id"];
 export const nomeAssunto = (a: Assunto) => ASSUNTOS.find((x) => x.id === a)?.nome ?? a;
 
-/** Os temas prontos. "Só forward" fica do 1 ao 7: sem erro, backward e treino. */
+/**
+ * Os assuntos de cada tema (ADR-0040, decisão 5). O Classificador tem os 10; a Busca por
+ * significado ainda não tem perguntas. O antigo "Só forward" vira um Customizado com os 7 primeiros.
+ */
 export const TEMAS = {
-  geral: ASSUNTOS.map((a) => a.id) as Assunto[],
-  forward: ASSUNTOS.slice(0, 7).map((a) => a.id) as Assunto[],
+  classificador: ASSUNTOS.map((a) => a.id) as Assunto[],
+  significado: [] as Assunto[],
 };
 
 export type Direcao = "sobe" | "desce" | "nao-muda";

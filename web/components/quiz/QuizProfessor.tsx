@@ -2,12 +2,12 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import gsap from "gsap";
-import { Aqua } from "@/components/mascote";
+import { AQUA, Aqua, OLHO, PORTA, Pixels, type Celula } from "@/components/mascote";
 import { abrirSala } from "@/lib/quiz/conexao";
 import { nomeAssunto, textoDaCerta, textoDaResposta, type Pergunta } from "@/lib/quiz/perguntas";
 import { nomeNeuronio } from "@/lib/quiz/rede-quiz";
 import { SalaDoProfessor, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
-import { PONTOS, classificar, gerarCodigo, juntarNomes, montarPlano, type Config, type NaFila } from "@/lib/quiz/quiz";
+import { CONTAGEM_MS, NOME_TEMA, PONTOS, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
 import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora } from "./comum";
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
@@ -97,6 +97,7 @@ function SalaAberta({ prof, instavel, onFechar }: { prof: SalaDoProfessor; insta
         </p>
       )}
       {e.fase === "espera" && <Espera e={e} onComecar={() => prof.comecar()} onFechar={fechar} onTirar={(a) => window.confirm(`Tirar ${a.apelido} da sala? Esse apelido não vai poder entrar de novo.`) && prof.tirar(a.id)} />}
+      {e.fase === "contagem" && <Contagem e={e} prof={prof} />}
       {e.fase === "pergunta" && <PerguntaAoVivo e={e} prof={prof} />}
       {e.fase === "resultado" && <ResultadoDaPergunta e={e} prof={prof} />}
       {e.fase === "fim" && <Fim e={e} prof={prof} onFechar={fechar} />}
@@ -193,10 +194,11 @@ function Espera({ e, onComecar, onFechar, onTirar }: { e: EstadoDoProfessor; onC
         <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:px-6">
           <div className="flex-1">
             <p className="text-[17px] font-semibold">
-              {e.config.tema === "forward" ? "Só forward" : e.config.tema === "geral" ? "Geral" : "Assuntos escolhidos"} · {e.plano.length} perguntas
+              {NOME_TEMA[e.config.tema]} · {e.plano.length} perguntas
             </p>
             <p className="text-sm text-text-muted">
-              Alternativas {e.config.tempoAlternativas} s · contas {e.config.tempoContas} s
+              A turma toda com os mesmos números · alternativas {e.config.tempoAlternativas} s · contas {e.config.tempoContas} s
+              {e.config.powerUps.ligados && ` · power-ups a cada ${e.config.powerUps.aCada}`}
             </p>
           </div>
           <button type="button" onClick={onFechar} className="h-13 rounded-full border border-black/15 bg-white px-8 py-3 font-medium hover:bg-black/[.03]">
@@ -305,6 +307,72 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
           </button>
         </span>
       </footer>
+    </div>
+  );
+}
+
+/* ---------- P3c · A contagem 3, 2, 1 ---------- */
+
+/** A Aqua olhando para o círculo da contagem (os olhos uma célula para a direita). */
+const AQUA_OLHANDO: Celula[] = [
+  [1, 0, 8, 5, AQUA],
+  [4, 1, 1, 2, OLHO],
+  [7, 1, 1, 2, OLHO],
+  [0, 2, 1, 1, PORTA],
+  [9, 2, 1, 1, PORTA],
+  [2, 5, 1, 1, AQUA],
+  [7, 5, 1, 1, AQUA],
+];
+
+const PASSOS_DA_CONTAGEM = ["3", "2", "1", "já!"] as const;
+
+/** O que o círculo mostra: 3, 2 e 1 por um segundo cada, e "já!" no último meio segundo. */
+function passoDaContagem(fimDaContagem: number | null, agora: number): number {
+  const falta = fimDaContagem === null ? 0 : fimDaContagem - agora;
+  const segundos = Math.ceil((falta - (CONTAGEM_MS - 3000)) / 1000); // 3, 2, 1, e 0 = "já!"
+  return Math.min(3, Math.max(0, 3 - segundos));
+}
+
+function Contagem({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
+  const agora = useAgora(100);
+  const passo = passoDaContagem(e.fimDaContagem, agora);
+  const item = e.plano[e.indice];
+  const f = prof.perguntaDe(e.indice).forma; // a pergunta que vem (o aluno ainda não recebeu)
+  const tipo = f.tipo === "numero" ? "Conta" : f.tipo === "linha" ? "Subir, descer ou não mudar" : "Alternativas";
+  const numero = useRef<HTMLSpanElement>(null);
+
+  // cada número entra com um pulinho (GSAP)
+  useLayoutEffect(() => {
+    if (!numero.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = gsap.context(() => {
+      gsap.timeline().from(numero.current, { scale: 0.4, opacity: 0, duration: 0.35, ease: "back.out(2.5)" });
+    });
+    return () => ctx.revert();
+  }, [passo]);
+
+  return (
+    <div className="flex min-h-dvh flex-col px-4 py-8 sm:px-20">
+      <p className="text-[15px] font-semibold text-text-muted">
+        Pergunta {e.indice + 1} de {e.plano.length} · {nomeAssunto(item.assunto)}
+      </p>
+      <main className="flex flex-1 flex-col items-center justify-center">
+        <div className="flex items-center gap-[120px]">
+          <span className="hidden md:block">
+            <Pixels celulas={AQUA_OLHANDO} colunas={10} linhas={6} unidade={16} />
+          </span>
+          <span className="grid size-[320px] place-items-center rounded-full border-[10px] border-aqua-ink bg-aqua-50" role="timer" aria-live="assertive">
+            <span ref={numero} className={`leading-none font-bold text-aqua-ink ${passo === 3 ? "text-[120px]" : "text-[200px]"}`}>
+              {PASSOS_DA_CONTAGEM[passo]}
+            </span>
+          </span>
+          <span className="hidden w-[160px] md:block" aria-hidden />
+        </div>
+        <h1 className="mt-14 text-[44px] font-bold">Prepare-se!</h1>
+        <p className="mt-2 text-2xl text-text-muted">
+          {tipo} · {tempoDoModelo(item.modelo, e.config)} s · quanto mais rápido, mais pontos
+        </p>
+        <p className="mt-8 text-xl font-bold text-text-subtle/60">3 · 2 · 1 · já!</p>
+      </main>
     </div>
   );
 }

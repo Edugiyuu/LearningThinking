@@ -292,7 +292,20 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **Telas:** D4 sem a resposta (com o aviso); D5 com "+950", "Você respondeu 0,00 em 6 s · quanto mais rápido, mais pontos" ou "Você respondeu: 9,00 · a certa era: 0,33"; D6 com "faltaram N pontos para o Nº"; P4 com o placar dos 10 primeiros (as linhas entram com GSAP); P1, P5 e P6 com os textos novos.
 - **Decidido pela IA no código:** na 1ª pergunta ninguém tinha pontos (todos "empatados em 1º"), então o placar não mostra ▲, ▼ nem "=". Se acontecer um empate de verdade, o D5 e o D6 ainda dizem com quem.
 - **Testes:** 139 no total (novos: a conta dos pontos, o aluno mandando "0 s" e valendo o relógio do professor, a posição de antes e de depois no placar, o "faltaram"). Testado no navegador com uma sala de verdade e duas alunas: +950 em 6 s e +810 em 22 s numa pergunta de 60 s, o placar, o D5 certo e errado, e o fim.
-- **Falta (próximas etapas):** temas Classificador/Customizado e os power-ups no Criar sala; a contagem 3, 2, 1; as cenas de transição (o palco com as Aquas); os power-ups (roleta, guardar, usar, H3); os sons (esperando os .mp3).
+
+**Etapa 2 (2026-11-28): os temas, os power-ups no Criar sala e a contagem 3, 2, 1.**
+- `lib/quiz/quiz.ts`: `Config.tema` agora é `"classificador" | "significado" | "customizado"` (saem "geral", "forward" e "escolher") e a `Config` ganhou `powerUps: { ligados, aCada }` (de 2 a 5). `NOME_TEMA` dá o nome de cada tema. `CONTAGEM_MS` = 3,5 s. O "cerca de N minutos" soma a contagem e uns 6 s de cena por pergunta.
+- `lib/quiz/perguntas.ts`: `TEMAS.classificador` (os 10 assuntos) e `TEMAS.significado` (vazio, até a aba da ADR-0037 ter perguntas). O antigo "Só forward" é um Customizado com os 7 primeiros.
+- `lib/quiz/professor.ts`: **fase nova `contagem`** entre o "Começar" (ou o "Próxima") e a pergunta. Durante a contagem o `indice` já é o da pergunta que vem; quando o tempo acaba, o `tique` abre a pergunta e só então ela vai para os alunos. Por isso **o tempo da pergunta (e os pontos) só começa a contar depois do "já!"**. Quem entra durante a contagem da 1ª ainda recebe "espera".
+- **Telas:** P1 v2 igual ao Figma (os três cartões, a Busca por significado desligada com "Em breve", os assuntos como pílulas que só se clicam no Customizado, a seção 4 · Power-ups com a chave, o "a cada [3]" e os dois cartões, e o resumo "Power-ups a cada 3 perguntas" ou "Sem power-ups"); P2 com "Classificador · 10 perguntas" e "… · power-ups a cada 3"; P3c, a contagem: o círculo com 3, 2, 1 e "já!", cada um entrando com um pulinho (timeline do GSAP), a Aqua olhando para o círculo, "Prepare-se!" e o tipo e o tempo da pergunta.
+- **Decidido pela IA no código:**
+  - o "já!" fica meio segundo no círculo (3 s de números + 0,5 s);
+  - a Aqua "olhando para o círculo" tem os olhos uma célula para a direita (no Figma eles estão meia célula, e o desenho só usa um tamanho de pixel);
+  - **a contagem só aparece no projetor**; o computador do aluno continua no resultado até a pergunta chegar (não há tela de contagem do aluno no Figma);
+  - a música de fundo continua tocando na contagem; os bipes esperam os .mp3;
+  - a chave dos power-ups vem **ligada**, como no Figma, mas ainda não faz nada: a roleta entra numa próxima etapa.
+- **Testes:** 140 (novo: a contagem vem antes da pergunta, o aluno só recebe a pergunta depois dela e o prazo começa no "já!"; os testes antigos usam contagem 0). No navegador: Customizado com um assunto desmarcado, power-ups desligados e ligados, a sala de espera com o texto novo e a contagem 3 → "já!" → pergunta, que chega à aluna com os 20 s inteiros.
+- **Falta (próximas etapas):** as cenas de transição (o palco com as Aquas); os power-ups (roleta, guardar, usar, H3); os sons (esperando os .mp3).
 
 ## Nomes técnicos
 

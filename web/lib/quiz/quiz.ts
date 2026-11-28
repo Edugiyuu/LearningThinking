@@ -7,15 +7,31 @@ import { ASSUNTOS, ehConta, gerarPergunta, modelosDoAssunto, type Assunto } from
 
 /* ---------- Configuração da sala ---------- */
 
+/**
+ * Os temas (ADR-0040, decisão 5): um por aba do laboratório, mais o Customizado.
+ * "significado" (a Busca por significado, ADR-0037) ainda não tem perguntas: aparece como "em breve".
+ */
+export type Tema = "classificador" | "significado" | "customizado";
+
 export type Config = {
-  tema: "geral" | "forward" | "escolher";
+  tema: Tema;
   assuntos: Assunto[];
   quantidade: number; // de 3 a 20 (decisão 9)
   tempoAlternativas: number; // segundos
   tempoContas: number;
+  /** power-ups (ADR-0040, seção 6): o professor liga e diz de quantas em quantas perguntas aparecem */
+  powerUps: { ligados: boolean; aCada: number };
 };
 
 export const QUANTIDADE = { min: 3, max: 20 } as const;
+export const POWERUPS_A_CADA = [2, 3, 4, 5] as const;
+
+/** O nome do tema, para o resumo e a sala de espera. */
+export const NOME_TEMA: Record<Tema, string> = {
+  classificador: "Classificador",
+  significado: "Busca por significado",
+  customizado: "Customizado",
+};
 
 /**
  * Pontos pela rapidez (ADR-0040, decisão 7): acertar no primeiro instante vale 1000 e no último
@@ -28,6 +44,9 @@ export function pontosDoAcerto(segundos: number, tempo: number): number {
   const pontos = PONTOS.maximo - (PONTOS.maximo - PONTOS.minimo) * fracao;
   return Math.round(pontos / PONTOS.passo) * PONTOS.passo;
 }
+/** A contagem 3, 2, 1 antes de cada pergunta (P3c): um número por segundo e meio segundo de "já!". */
+export const CONTAGEM_MS = 3500;
+
 export const TEMPOS_ALTERNATIVAS = [10, 20, 30, 45] as const;
 export const TEMPOS_CONTAS = [30, 45, 60, 90, 120] as const;
 
@@ -70,7 +89,9 @@ export function sementeDaPergunta(sementeDaSala: number, indice: number): number
 /** Cerca de quanto tempo o quiz leva, para o resumo do Criar sala. */
 export function minutosEstimados(plano: ItemDoPlano[], config: Pick<Config, "tempoAlternativas" | "tempoContas">): number {
   // o tempo de cada pergunta (quase todos respondem antes do fim) + o resultado projetado
-  const segundos = plano.reduce((s, p) => s + tempoDoModelo(p.modelo, config) * 0.8 + 25, 0);
+  // + a contagem 3, 2, 1 e a cena de transição (ADR-0040: as cenas somam ~1 min em 10 perguntas)
+  const extra = CONTAGEM_MS / 1000 + 6;
+  const segundos = plano.reduce((s, p) => s + tempoDoModelo(p.modelo, config) * 0.8 + 25 + extra, 0);
   return Math.max(1, Math.round(segundos / 60));
 }
 
