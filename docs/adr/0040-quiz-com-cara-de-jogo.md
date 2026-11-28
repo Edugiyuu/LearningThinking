@@ -109,6 +109,30 @@ flowchart LR
 - **Desenho:** a Aqua precisa de **quadros novos**: chute, ser chutada (voando e girando), escorregar, cair, comemorar em grupo. Seguem as regras de sempre: sem boca, olhos mudam com a reação, bracinhos curtos, um tamanho de pixel só, animada quadro a quadro, com o GSAP só como relógio. Os quadros e as cenas vão para o **Figma antes do código**.
 - **Movimento reduzido** ([ADR-0011](0011-acessibilidade-e-movimento.md)): se o sistema pede menos movimento (*prefers-reduced-motion*), a cena vira um quadro parado com "3 acertaram, 1 errou".
 
+#### Mais cenas (pedido do autor em 2026-11-28; as ideias da IA estão a escolher)
+
+- **Samurai (pedido do autor):** quando alguém **ultrapassa** outro no placar. As duas Aquas ficam paradas, uma de frente para a outra; a de trás some (fica só um contorno, o "rastro"), um risco branco corta a tela na diagonal e a tela pisca; ela aparece do outro lado, de costas, guardando a espada ("tchin"). A plaquinha de posição da que foi ultrapassada ("1º") se parte ao meio e cai. **Nada acontece com a Aqua:** quem leva o corte é a plaquinha (a turma é de escola).
+- **Ideias da IA (o autor escolhe quais entram):**
+
+| Cena | Quando toca | O que acontece |
+|---|---|---|
+| **Corrida** | quase todos acertaram | as Aquas correm numa pista; quem ganhou mais pontos anda mais e passa as outras |
+| **Em chamas** | alguém acertou 3 seguidas | a Aqua ganha chamas de pixel em volta: "Theo está em chamas!" |
+| **Nuvem de chuva** | um aluno errou sozinho (todos os outros acertaram) | uma nuvenzinha chove só em cima dele; mais leve que o chute |
+| **Cabo de guerra** | empate no 1º lugar | as duas puxam uma corda; ninguém ganha, a corda arrebenta no meio |
+| **Catapulta** | quem mais subiu de posição | a Aqua é lançada de baixo do placar até o lugar novo |
+| **Moeda do Dobro** | resultado do Dobro ou nada | uma moeda gira: "×2" se acertou, "−500" se errou |
+| **Foguete** | a resposta mais rápida da pergunta | a Aqua sai num foguetinho com o tempo dela ("1,2 s!") |
+
+- **Quando duas cenas servem ao mesmo tempo:** toca só uma, por ordem de prioridade (proposta: buraco/festa > samurai > chute > escorregar > as outras). Uma cena não repete duas perguntas seguidas.
+
+#### Como as cenas são animadas (e quanto dá de trabalho)
+
+- **Cada pose é uma lista de quadradinhos** (as células da grade 30 × 24), como a Aqua do site já é hoje (`aqua-animada.tsx`). Desenhar no SVG é só pintar retângulos.
+- **O GSAP é só o relógio** (regra do autor): uma *timeline* troca qual quadro aparece, move a Aqua de um lugar para outro (`x`, `y`) e faz os efeitos simples: o risco do samurai cresce de 0 até a largura toda (`scaleX`), a tela pisca de branco por 0,1 s, a câmera treme alguns pixels (*screen shake*), o teleporte é a Aqua mudar de lugar de uma vez, sem caminho.
+- **O trabalho grande é uma vez só:** um componente de palco que recebe "atores" (uma Aqua, a cor, a sequência de quadros e o caminho) e monta a *timeline*. Depois disso, **cada cena nova é só dados**: quais quadros, para onde cada Aqua vai e quando. O que custa mais é **pose nova** (desenhar no Figma e virar células); o samurai pede umas 4 (parada com a espada, sumindo, de costas guardando a espada, a plaquinha partida).
+- **Movimento reduzido:** toda cena tem um quadro parado que resume o que aconteceu ([ADR-0011](0011-acessibilidade-e-movimento.md)).
+
 ### 5. Temas por aba do laboratório
 
 A tela "Criar sala" passa a ter três cartões:
