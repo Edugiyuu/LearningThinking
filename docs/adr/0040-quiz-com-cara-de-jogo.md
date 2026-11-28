@@ -42,6 +42,7 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 15. **O power-up também é sorteado** (autor: "pra ficar equilibrado, é melhor sortear o power-up"). Quem ganha não escolhe: pode vir um arriscado (Dobro ou nada) ou um de atrapalhar (Aqua bagunceira). Como o Dobro ou nada pode tirar pontos, é a sorte que decide se quem ganhou leva o risco ou a vantagem.
 16. **Melhorar as perguntas atuais** (autor: "tá mais pra uma refatoração, isso é o de menos"). Revisar os 18 modelos de pergunta da [ADR-0034](0034-quiz-ao-vivo.md) (texto, alternativas, regras de sorteio). É a parte menos urgente; o que muda em cada uma ainda vai ser conversado.
 17. **O power-up fica guardado e o aluno escolhe quando usar** (autor, 2026-11-28; substitui a 9). Ele aparece guardado na tela do aluno, que pode usar ou não. **Só dá para usar durante as transições** (entre o tempo acabar e a próxima pergunta começar); quando ele usa, o power-up vale para a pergunta seguinte. **Antes da pergunta, a tela do professor mostra quem usou** (e qual).
+18. **Até duas cenas seguidas** (autor, 2026-11-28). Quando acontecem duas coisas na mesma pergunta (ex.: alguém passou para o 1º e outros dois empataram), tocam as duas cenas, uma depois da outra, com no máximo ~6 s no total.
 
 ## Proposta da IA (a alinhar)
 
@@ -132,9 +133,10 @@ flowchart LR
   3. só 1 acertou: chute;
   4. ultrapassagem ou empate mais para baixo no placar (samurai ou contra-ataque, com a posição de quem está mais alto);
   5. as outras (escorregar e as ideias que entrarem).
-  - **No exemplo do autor:** alguém passou para o 1º e dois empataram em 3º → toca o **samurai** (envolve o 1º). Se fosse o contrário (empate no 1º e alguém passou o 3º), tocaria o **contra-ataque**.
+  - **No exemplo do autor:** alguém passou para o 1º e dois empataram em 3º → o **samurai** é o mais importante (envolve o 1º). Se fosse o contrário (empate no 1º e alguém passou o 3º), o mais importante seria o **contra-ataque**.
   - Uma cena não repete duas perguntas seguidas; se repetiria, toca a próxima da lista.
-  - **Alternativa (a escolher):** tocar até **duas cenas curtas seguidas** (ex.: samurai e depois o empate), com no máximo ~6 s no total.
+  - **Decidido pelo autor (decisão 18): até duas cenas seguidas**, no máximo ~6 s no total. Entram as duas mais altas da lista acima, de tipos diferentes.
+  - **Proposta da IA para os detalhes:** a mais importante toca **por último**, como o fechamento (no exemplo: primeiro o contra-ataque do 3º, depois o samurai do 1º). Se as duas passarem de 6 s, a primeira toca na versão curta (só o golpe, sem o tempo "em guarda"). O botão "Pular" pula as duas.
 
 #### Como as cenas são animadas (e quanto dá de trabalho)
 
