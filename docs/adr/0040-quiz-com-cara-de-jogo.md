@@ -168,7 +168,7 @@ Respondidos em 2026-11-27 (decisões 7 a 14). Faltam:
 
 ## Figma (2026-11-28)
 
-Página **Quiz**, seção nova **"ADR-0040 · quiz com cara de jogo"**, abaixo da seção ALUNO. As telas antigas ficam como estão, para comparar. As telas novas são cópias com "v2" no nome.
+Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem misturar** (pedido do autor): **"ADR-0040 · HOST v2 (professor, tela projetada)"** e **"ADR-0040 · ALUNO v2 (no computador)"**. As telas antigas ficam como estão, para comparar. As telas novas são cópias com "v2" no nome.
 
 **Passo 1, feito (à espera da revisão do autor):**
 - **ALUNO · D4 v2:** sai a caixa "Você respondeu: 0,00". Fica a Aqua pensando, "Resposta enviada ✓", "Esperando o tempo acabar…" e uma linha curta: a resposta não aparece aqui e volta quando o tempo acabar.
@@ -180,9 +180,13 @@ Página **Quiz**, seção nova **"ADR-0040 · quiz com cara de jogo"**, abaixo d
 - **Mudou em relação à seção 5 (proposta da IA, a confirmar):** o cartão Busca por significado **aparece apagado, com "Em breve"**, em vez de sumir. É o mesmo jeito do laboratório e dos tutoriais, que já mostram "Busca por significado (em breve)".
 - **Não desenhado:** a P1 com o Customizado marcado (os assuntos agrupados por aba). Fica para depois, se o autor quiser ver.
 
+**Passo 3, feito (à espera da revisão do autor):**
+- **HOST · P4 v2 resultado da pergunta:** o pódio de degraus por pontos virou o **placar dos 10 primeiros, em duas colunas**. Cada linha tem a posição, a Aqua da cor do aluno, o apelido, quanto ganhou nesta pergunta (verde, ex.: +900; vermelho +0 para quem errou), o total e quanto subiu (▲ verde), desceu (▼ vermelho) ou ficou (=). A linha de quem errou fica rosada. Embaixo: "+14 alunos abaixo" e a regra dos pontos. "A conta certa" continua à direita. Os números batem com a D5a (Mari em 1º, 2740, +900).
+- **Decidido pela IA:** mostrar só os 10 primeiros (com 24 alunos a lista inteira não cabe legível no projetor) e não mostrar quem não respondeu no placar (isso aparece na cena de transição, com a Aqua dormindo).
+
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 
-**Próximos:** P4 (fila por posição) → quadros novos da Aqua → cenas de transição → contagem 3, 2, 1 e a "Hora do power-up" → telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
+**Próximos:** quadros novos da Aqua → cenas de transição → contagem 3, 2, 1 e a "Hora do power-up" → telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
 
 ## Nomes técnicos
 
