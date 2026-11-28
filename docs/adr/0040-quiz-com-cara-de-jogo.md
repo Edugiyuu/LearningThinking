@@ -125,7 +125,16 @@ flowchart LR
 | **Moeda do Dobro** | resultado do Dobro ou nada | uma moeda gira: "×2" se acertou, "−500" se errou |
 | **Foguete** | a resposta mais rápida da pergunta | a Aqua sai num foguetinho com o tempo dela ("1,2 s!") |
 
-- **Quando duas cenas servem ao mesmo tempo:** toca só uma, por ordem de prioridade (proposta: buraco/festa > samurai > chute > escorregar > as outras). Uma cena não repete duas perguntas seguidas.
+- **Empate (pedido do autor, 2026-11-28): o contra-ataque cruzado** (*cross counter*, o golpe clássico dos animes de boxe). Quando dois alunos ficam com o **mesmo total**, as duas Aquas, de luvas, socam ao mesmo tempo e cada luva acerta a outra; ninguém ganha e as duas continuam dividindo a posição. Os pontos andam de 10 em 10 (500, 510 … 1000), então empate é raro, mas acontece.
+- **Qual cena toca quando acontecem duas coisas na mesma pergunta** (pergunta do autor: "4 alunos, um passou para o 1º e outros 2 empataram, qual usar?"). **Proposta da IA: toca uma cena só, a do acontecimento mais perto do 1º lugar.** A ordem:
+  1. o que acontece com a turma toda: festa (todos acertaram) ou buraco (ninguém acertou);
+  2. o 1º lugar: samurai (alguém passou para o 1º) ou contra-ataque (empate no 1º);
+  3. só 1 acertou: chute;
+  4. ultrapassagem ou empate mais para baixo no placar (samurai ou contra-ataque, com a posição de quem está mais alto);
+  5. as outras (escorregar e as ideias que entrarem).
+  - **No exemplo do autor:** alguém passou para o 1º e dois empataram em 3º → toca o **samurai** (envolve o 1º). Se fosse o contrário (empate no 1º e alguém passou o 3º), tocaria o **contra-ataque**.
+  - Uma cena não repete duas perguntas seguidas; se repetiria, toca a próxima da lista.
+  - **Alternativa (a escolher):** tocar até **duas cenas curtas seguidas** (ex.: samurai e depois o empate), com no máximo ~6 s no total.
 
 #### Como as cenas são animadas (e quanto dá de trabalho)
 
@@ -260,6 +269,13 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **HOST · P5 v2 fim, aba Pódio:** "Fim do quiz · Classificador"; pontos quebrados (Bia_07 9 de 10 · 8310, Lu 8 de 10 · 7420, Pedrão 7 de 10 · 6480); sai o empate triplo no 3º; a nota diz que, com pontos pela rapidez, empate é raro e, se acontecer, os empatados dividem o degrau.
 - **HOST · P6 v2 fim, aba Turma:** os mesmos pontos nos cards e, no detalhe, "Quanto mais rápido, mais pontos: o tempo de cada resposta conta" (antes: "o tempo não muda os pontos").
 - **ALUNO · D6 v2 fim:** a Mari em 5º, "faltaram 60 pontos para o 4º", "7 de 10 certas · 6290" (sai o "empatada com…").
+
+**Passo 11, feito (à espera da revisão do autor): o empate (contra-ataque cruzado)**, numa terceira fileira da seção HOST v2.
+- **Poses novas** (linha "EMPATE (luvas)", em `gerar-quadros-aqua-quiz.py`): em guarda (luvas vermelhas na altura do rosto), o soco (o corpo vai para a frente, a luva da direita sai, olhos > <) e tonta (sentada, olhos × ×, luvas no chão, estrelinhas). As luvas são objetos ao lado dos bracinhos, que continuam 2 × 2; na cena, a outra Aqua é a mesma pose espelhada.
+- **C7a · em guarda** ("Empate no 2º lugar!", "Lu e Kaká, as duas com 6350"): uma de frente para a outra, cada uma com a plaquinha "2º".
+- **C7b · o golpe** ("Contra-ataque cruzado!"): quadro congelado com **zoom** (o pixel da cena dobra só neste tempo), fundo escuro, um X de luz atrás, cada luva no rosto da outra e as estrelinhas do impacto.
+- **C7c · as duas tontas** ("Continua empatado!"): sentadas, com uma plaquinha só, "2º =", entre elas.
+- **Animação proposta:** C7a ~0,8 s → as duas correm uma para a outra (0,2 s) → C7b congela ~0,6 s com a tela tremendo → C7c, as duas caem sentadas com um pulinho. ~2,5 s.
 
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 

@@ -36,7 +36,7 @@ def aqua(apelido, cel, gx, dy=0):
     return [(x + gx, y + gy, w, h, c) for x, y, w, h, c in pintar(sem_chao(cel), COR[apelido])], (apelido, gx + 15, gy + 25)
 
 
-def palco(itens, chao=True, buraco=False, extra=(), fundo="#F7F7FA", svg_extra=""):
+def palco(itens, chao=True, buraco=False, extra=(), fundo="#F7F7FA", svg_extra="", svg_atras=""):
     rects, nomes = [], []
     for r, n in itens:
         rects += r
@@ -46,6 +46,7 @@ def palco(itens, chao=True, buraco=False, extra=(), fundo="#F7F7FA", svg_extra="
               f'<rect width="{LARG}" height="{ALT}" rx="24" fill="{fundo}"/>']
     if chao: partes.append(f'<rect x="0" y="{CHAO*U}" width="{LARG}" height="{U}" fill="{"#3A3A3C" if escuro else "#C7C7CC"}"/>')
     if buraco: partes.append(f'<rect x="0" y="{(CHAO-2)*U}" width="{LARG}" height="{ALT-(CHAO-2)*U}" fill="#1D1D1F"/>')
+    partes.append(svg_atras)  # o que fica atrás das Aquas (ex.: o X de luz do empate)
     for x, y, w, h, c in list(extra) + rects:
         partes.append(f'<rect x="{x*U}" y="{y*U}" width="{w*U}" height="{h*U}" fill="{c}"/>')
     partes.append(svg_extra)
@@ -119,6 +120,31 @@ cenas["samurai_b"] = palco([aqua("Theo", Q("samurai", 1), 40), aqua("Mari", q.co
 cenas["samurai_c"] = palco([aqua("Mari", Q("chutada", 0), 110), aqua("Theo", Q("samurai", 2), 150)],
                            svg_extra=metade(110, "1", "esq", 13, -24) + metade(110, "º", "dir", 14, 30) + plaquinha(150, "1º")
                            + f'<text x="{150 * U}" y="{(CHAO - 22 + 9) * U}" font-family="Inter" font-weight="700" font-size="20" fill="#6E6E73">tchin!</text>')
+
+# 7 · Empate (pedido do autor): o contra-ataque cruzado. As duas socam juntas, cada luva acerta a outra.
+def espelhar(cel):
+    return [(30 - x - w, y, w, h, c) for x, y, w, h, c in cel]
+
+
+def raios_x(cx, cy):
+    """Dois feixes brancos em X atrás do golpe (o "cruzado")."""
+    a = f'<polygon points="{cx - 520} {cy - 170} {cx - 500} {cy - 182} {cx + 520} {cy + 170} {cx + 500} {cy + 182}" fill="#FFFFFF" opacity="0.9"/>'
+    b = f'<polygon points="{cx - 520} {cy + 170} {cx - 500} {cy + 182} {cx + 520} {cy - 170} {cx + 500} {cy - 182}" fill="#FFFFFF" opacity="0.9"/>'
+    return a + b
+
+
+GL, GK = 60, 79  # a luva da Lu cai no rosto da Kaká e a da Kaká no rosto da Lu
+cenas["counter_a"] = palco([aqua("Lu", Q("counter", 0), 45), aqua("Kaká", espelhar(Q("counter", 0)), 105)],
+                           svg_extra=plaquinha(45, "2º", cor="#E5E5EA") + plaquinha(105, "2º", cor="#E5E5EA"))
+# o golpe é um quadro congelado com zoom: o pixel da cena dobra (7 → 14) só neste tempo
+U, CHAO = 14, 28
+GL, GK = 21, 40
+cenas["counter_b"] = palco([aqua("Lu", Q("counter", 1), GL), aqua("Kaká", espelhar(Q("counter", 1)), GK),
+                            (q.estrela(GL + 26, CHAO - 22 + 8) + q.estrela(GK + 2, CHAO - 22 + 8), None)],
+                           fundo="#1D1D1F", svg_atras=raios_x((GL + 24) * U, (CHAO - 22 + 14) * U))
+U, CHAO = 7, 57
+cenas["counter_c"] = palco([aqua("Lu", Q("counter", 2), 52), aqua("Kaká", espelhar(Q("counter", 2)), 98)],
+                           svg_extra=plaquinha(75, "2º =", cor="#E5E5EA"))
 
 
 def solta(apelido, cel, u=8):

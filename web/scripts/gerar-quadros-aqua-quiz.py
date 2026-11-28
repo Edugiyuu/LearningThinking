@@ -102,6 +102,24 @@ def samurai(fase):
     return chao() + c + estrela(ox - 8, oy + 2)
 
 
+LUVA, PUNHO = "#E5484D", "#FFFFFF"
+
+
+def luva(x, y):
+    # luva de boxe 3 x 4 com o punho branco embaixo (é um objeto; o bracinho continua 2 x 2)
+    return [(x, y, 3, 3, LUVA), (x, y + 3, 3, 1, PUNHO)]
+
+
+def counter(fase):
+    """O empate (contra-ataque cruzado). Desenhado olhando para a direita; a cena espelha a outra Aqua."""
+    if fase == 1:  # em guarda, luvas na altura do rosto
+        return chao() + corpo("lado") + luva(2, 12) + luva(25, 12)
+    if fase == 2:  # o soco: o corpo vai um pouco para a frente e a luva da direita sai
+        return chao() + corpo("festa", dx=1) + luva(3, 12) + luva(27, 11) + [(24, 9, 2, 1, CLARO), (23, 16, 3, 1, CLARO)]
+    # os dois acertaram: tonta, sentada, luvas no chão, estrelinhas
+    return chao() + corpo("xis", amassa=1) + luva(1, 18) + luva(26, 18) + estrela(6, 5) + estrela(20, 4)
+
+
 def letra_z(x, y, s, cor):
     diagonal = [(x + s - 1 - i, y + i) for i in range(1, s - 1)]
     return [(x, y, s, 1, cor), (x, y + s - 1, s, 1, cor)] + pts(diagonal, cor)
@@ -135,6 +153,12 @@ QUADROS = {
         ("1 em guarda", samurai(1)),
         ("2 sumiu (rastro)", samurai(2)),
         ("3 de costas, guarda a espada", samurai(3)),
+    ],
+    # empate: as duas socam ao mesmo tempo (pedido do autor)
+    "counter": [
+        ("1 em guarda", counter(1)),
+        ("2 o soco", counter(2)),
+        ("3 tonta", counter(3)),
     ],
     # igual ao "dormindo" de web/components/aqua-animada.tsx (respira e solta os Z)
     "dormindo": [
