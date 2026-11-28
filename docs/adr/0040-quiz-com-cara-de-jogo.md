@@ -255,9 +255,15 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **HOST · H3 Power-ups nesta pergunta:** antes da contagem 3, 2, 1, um cartão por aluno que usou ("Bia_07 usou o Dobro ou nada", "Theo soltou a Aqua bagunceira"), com a Aqua dele e o efeito. Só aparece se alguém usou.
 - **A ordem entre duas perguntas fica:** tempo acabou → cena de transição → placar (P4) → *(a cada N perguntas)* Hora do power-up (H1, H2) → *(se alguém usou)* H3 → contagem (P3c) → pergunta. O aluno pode apertar "Usar" do placar até a contagem começar.
 
+**Passo 10, feito (à espera da revisão do autor): os ajustes nas telas que já existiam.**
+- **HOST · P2 v2 sala de espera:** "Classificador · 10 perguntas" e "… · power-ups a cada 3".
+- **HOST · P5 v2 fim, aba Pódio:** "Fim do quiz · Classificador"; pontos quebrados (Bia_07 9 de 10 · 8310, Lu 8 de 10 · 7420, Pedrão 7 de 10 · 6480); sai o empate triplo no 3º; a nota diz que, com pontos pela rapidez, empate é raro e, se acontecer, os empatados dividem o degrau.
+- **HOST · P6 v2 fim, aba Turma:** os mesmos pontos nos cards e, no detalhe, "Quanto mais rápido, mais pontos: o tempo de cada resposta conta" (antes: "o tempo não muda os pontos").
+- **ALUNO · D6 v2 fim:** a Mari em 5º, "faltaram 60 pontos para o 4º", "7 de 10 certas · 6290" (sai o "empatada com…").
+
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 
-**Próximos:** ajustes em P2, P5, P6 e D6.
+**Próximos:** a revisão do autor em todas as telas; depois, mais cenas de transição (o autor quer mais) e o código.
 
 ## Nomes técnicos
 
