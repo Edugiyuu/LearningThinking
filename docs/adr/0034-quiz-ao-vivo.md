@@ -4,6 +4,7 @@
 - **Data:** 2026-11-13
 - **Decisores:** Eduardo (autor), com propostas da IA
 - **Usa:** [ADR-0024](0024-treinar-com-backpropagation.md) (a conta do forward e do backward em `web/lib/treino.ts`), [ADR-0025](0025-bloco-backward-pass.md) (sinais + − =, culpa), [ADR-0028](0028-aba-da-aqua.md) (faixas 0,30 / 0,70 e as poses da Aqua), [ADR-0033](0033-publicar-no-github-pages.md) (site estático, sem servidor)
+- **Em revisão pela [ADR-0040](0040-quiz-com-cara-de-jogo.md)** (proposta, 2026-11-27): pontos por rapidez no lugar da decisão 8, temas Classificador / Busca por significado / Customizado no lugar da seção C, e um resultado da pergunta novo.
 - **Conversa com:** [ADR-0009](0009-sem-backend-no-mvp.md) (sem contas nem banco). Ela dizia "o professor não vê o desempenho da turma"; esta ADR resolve isso **na aula**, sem contas e sem guardar nada.
 
 ## Contexto
