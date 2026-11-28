@@ -16,7 +16,18 @@ export type Config = {
 };
 
 export const QUANTIDADE = { min: 3, max: 20 } as const;
-export const PONTOS_POR_ACERTO = 1000;
+
+/**
+ * Pontos pela rapidez (ADR-0040, decisão 7): acertar no primeiro instante vale 1000 e no último
+ * segundo vale 500, de 10 em 10. Errar vale 0. Os segundos são os que a aba do professor mediu.
+ */
+export const PONTOS = { maximo: 1000, minimo: 500, passo: 10 } as const;
+
+export function pontosDoAcerto(segundos: number, tempo: number): number {
+  const fracao = tempo > 0 ? Math.min(1, Math.max(0, segundos / tempo)) : 0;
+  const pontos = PONTOS.maximo - (PONTOS.maximo - PONTOS.minimo) * fracao;
+  return Math.round(pontos / PONTOS.passo) * PONTOS.passo;
+}
 export const TEMPOS_ALTERNATIVAS = [10, 20, 30, 45] as const;
 export const TEMPOS_CONTAS = [30, 45, 60, 90, 120] as const;
 
@@ -128,6 +139,32 @@ export function empatadosCom(lista: Pontuado[], id: string): string[] {
   const eu = lista.find((x) => x.id === id);
   if (!eu) return [];
   return lista.filter((x) => x.id !== id && x.pontos === eu.pontos).map((x) => x.apelido);
+}
+
+/** Quantos pontos faltaram para a posição de cima ("faltaram 60 pontos para o 4º"). null para quem está em 1º. */
+export function faltaramParaSubir(lista: Pontuado[], id: string): number | null {
+  const eu = lista.find((x) => x.id === id);
+  if (!eu) return null;
+  const acima = lista.filter((x) => x.pontos > eu.pontos).map((x) => x.pontos);
+  return acima.length ? Math.min(...acima) - eu.pontos : null;
+}
+
+/** Uma linha do placar da pergunta (P4): posição antes e depois, quanto ganhou e como foi. */
+export type NaFila = Pontuado & { posicao: number; antes: number | null; ganhou: number; como: "acertou" | "errou" | "sem-resposta" | "fora" };
+
+/**
+ * O placar da pergunta (P4, ADR-0040): todos em ordem de pontos, com a posição de antes.
+ * `antes` é null para quem não tinha posição (entrou agora).
+ */
+export function filaDoPlacar(
+  antes: Pontuado[],
+  depois: Pontuado[],
+  comoFoi: (id: string) => { ganhou: number; como: NaFila["como"] },
+): NaFila[] {
+  // ninguém tinha pontos (a 1ª pergunta): todos estavam "empatados em 1º", então não há quem subiu ou desceu
+  const ninguemTinha = antes.every((x) => x.pontos === 0);
+  const posAntes = new Map(ninguemTinha ? [] : classificar(antes).map((x) => [x.id, x.posicao]));
+  return classificar(depois).map((x) => ({ ...x, antes: posAntes.get(x.id) ?? null, ...comoFoi(x.id) }));
 }
 
 /** "Pedrão e Kaká" · "Bia, Lu e Mari" */

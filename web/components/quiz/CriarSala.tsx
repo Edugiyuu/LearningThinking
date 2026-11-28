@@ -96,7 +96,7 @@ export function CriarSala({ onAbrir, abrindo, erro, onVoltar }: { onAbrir: (c: C
             <Escolha rotulo="Alternativas" valor={c.tempoAlternativas} opcoes={TEMPOS_ALTERNATIVAS} onChange={(v) => mudar({ tempoAlternativas: v })} />
             <Escolha rotulo="Contas" valor={c.tempoContas} opcoes={TEMPOS_CONTAS} onChange={(v) => mudar({ tempoContas: v })} />
           </div>
-          <p className="mt-3 text-sm text-text-muted">Acertou = 1000 pontos. Responder rápido não dá bônus.</p>
+          <p className="mt-3 text-sm text-text-muted">Acertou: de 500 a 1000 pontos. Quanto mais rápido, mais pontos.</p>
         </Secao>
       </div>
 

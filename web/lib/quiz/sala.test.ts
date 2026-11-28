@@ -71,7 +71,7 @@ test("apelido repetido é recusado", () => {
   expect(outra.estado().motivo).toMatch(/apelido/);
 });
 
-test("uma pergunta inteira: responde, corrige, soma 1000 por acerto e mostra quem se mexeu", () => {
+test("uma pergunta inteira: responde, corrige, soma os pontos e mostra quem se mexeu", () => {
   const { prof, entrar } = montar();
   const mari = entrar("m", "Mari");
   const lu = entrar("l", "Lu");
@@ -97,7 +97,8 @@ test("uma pergunta inteira: responde, corrige, soma 1000 por acerto e mostra que
     ["Lu", 0, 3, 0],
   ]);
   expect(e.resultado!.mexeu.map((m) => [m.apelido, m.antes, m.depois])).toEqual([["Lu", 1, 3]]);
-  expect(mari.estado().resultado).toMatchObject({ certo: true, ganhou: 1000, pontos: 1000, posicao: 1, empatados: 1 });
+  // responderam no primeiro instante (o relógio de mentira não andou): 1000 cada
+  expect(mari.estado().resultado).toMatchObject({ certo: true, ganhou: 1000, pontos: 1000, posicao: 1, empatados: 1, segundos: 0 });
   expect(lu.estado().resultado).toMatchObject({ certo: false, ganhou: 0, posicao: 3 });
 });
 
@@ -188,7 +189,70 @@ test("no fim, cada um recebe a posição, os acertos e com quem empatou", () => 
     prof.proxima();
   }
   expect(prof.estado().fase).toBe("fim");
-  expect(mari.estado().fim).toEqual({ pontos: 3000, acertos: 3, perguntas: 3, posicao: 1, empatadosCom: ["Lu"] });
+  expect(mari.estado().fim).toEqual({ pontos: 3000, acertos: 3, perguntas: 3, posicao: 1, empatadosCom: ["Lu"], faltaram: null });
+});
+
+test("pontos pela rapidez: quem mede o tempo é o professor, não o aluno (ADR-0040)", () => {
+  const { prof, entrar, passar } = montar();
+  const mari = entrar("m", "Mari");
+  const lu = entrar("l", "Lu");
+  const theo = entrar("t", "Theo");
+  prof.comecar();
+  const p = mari.estado().pergunta!.pergunta;
+  const tempo = mari.estado().pergunta!.tempo;
+  passar((tempo / 2) * 1000); // metade do tempo: 750
+  // a Mari tenta mandar "0 s", mas conta o relógio do professor
+  prof.recebeu("c-m", { tipo: "resposta", indice: 0, resposta: certa(p), segundos: 0 });
+  passar((tempo / 2) * 1000); // no último segundo: 500
+  lu.responder(certa(p));
+  theo.responder(errada(p));
+  const fila = prof.estado().resultado!.fila;
+  expect(fila.map((x) => [x.apelido, x.ganhou, x.pontos, x.como])).toEqual([
+    ["Mari", 750, 750, "acertou"],
+    ["Lu", 500, 500, "acertou"],
+    ["Theo", 0, 0, "errou"],
+  ]);
+  expect(mari.estado().resultado).toMatchObject({ ganhou: 750, segundos: tempo / 2 });
+  // na 1ª pergunta ninguém tinha pontos: ninguém "subiu" nem "desceu"
+  expect(fila.every((x) => x.antes === null)).toBe(true);
+});
+
+test("o placar da pergunta mostra a posição de antes e de depois", () => {
+  const { prof, entrar, passar } = montar();
+  const mari = entrar("m", "Mari");
+  const lu = entrar("l", "Lu");
+  prof.comecar();
+  mari.responder(certa(mari.estado().pergunta!.pergunta));
+  lu.responder(errada(lu.estado().pergunta!.pergunta));
+  prof.proxima();
+  passar(2000);
+  lu.responder(certa(lu.estado().pergunta!.pergunta));
+  mari.responder(errada(mari.estado().pergunta!.pergunta));
+  const fila = prof.estado().resultado!.fila;
+  // a Mari tinha 1000 e a Lu ganhou quase 1000: a Mari continua na frente, as duas ficam onde estavam
+  expect(fila.map((x) => [x.apelido, x.antes, x.posicao])).toEqual([
+    ["Mari", 1, 1],
+    ["Lu", 2, 2],
+  ]);
+  expect(fila[1].ganhou).toBeLessThan(1000);
+  expect(fila[1].ganhou).toBeGreaterThanOrEqual(500);
+});
+
+test("no fim, quem não ficou em 1º sabe quantos pontos faltaram", () => {
+  const { prof, entrar, passar } = montar();
+  const mari = entrar("m", "Mari");
+  const lu = entrar("l", "Lu");
+  prof.comecar();
+  for (let i = 0; i < 3; i++) {
+    mari.responder(certa(mari.estado().pergunta!.pergunta));
+    passar(4000);
+    lu.responder(certa(lu.estado().pergunta!.pergunta));
+    prof.proxima();
+  }
+  const fim = lu.estado().fim!;
+  expect(fim.posicao).toBe(2);
+  expect(fim.faltaram).toBe(mari.estado().fim!.pontos - fim.pontos);
+  expect(mari.estado().fim!.faltaram).toBeNull();
 });
 
 test("mensagens com formato errado são ignoradas", () => {

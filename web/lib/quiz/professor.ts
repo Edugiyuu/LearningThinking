@@ -12,15 +12,18 @@ import {
   type Resposta,
 } from "./perguntas";
 import {
-  PONTOS_POR_ACERTO,
   classificar,
   empatadosCom,
+  faltaramParaSubir,
+  filaDoPlacar,
+  pontosDoAcerto,
   quemSeMexeu,
   sementeDaPergunta,
   tempoDoModelo,
   type Config,
   type ItemDoPlano,
   type Movimento,
+  type NaFila,
   type Pontuado,
 } from "./quiz";
 import { ALUNOS_MAX, type MsgAluno, type MsgProfessor } from "./sala";
@@ -28,7 +31,8 @@ import { ALUNOS_MAX, type MsgAluno, type MsgProfessor } from "./sala";
 /** Uma conexão com o aparelho de um aluno: só sabe mandar mensagens. */
 export type Conexao = { id: string; enviar: (msg: MsgProfessor) => void };
 
-export type RespostaRegistrada = { resposta: Resposta | null; segundos: number | null; certo: boolean; semente: number };
+/** `segundos`: medidos pela aba do professor, da pergunta abrir até a resposta chegar. `ganhou`: os pontos dela (ADR-0040). */
+export type RespostaRegistrada = { resposta: Resposta | null; segundos: number | null; certo: boolean; ganhou: number; semente: number };
 
 export type AlunoNaSala = {
   id: string;
@@ -58,6 +62,8 @@ export type ResultadoDaPergunta = {
   mexeu: Movimento[];
   /** todos que estavam na pergunta, com os pontos de antes e de depois */
   podio: NoPodio[];
+  /** o placar da pergunta (P4): todos, em ordem, com a posição de antes e quanto ganharam */
+  fila: NaFila[];
 };
 
 export type EstadoDoProfessor = {
@@ -81,6 +87,8 @@ export class SalaDoProfessor {
   private fase: Fase = "espera";
   private indice = -1;
   private prazo: number | null = null;
+  /** quando a pergunta da vez abriu (ms): daqui saem os segundos de cada resposta */
+  private abriu: number | null = null;
   private alunos = new Map<string, AlunoNaSala>();
   private conexoes = new Map<string, Conexao>(); // id da conexão → conexão
   private alunoDaConexao = new Map<string, string>(); // id da conexão → id do aluno
@@ -172,7 +180,7 @@ export class SalaDoProfessor {
 
   recebeu(conexaoId: string, msg: MsgAluno) {
     if (msg.tipo === "entrar") this.entrar(conexaoId, msg.id, msg.apelido);
-    else this.responder(conexaoId, msg.indice, msg.resposta, msg.segundos);
+    else this.responder(conexaoId, msg.indice, msg.resposta);
   }
 
   private enviar(alunoId: string, msg: MsgProfessor) {
@@ -248,25 +256,30 @@ export class SalaDoProfessor {
     this.indice = indice;
     this.fase = "pergunta";
     this.resultado = null;
-    this.prazo = this.agora() + this.tempoDa(indice) * 1000;
+    this.abriu = this.agora();
+    this.prazo = this.abriu + this.tempoDa(indice) * 1000;
     this.pontosAntes = this.pontuados();
     for (const a of this.alunos.values()) {
       if (!a.conectado) continue;
-      a.respostas[indice] = { resposta: null, segundos: null, certo: false, semente: sementeDaPergunta(this.semente, indice) };
+      a.respostas[indice] = { resposta: null, segundos: null, certo: false, ganhou: 0, semente: sementeDaPergunta(this.semente, indice) };
       this.enviar(a.id, this.msgDaPergunta());
     }
     this.mudou();
   }
 
-  private responder(conexaoId: string, indice: number, resposta: Resposta, segundos: number) {
+  // os segundos que o aluno manda não contam: quem mede é a aba do professor (ADR-0040, seção 3)
+  private responder(conexaoId: string, indice: number, resposta: Resposta) {
     const aluno = this.alunos.get(this.alunoDaConexao.get(conexaoId) ?? "");
     if (!aluno || this.fase !== "pergunta" || indice !== this.indice || this.prazo === null) return;
     const r = aluno.respostas[indice];
     if (!r || r.segundos !== null) return; // não estava na pergunta, ou já respondeu (não dá para mudar)
     if (this.agora() > this.prazo + FOLGA_MS) return;
+    const tempo = this.tempoDa(indice);
+    const segundos = Math.round(((this.agora() - (this.abriu ?? this.agora())) / 1000) * 10) / 10;
     r.resposta = resposta;
-    r.segundos = Math.min(segundos, this.tempoDa(indice));
+    r.segundos = Math.min(Math.max(0, segundos), tempo);
     r.certo = corrigir(this.perguntaDe(indice), resposta);
+    r.ganhou = r.certo ? pontosDoAcerto(r.segundos, tempo) : 0;
     this.enviar(aluno.id, { tipo: "recebida", indice, resposta });
     const f = this.fotografar();
     this.paraTodos((a) => (a.respostas[indice]?.segundos != null ? { tipo: "progresso", indice, responderam: f.responderam, de: f.participando } : null));
@@ -297,7 +310,7 @@ export class SalaDoProfessor {
     this.prazo = null;
     for (const a of this.alunos.values()) {
       const r = a.respostas[indice];
-      if (r?.certo) a.pontos += PONTOS_POR_ACERTO;
+      if (r?.certo) a.pontos += r.ganhou;
     }
     this.resultado = this.calcularResultado(indice);
     this.paraTodos((a) => (a.respostas[indice] ? { tipo: "resultado", resultado: this.resultadoDo(a) } : null));
@@ -325,6 +338,7 @@ export class SalaDoProfessor {
           perguntas: this.plano.length,
           posicao: c.posicao,
           empatadosCom: empatadosCom(lista, a.id),
+          faltaram: faltaramParaSubir(lista, a.id),
         },
       });
     }
@@ -361,10 +375,11 @@ export class SalaDoProfessor {
       indice: this.indice,
       perguntas: this.plano.length,
       certo: !!r?.certo,
-      ganhou: r?.certo ? PONTOS_POR_ACERTO : 0,
+      ganhou: r?.ganhou ?? 0,
       pontos: aluno.pontos,
       posicao: classificar(lista).find((x) => x.id === aluno.id)!.posicao,
       empatados: empatadosCom(lista, aluno.id).length,
+      segundos: r?.segundos ?? null,
     };
   }
 
@@ -388,7 +403,7 @@ export class SalaDoProfessor {
     const lista = [...grupos.values()].sort((a, b) => Number(b.certa) - Number(a.certa) || Number(a.texto === "sem resposta") - Number(b.texto === "sem resposta") || b.quantos - a.quantos);
     const erradas = lista.filter((g) => !g.certa && g.texto !== "sem resposta" && g.quantos > 0);
     const depois = this.pontuados();
-    const ganhou = new Map(participantes.map((a) => [a.id, a.respostas[indice]!.certo ? PONTOS_POR_ACERTO : 0]));
+    const ganhou = new Map(participantes.map((a) => [a.id, a.respostas[indice]!.ganhou]));
     return {
       indice,
       participaram: participantes.length,
@@ -401,6 +416,11 @@ export class SalaDoProfessor {
         const r = a.respostas[indice]!;
         const antes = this.pontosAntes.find((x) => x.id === a.id)?.pontos ?? 0;
         return { id: a.id, apelido: a.apelido, pontos: a.pontos, antes, como: r.certo ? "acertou" : r.resposta ? "errou" : "sem-resposta" };
+      }),
+      fila: filaDoPlacar(this.pontosAntes, depois, (id) => {
+        const r = this.alunos.get(id)?.respostas[indice];
+        if (!r) return { ganhou: 0, como: "fora" };
+        return { ganhou: r.ganhou, como: r.certo ? "acertou" : r.resposta ? "errou" : "sem-resposta" };
       }),
     };
   }

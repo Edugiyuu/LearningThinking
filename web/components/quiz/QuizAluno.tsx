@@ -6,7 +6,7 @@ import { AquaAnimada } from "@/components/aqua-animada";
 import { Aqua } from "@/components/mascote";
 import { SalaDoAluno, type EstadoDoAluno } from "@/lib/quiz/aluno";
 import { entrarNaSala, type LigacaoDoAluno } from "@/lib/quiz/conexao";
-import { textoDaResposta, type Resposta } from "@/lib/quiz/perguntas";
+import { textoDaCerta, textoDaResposta, type Resposta } from "@/lib/quiz/perguntas";
 import { TAMANHO_DO_CODIGO, codigoValido, juntarNomes, normalizarCodigo } from "@/lib/quiz/quiz";
 import { APELIDO_MAX, limparApelido } from "@/lib/quiz/sala";
 import { BarraDeTempo, ChipAssunto, ordinal, segundosAte, useAgora } from "./comum";
@@ -292,14 +292,14 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
           <AquaAnimada momento="pensando" unidade={8} rotulo="A Aqua pensando" />
           <h1 className="text-3xl font-bold">Resposta enviada ✓</h1>
-          <p className="text-text-muted">Você respondeu:</p>
-          <p className="rounded-2xl bg-bg-subtle px-6 py-3 text-2xl font-bold">{textoDaResposta(p, e.resposta)}</p>
+          {/* a resposta não aparece aqui: o colega do lado não copia (ADR-0040, seção 2) */}
           <p className="mt-4 text-text-muted">Esperando o tempo acabar…</p>
           {e.progresso && (
             <p className="text-sm text-text-subtle">
               {e.progresso.responderam} de {e.progresso.de} já responderam
             </p>
           )}
+          <p className="mt-4 max-w-[600px] text-[15px] text-text-subtle">A sua resposta não aparece aqui, para ninguém ver do lado. Ela volta quando o tempo acabar.</p>
         </main>
       </div>
     );
@@ -323,12 +323,25 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
 
 function Resultado({ e }: { e: EstadoDoAluno }) {
   const r = e.resultado!;
+  // a resposta do aluno volta aqui: o tempo já acabou, não dá mais para copiar (ADR-0040, seção 2)
+  const p = e.pergunta?.indice === r.indice ? e.pergunta.pergunta : null;
+  const sua = p && e.resposta ? textoDaResposta(p, e.resposta) : null;
+  const segundos = r.segundos === null ? null : `${Math.round(r.segundos)} s`;
   return (
     <Moldura apelido={e.apelido} contador={`${r.indice + 1} de ${r.perguntas}`}>
       <div className={`flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center ${r.certo ? "bg-[#EAF7F0]" : ""}`}>
         <AquaAnimada key={String(r.certo)} momento={r.certo ? "certa" : "duvida"} unidade={10} rotulo={r.certo ? "A Aqua comemorando" : "A Aqua em dúvida"} />
         <h1 className={`mt-4 text-4xl font-bold ${r.certo ? "text-[#1E7A47]" : ""}`}>{r.certo ? "Certo!" : "Não foi dessa vez"}</h1>
-        <p className={`text-2xl font-bold ${r.certo ? "text-[#1E9E5A]" : "text-text-muted"}`}>{r.certo ? "+1000" : "0 pontos"}</p>
+        <p className={`text-2xl font-bold ${r.certo ? "text-[#1E9E5A]" : "text-text-muted"}`}>{r.certo ? `+${r.ganhou}` : "0 pontos"}</p>
+        {p && (
+          <p className={`max-w-[700px] text-lg ${r.certo ? "text-[#1E7A47]" : "text-[#B84040]"}`}>
+            {r.certo
+              ? `Você respondeu ${sua}${segundos ? ` em ${segundos}` : ""} · quanto mais rápido, mais pontos`
+              : sua
+                ? `Você respondeu: ${sua} · a certa era: ${textoDaCerta(p)}`
+                : `Você não respondeu · a certa era: ${textoDaCerta(p)}`}
+          </p>
+        )}
         <p className="text-lg text-text-muted">
           Total {r.pontos} · {ordinal(r.posicao)} lugar{r.empatados > 0 ? `, empate com mais ${r.empatados}` : ""}
         </p>
@@ -349,7 +362,18 @@ function Fim({ e, onSair }: { e: EstadoDoAluno; onSair: () => void }) {
         <h1 className="mt-4 text-4xl font-bold">Fim!</h1>
         <p className="text-lg text-text-muted">Você ficou em</p>
         <p className="text-6xl font-bold text-aqua-ink">{ordinal(f.posicao)}</p>
-        {f.empatadosCom.length > 0 && <p className="text-text-muted">empate com {juntarNomes(f.empatadosCom.slice(0, 3))}{f.empatadosCom.length > 3 ? ` e mais ${f.empatadosCom.length - 3}` : ""}</p>}
+        {f.empatadosCom.length > 0 ? (
+          <p className="text-text-muted">
+            empate com {juntarNomes(f.empatadosCom.slice(0, 3))}
+            {f.empatadosCom.length > 3 ? ` e mais ${f.empatadosCom.length - 3}` : ""}
+          </p>
+        ) : (
+          f.faltaram !== null && (
+            <p className="text-text-muted">
+              faltaram {f.faltaram} pontos para o {ordinal(f.posicao - 1)}
+            </p>
+          )
+        )}
         <p className="mt-2 text-lg font-semibold">
           {f.acertos} de {f.perguntas} certas · {f.pontos}
         </p>

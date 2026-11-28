@@ -6,8 +6,8 @@ import { Aqua } from "@/components/mascote";
 import { abrirSala } from "@/lib/quiz/conexao";
 import { nomeAssunto, textoDaCerta, textoDaResposta, type Pergunta } from "@/lib/quiz/perguntas";
 import { nomeNeuronio } from "@/lib/quiz/rede-quiz";
-import { SalaDoProfessor, type AlunoNaSala, type EstadoDoProfessor, type NoPodio } from "@/lib/quiz/professor";
-import { PONTOS_POR_ACERTO, classificar, gerarCodigo, juntarNomes, montarPlano, type Config } from "@/lib/quiz/quiz";
+import { SalaDoProfessor, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
+import { PONTOS, classificar, gerarCodigo, juntarNomes, montarPlano, type Config, type NaFila } from "@/lib/quiz/quiz";
 import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora } from "./comum";
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
@@ -332,7 +332,7 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
         </h1>
 
         <div className="mt-6 grid gap-5 lg:grid-cols-[1.7fr_1fr]">
-          <PodioDaPergunta podio={r.podio} indice={e.indice} />
+          <PlacarDaPergunta fila={r.fila} indice={e.indice} />
 
           {/* a conta certa explicada (só aqui, decisão 10): a mesma para a turma toda */}
           <section className="rounded-[24px] border border-aqua bg-aqua-50 p-6">
@@ -371,79 +371,58 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
   );
 }
 
-/**
- * O pódio de Aquas (P4): um degrau por quantidade de pontos, e cada aluno é uma Aqua de uma cor.
- * Quem acertou sobe para o degrau novo; quem errou fica, apagada e de olhos para baixo.
- */
-function PodioDaPergunta({ podio, indice }: { podio: NoPodio[]; indice: number }) {
-  const raiz = useRef<HTMLElement>(null);
-  const niveis = [...new Set(podio.map((x) => x.pontos))].sort((a, b) => b - a);
-  const maior = niveis[0] ?? 0;
-  const semResposta = podio.filter((x) => x.como === "sem-resposta");
+const NO_PLACAR = 10;
 
-  // quem acertou sobe até o degrau; quem errou afunda um pouco (GSAP)
+/**
+ * O placar da pergunta (P4, ADR-0040): os 10 primeiros em duas colunas. Cada linha tem a posição,
+ * a Aqua da cor do aluno, o apelido, quanto ganhou nesta pergunta, o total e quanto andou na fila.
+ * Com pontos pela rapidez quase ninguém empata, por isso os degraus por pontos saíram.
+ */
+function PlacarDaPergunta({ fila, indice }: { fila: NaFila[]; indice: number }) {
+  const raiz = useRef<HTMLElement>(null);
+  const primeiros = fila.slice(0, NO_PLACAR);
+  const resto = fila.length - primeiros.length;
+
+  // as linhas entram uma depois da outra (GSAP)
   useLayoutEffect(() => {
     if (!raiz.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline();
-      tl.from("[data-degrau-linha]", { scaleX: 0, transformOrigin: "left", duration: 0.35, stagger: 0.08, ease: "power2.out" });
-      tl.from('[data-como="acertou"]', { y: 56, opacity: 0, duration: 0.5, stagger: 0.03, ease: "back.out(1.6)" }, "-=0.1");
-      tl.from('[data-como="errou"], [data-como="sem-resposta"]', { y: -20, opacity: 0, duration: 0.4, stagger: 0.03, ease: "power2.out" }, "<0.15");
+      gsap.from("[data-linha-placar]", { y: 14, opacity: 0, duration: 0.35, stagger: 0.05, ease: "power2.out" });
     }, raiz);
     return () => ctx.revert();
   }, [indice]);
 
   return (
-    <section ref={raiz} className="rounded-[24px] border border-black/[.08] bg-[#FAFAFA] p-6">
-      <h2 className="flex flex-wrap items-start justify-between gap-2 text-xs font-semibold tracking-[0.1em] text-text-muted">
-        PÓDIO
-        <span className="flex flex-col items-end gap-0.5 text-[13px] tracking-normal">
-          <span className="text-[#1E9E5A]">▲ acertou e subiu um degrau</span>
-          <span className="text-[#D64545]">▼ errou e ficou para trás</span>
-        </span>
+    <section ref={raiz} className="rounded-[24px] border border-black/[.08] bg-white p-5">
+      <h2 className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs font-semibold tracking-[0.1em] text-text-muted">
+        PLACAR · OS {Math.min(NO_PLACAR, fila.length)} PRIMEIROS
+        <span className="text-[13px] font-normal tracking-normal text-text-subtle">+ pontos desta pergunta · ▲ subiu · ▼ desceu</span>
       </h2>
-      <ul className="mt-4 flex flex-col gap-3">
-        {niveis.map((pontos) => {
-          const aqui = podio
-            .filter((x) => x.pontos === pontos)
-            .sort((a, b) => Number(b.como === "acertou") - Number(a.como === "acertou") || a.apelido.localeCompare(b.apelido, "pt-BR"));
-          // o degrau mais alto é o mais curto, como num pódio
-          const recuo = maior > 0 ? Math.round((pontos / maior) * 12) : 0;
-          return (
-            <li key={pontos} className="grid grid-cols-[56px_1fr] items-end gap-3">
-              <span className="text-right text-[15px] font-bold text-aqua-ink tabular-nums">{pontos}</span>
-              <div style={{ marginInline: `${recuo}%` }}>
-                <ul className="flex flex-wrap justify-center gap-x-3 gap-y-2">
-                  {aqui.map((x) => (
-                    <AquaNoPodio key={x.id} x={x} />
-                  ))}
-                </ul>
-                <span data-degrau-linha className={`mt-1 block h-3 rounded ${pontos === maior && pontos > 0 ? "bg-[#FCE7A8]" : pontos > 0 ? "bg-aqua-50" : "bg-black/[.06]"}`} />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="mt-4 text-[13px] text-text-subtle">
-        Cada acerto vale {PONTOS_POR_ACERTO} pontos. Quem tem os mesmos pontos fica no mesmo degrau.
-        {semResposta.length > 0 && ` Não responderam (dormindo): ${semResposta.map((x) => x.apelido).join(", ")}.`}
+      <ol className="mt-4 grid grid-flow-col grid-rows-5 gap-x-5 gap-y-2.5 max-lg:grid-flow-row max-lg:grid-rows-none">
+        {primeiros.map((x) => (
+          <LinhaDoPlacar key={x.id} x={x} />
+        ))}
+      </ol>
+      <p className="mt-4 px-1 text-[13px] text-text-subtle">
+        {resto > 0 && `+${resto} ${resto === 1 ? "aluno" : "alunos"} abaixo. `}Acertar vale de {PONTOS.minimo} a {PONTOS.maximo}: quanto mais rápido, mais pontos.
       </p>
     </section>
   );
 }
 
-function AquaNoPodio({ x }: { x: NoPodio }) {
-  const ok = x.como === "acertou";
+function LinhaDoPlacar({ x }: { x: NaFila }) {
+  const errou = x.como === "errou";
+  const andou = x.antes === null ? 0 : x.antes - x.posicao;
+  const como = x.como === "acertou" ? "acertou" : x.como === "errou" ? "errou" : "sem-resposta";
   return (
-    <li data-como={x.como} className="flex w-[80px] flex-col items-center">
-      <span className={`max-w-full truncate text-[15px] ${ok ? "font-bold" : "text-text-muted"}`}>{x.apelido}</span>
-      <span className="relative">
-        <AquaDaCor apelido={x.apelido} como={x.como} unidade={5} />
-        {x.como !== "sem-resposta" && (
-          <span className={`absolute -right-4 text-[13px] font-bold ${ok ? "top-0 text-[#1E9E5A]" : "bottom-0 text-[#D64545]"}`} aria-label={ok ? "acertou" : "errou"}>
-            {ok ? "▲" : "▼"}
-          </span>
-        )}
+    <li data-linha-placar className={`flex h-[62px] items-center gap-3 rounded-xl px-3.5 ${errou ? "bg-[#FFEFEF]" : "bg-[#F5F5F7]"}`}>
+      <span className="w-9 text-xl font-bold tabular-nums">{ordinal(x.posicao)}</span>
+      <AquaDaCor apelido={x.apelido} como={como} unidade={4} />
+      <span className="min-w-0 flex-1 truncate text-[17px] font-bold">{x.apelido}</span>
+      <span className={`w-14 text-right text-[15px] font-bold tabular-nums ${x.ganhou > 0 ? "text-[#1E9E5A]" : "text-[#B84040]"}`}>{x.como === "fora" ? "" : `+${x.ganhou}`}</span>
+      <span className="w-14 text-right text-xl font-bold tabular-nums">{x.pontos}</span>
+      <span className={`w-9 text-sm font-bold tabular-nums ${andou > 0 ? "text-[#1E9E5A]" : andou < 0 ? "text-[#B84040]" : "text-text-subtle"}`}>
+        {x.antes === null ? "" : andou > 0 ? `▲${andou}` : andou < 0 ? `▼${-andou}` : "="}
       </span>
     </li>
   );
@@ -531,7 +510,7 @@ function Podio({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
         )}
       </div>
       {degraus.some((d) => d.quem.length > 1) && (
-        <p className="mt-4 text-center text-sm text-text-muted">Empate divide a posição: quem tem os mesmos pontos fica no mesmo degrau.</p>
+        <p className="mt-4 text-center text-sm text-text-muted">Com pontos pela rapidez, empate é raro. Se acontecer, os empatados dividem o degrau.</p>
       )}
       <section className="mt-10">
         <h2 className="text-xs font-semibold tracking-[0.1em] text-text-muted">AS PERGUNTAS QUE A TURMA MAIS ERROU</h2>
@@ -651,7 +630,7 @@ function DetalheDoAluno({ aluno, e, prof, onFechar }: { aluno: AlunoNaSala; e: E
           );
         })}
       </ul>
-      <p className="mt-3 text-xs text-text-subtle">O tempo é só para o professor ver; não muda os pontos.</p>
+      <p className="mt-3 text-xs text-text-subtle">Quanto mais rápido, mais pontos: o tempo de cada resposta conta.</p>
     </aside>
   );
 }

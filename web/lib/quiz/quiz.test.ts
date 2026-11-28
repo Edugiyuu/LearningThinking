@@ -4,10 +4,12 @@ import {
   classificar,
   codigoValido,
   empatadosCom,
+  faltaramParaSubir,
   gerarCodigo,
   juntarNomes,
   montarPlano,
   normalizarCodigo,
+  pontosDoAcerto,
   quemSeMexeu,
   sementeDaPergunta,
 } from "./quiz";
@@ -97,5 +99,31 @@ describe("placar", () => {
     expect(juntarNomes(empatadosCom(lista, "Mari"))).toBe("Pedrão e Kaká");
     expect(juntarNomes(["Bia", "Lu", "Mari"])).toBe("Bia, Lu e Mari");
     expect(juntarNomes([])).toBe("");
+  });
+});
+
+describe("pontos pela rapidez (ADR-0040)", () => {
+  test("1000 no primeiro instante, 500 no último segundo, de 10 em 10", () => {
+    expect(pontosDoAcerto(0, 20)).toBe(1000);
+    expect(pontosDoAcerto(20, 20)).toBe(500);
+    expect(pontosDoAcerto(10, 20)).toBe(750);
+    expect(pontosDoAcerto(4, 20)).toBe(900);
+    expect(pontosDoAcerto(12, 60)).toBe(900);
+    expect(pontosDoAcerto(7.3, 20) % 10).toBe(0);
+  });
+  test("passou do tempo (+15 s) ou tempo negativo não sai do intervalo", () => {
+    expect(pontosDoAcerto(35, 20)).toBe(500);
+    expect(pontosDoAcerto(-3, 20)).toBe(1000);
+  });
+  test("quanto faltou para subir", () => {
+    const lista = [
+      { id: "a", apelido: "A", pontos: 2740 },
+      { id: "b", apelido: "B", pontos: 2710 },
+      { id: "c", apelido: "C", pontos: 2710 },
+      { id: "d", apelido: "D", pontos: 2650 },
+    ];
+    expect(faltaramParaSubir(lista, "a")).toBeNull();
+    expect(faltaramParaSubir(lista, "b")).toBe(30);
+    expect(faltaramParaSubir(lista, "d")).toBe(60);
   });
 });

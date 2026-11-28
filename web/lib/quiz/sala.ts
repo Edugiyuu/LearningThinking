@@ -4,7 +4,10 @@
 
 import type { Direcao, Resposta } from "./perguntas";
 
-/** Do aluno para o professor. */
+/**
+ * Do aluno para o professor. Os `segundos` que o aluno manda são só informação: com pontos pela
+ * rapidez (ADR-0040), quem mede o tempo é a aba do professor, para ninguém mandar "0 s".
+ */
 export type MsgAluno =
   | { tipo: "entrar"; id: string; apelido: string }
   | { tipo: "resposta"; indice: number; resposta: Resposta; segundos: number };
@@ -18,9 +21,19 @@ export type ResultadoDoAluno = {
   posicao: number;
   /** quantos outros têm os mesmos pontos */
   empatados: number;
+  /** quanto tempo levou para responder, medido pelo professor (null = não respondeu) */
+  segundos: number | null;
 };
 
-export type FimDoAluno = { pontos: number; acertos: number; perguntas: number; posicao: number; empatadosCom: string[] };
+export type FimDoAluno = {
+  pontos: number;
+  acertos: number;
+  perguntas: number;
+  posicao: number;
+  empatadosCom: string[];
+  /** pontos que faltaram para a posição de cima (null para quem ficou em 1º) */
+  faltaram: number | null;
+};
 
 /** Do professor para o aluno. */
 export type MsgProfessor =

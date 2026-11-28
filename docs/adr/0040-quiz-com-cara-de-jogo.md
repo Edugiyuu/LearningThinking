@@ -283,6 +283,17 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 
 **Próximos:** a revisão do autor em todas as telas; depois, mais cenas de transição (o autor quer mais) e o código.
 
+## Em código
+
+**Etapa 1 (2026-11-28): pontos pela rapidez, resposta escondida e o placar novo.** Branch `feat/quiz-cara-de-jogo`.
+- `lib/quiz/quiz.ts`: `PONTOS` (1000 a 500, de 10 em 10) e `pontosDoAcerto(segundos, tempo)` no lugar do `PONTOS_POR_ACERTO`; `faltaramParaSubir` (para o "faltaram 60 pontos para o 4º") e `filaDoPlacar` (o placar com a posição de antes e de depois).
+- `lib/quiz/professor.ts`: **a aba do professor mede o tempo** (de a pergunta abrir até a resposta chegar). Os segundos que o aluno manda são ignorados, então ninguém ganha mandando "0 s". Cada resposta guarda quanto ganhou (`ganhou`); o resultado ganhou a `fila`.
+- `lib/quiz/sala.ts`: o resultado do aluno leva os `segundos`; o fim leva o `faltaram`.
+- **Telas:** D4 sem a resposta (com o aviso); D5 com "+950", "Você respondeu 0,00 em 6 s · quanto mais rápido, mais pontos" ou "Você respondeu: 9,00 · a certa era: 0,33"; D6 com "faltaram N pontos para o Nº"; P4 com o placar dos 10 primeiros (as linhas entram com GSAP); P1, P5 e P6 com os textos novos.
+- **Decidido pela IA no código:** na 1ª pergunta ninguém tinha pontos (todos "empatados em 1º"), então o placar não mostra ▲, ▼ nem "=". Se acontecer um empate de verdade, o D5 e o D6 ainda dizem com quem.
+- **Testes:** 139 no total (novos: a conta dos pontos, o aluno mandando "0 s" e valendo o relógio do professor, a posição de antes e de depois no placar, o "faltaram"). Testado no navegador com uma sala de verdade e duas alunas: +950 em 6 s e +810 em 22 s numa pergunta de 60 s, o placar, o D5 certo e errado, e o fim.
+- **Falta (próximas etapas):** temas Classificador/Customizado e os power-ups no Criar sala; a contagem 3, 2, 1; as cenas de transição (o palco com as Aquas); os power-ups (roleta, guardar, usar, H3); os sons (esperando os .mp3).
+
 ## Nomes técnicos
 
 | Nome | O que é |
