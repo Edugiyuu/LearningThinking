@@ -166,6 +166,19 @@ Respondidos em 2026-11-27 (decisões 7 a 14). Faltam:
 3. **Os .mp3:** o autor manda a pasta; aí se decide qual arquivo toca em cada momento da tabela da seção 1.
 4. **O que melhorar nas perguntas atuais** (decisão 16).
 
+## Figma (2026-11-28)
+
+Página **Quiz**, seção nova **"ADR-0040 · quiz com cara de jogo"**, abaixo da seção ALUNO. As telas antigas ficam como estão, para comparar. As telas novas são cópias com "v2" no nome.
+
+**Passo 1, feito (à espera da revisão do autor):**
+- **ALUNO · D4 v2:** sai a caixa "Você respondeu: 0,00". Fica a Aqua pensando, "Resposta enviada ✓", "Esperando o tempo acabar…" e uma linha curta: a resposta não aparece aqui e volta quando o tempo acabar.
+- **ALUNO · D5a v2:** "+900" no lugar de "+1000", com "Você respondeu 0,00 em 12 s · quanto mais rápido, mais pontos" (12 s de 60: 1000 × (1 − 0,2 ÷ 2) = 900). O total perde o "empatada com 5".
+- **ALUNO · D5b v2:** "Você respondeu: Muda: desce · a certa era: Não muda, o B era 0".
+
+**Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
+
+**Próximos:** P1 (temas e power-ups) → P4 (fila por posição) → quadros novos da Aqua → cenas de transição → contagem 3, 2, 1 e a "Hora do power-up" → telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
+
 ## Nomes técnicos
 
 | Nome | O que é |
