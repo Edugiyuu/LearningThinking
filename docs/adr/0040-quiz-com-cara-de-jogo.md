@@ -241,9 +241,14 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **Poses novas** (em `web/scripts/gerar-quadros-aqua-quiz.py`): em guarda (espada na porta direita: cabo preto, guarda amarela, lâmina fina cinza), sumiu (só o contorno) e de costas (sem olhos, porque é a parte de trás, com a bainha preta). A espada é um objeto ao lado do bracinho; o bracinho continua 2 × 2.
 - **Animação proposta:** C6a parado ~0,8 s → C6b dura ~0,3 s (o risco cresce com `scaleX`, a tela treme 4 px) → C6c, as metades caem com um pulinho e o "tchin!" aparece. ~2,5 s no total.
 
+**Passo 8, feito (à espera da revisão do autor): os power-ups na tela do aluno** (seção ALUNO v2).
+- **ALUNO · PU1 você ganhou um power-up:** aparece para quem a roleta escolheu, durante a transição. A Aqua do aluno comemorando, "Você ganhou um power-up!", o cartão laranja (×2, "Dobro ou nada", "Vale na próxima pergunta. Acertou: 2× os pontos. Errou: −500.") e "Olhe a tela do professor". Sem som (decisão 10).
+- **ALUNO · PU2 pergunta com o Dobro ativo:** a tela de alternativas de sempre com um selo laranja embaixo da pergunta: "×2 Dobro ou nada ativo · acertou: 2× · errou: −500".
+- **ALUNO · PU3 a Aqua bagunceira na tela dos outros:** um aviso teal ("A Aqua bagunceira da Bia_07 troca as alternativas a cada 5 s · faltam 10 s"), a Aqua empurrando os botões pelo lado e a seta ⇅ entre os dois que trocaram. **Decidido pela IA:** as letras A, B, C ficam no lugar e **só os textos trocam**; por isso o rodapé diz "A letra do projetor pode não bater: leia o texto".
+
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 
-**Próximos:** telas de power-up do aluno → ajustes em P2, P5, P6 e D6.
+**Próximos:** ajustes em P2, P5, P6 e D6.
 
 ## Nomes técnicos
 

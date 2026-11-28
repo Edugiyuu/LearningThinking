@@ -134,6 +134,7 @@ cenas["solta_aqua_espera"] = solta("Aqua", Q("chutar", 0))  # olhando para o lad
 cenas["solta_mari"] = solta("Mari", q.corpo("normal"))
 cenas["solta_bia"] = solta("Bia_07", Q("festa", 0))
 cenas["solta_lu"] = solta("Lu", q.corpo("normal"))
+cenas["solta_bagunceira"] = solta("Aqua", Q("chutar", 1), u=5)  # a Aqua bagunceira empurrando os botões (tela do aluno)
 
 json.dump(cenas, open(argv[1], "w", encoding="utf-8"), ensure_ascii=False)
 sys.stdout.reconfigure(encoding="utf-8")
