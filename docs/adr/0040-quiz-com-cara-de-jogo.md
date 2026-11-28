@@ -26,7 +26,7 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 4. **Cenas de transição** entre a pergunta e o resultado, com as mini-Aquas dos alunos. Exemplo: quem acertou chuta quem errou.
 5. **Três temas:** Classificador · Busca por significado · Customizado. Saem "Geral" e "Só forward".
 6. **Power-ups, ligados ou desligados pelo professor**, que também escolhe de quantas em quantas perguntas eles aparecem. Quem ganha é o aluno com mais pontos. Os dois exemplos do autor:
-   - **Dobro ou nada:** se acertar, ganha 2× os pontos; se errar, perde pontos. *(Mudou: quem erra não perde nada, decisão 12.)*
+   - **Dobro ou nada:** se acertar, ganha 2× os pontos; se errar, perde pontos. *(Continua assim: decisão 12.)*
    - **A Aqua bagunceira (atrapalha os outros):** uma Aqua anda pela tela dos outros alunos e troca a ordem das alternativas a cada 5 s, durante 15 s, sem bagunçar demais.
 
 ## Decisões do autor (2026-11-27, segunda conversa)
@@ -36,9 +36,11 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 9. **O power-up é entregue durante a cena de transição e vale para a próxima pergunta.** O aluno não guarda nem escolhe a hora.
 10. **Nenhum som no computador do aluno.** Todos os sons tocam só no projetor; o aluno não ganha botão de mudo.
 11. **A Aqua bagunceira age em todos os outros** (todo mundo, menos quem ganhou).
-12. **Dobro ou nada: quem erra não perde nada.** Acertou = 2× os pontos; errou = 0, como qualquer erro. "Ninguém perde ponto, só deixa de ganhar." Vale para o quiz todo: os pontos nunca diminuem.
-13. **Os sons são arquivos .mp3 que o autor vai escolher.** Ele cria uma pasta com os arquivos e a IA coloca cada um no seu lugar (em `web/public/sons/`, onde já estão `quiz.mp3` e `results.mp3`). Nada de som gerado por código.
+12. **Sem power-up, errar não tira pontos; com o Dobro ou nada, tira.** Numa pergunta normal, quem erra fica com 0 naquela pergunta: só deixa de ganhar. O Dobro ou nada é o único jeito de perder pontos: acertou = 2× os pontos, errou = perde pontos. É esse risco que faz dele um power-up de "ou nada". Quanto perde ainda está para decidir (ver "Pontos para alinhar"). *(Corrigido em 2026-11-27: antes estava escrito que ninguém perde ponto nunca.)*
+13. **Os sons são arquivos .mp3 que o autor vai escolher.** Ele cria uma pasta com os arquivos e a IA coloca cada um no seu lugar (em `web/public/sons/`, onde já estão `quiz.mp3` e `results.mp3`).
 14. **Outros power-ups (Relógio apressado, Escudo, Espiada) ficam para uma conversa à parte.** Por enquanto, só os dois do autor.
+15. **O power-up também é sorteado** (autor: "pra ficar equilibrado, é melhor sortear o power-up"). Quem ganha não escolhe: pode vir um arriscado (Dobro ou nada) ou um de atrapalhar (Aqua bagunceira). Como o Dobro ou nada pode tirar pontos, é a sorte que decide se quem ganhou leva o risco ou a vantagem.
+16. **Melhorar as perguntas atuais** (autor: "tá mais pra uma refatoração, isso é o de menos"). Revisar os 18 modelos de pergunta da [ADR-0034](0034-quiz-ao-vivo.md) (texto, alternativas, regras de sorteio). É a parte menos urgente; o que muda em cada uma ainda vai ser conversado.
 
 ## Proposta da IA (a alinhar)
 
@@ -55,7 +57,7 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 | Power-up sorteado | projetor | roleta e "ding" |
 
 - **Todos os sons tocam só no projetor** (decisão 10). Numa sala com 30 computadores, um som em cada um vira bagunça. O projetor continua com o botão de mudo que já tem.
-- **Os sons são .mp3 escolhidos pelo autor** (decisão 13), em `web/public/sons/`. A IA tinha sugerido gerar os bipes por código (*Web Audio API*) ou usar arquivos *CC0*; ficou de fora.
+- **Os sons são .mp3 escolhidos pelo autor** (decisão 13), em `web/public/sons/`.
 - **O navegador só deixa tocar som depois de um clique** (*autoplay policy*). O professor clica em "Começar", então o projetor já libera o som.
 
 ### 2. Resposta escondida no computador do aluno
@@ -125,7 +127,7 @@ A tela "Criar sala" passa a ter três cartões:
 **Como funciona (proposta):**
 
 - **Na tela "Criar sala"**, uma seção nova: "Power-ups: ligado/desligado" e "a cada [3] perguntas" (de 2 a 5).
-- **A cada N perguntas**, na cena de transição, o projetor mostra **"Hora do power-up!"**: uma roleta gira entre as Aquas do 1º, do 2º e do 3º lugar e para numa delas (decisão 8), e depois sorteia qual power-up ela leva.
+- **A cada N perguntas**, na cena de transição, o projetor mostra **"Hora do power-up!"**: uma roleta gira entre as Aquas do 1º, do 2º e do 3º lugar e para numa delas (decisão 8), e uma segunda roleta sorteia qual power-up ela leva (decisão 15).
 - **O aluno que ganhou** vê no computador dele (sem som): "Você ganhou: Dobro ou nada!", com o efeito explicado numa frase.
 - **Vale na próxima pergunta** (decisão 9): é entregue durante a transição e age sozinho na pergunta seguinte.
 - **O projetor mostra quem está com power-up** ("Theo está no Dobro ou nada!"). Isso faz a turma torcer contra.
@@ -134,7 +136,7 @@ A tela "Criar sala" passa a ter três cartões:
 
 | Power-up | Efeito | Detalhes propostos |
 |---|---|---|
-| **Dobro ou nada** | acertou: 2× os pontos (de 1000 a 2000); errou: 0, sem perder nada (decisão 12) | o "nada" é literal: quem erra só deixa de ganhar, como em qualquer erro |
+| **Dobro ou nada** | acertou: 2× os pontos (de 1000 a 2000); errou: **perde pontos** (decisão 12) | é o único jeito de perder pontos no quiz. Proposta da IA: perde **500** fixos, e o total nunca fica abaixo de 0 (a decidir) |
 | **A Aqua bagunceira** | nos computadores **de todos os outros** (decisão 11), uma Aqua anda pela tela e troca a ordem das alternativas a cada 5 s, durante 15 s | a troca é uma animação curta: a Aqua empurra dois botões e eles trocam de lugar (não embaralha tudo de uma vez). A resposta enviada é a **alternativa**, não a letra, então clicar no meio da troca vale o botão que estava embaixo do mouse. Só vale em pergunta de **alternativas**; se a próxima for de digitar, espera a próxima de alternativas |
 
 **Outras ideias (ficam para uma conversa à parte, decisão 14):**
@@ -151,9 +153,9 @@ A tela "Criar sala" passa a ter três cartões:
 - `web/lib/quiz/professor.ts`: mede o tempo na chegada da resposta; guarda e aplica os power-ups.
 - `web/lib/quiz/sala.ts`: mensagens novas, como `powerup` (quem ganhou e qual) e `bagunca` (a nova ordem das alternativas, para cada aluno atingido).
 - `web/components/quiz/`: `efeitos.ts` (os .mp3 do autor, só na aba do professor, ao lado de `trilha.ts`), as cenas de transição (timelines do GSAP com os quadros da Aqua) e a seção de power-ups no `CriarSala.tsx`.
-- **Testes com Jest:** a conta dos pontos (1000 no instante zero, 500 no fim, 0 se errar), o Dobro ou nada (2× no acerto, 0 no erro: os pontos nunca diminuem), a roleta (só cai no 1º, 2º ou 3º), a Aqua bagunceira (só em alternativas, a resposta continua sendo a alternativa certa depois da troca) e a escolha da cena pela situação (1 acertou, todos, ninguém…).
+- **Testes com Jest:** a conta dos pontos (1000 no instante zero, 500 no fim, 0 se errar), o Dobro ou nada (2× no acerto; no erro perde, sem o total ficar abaixo de 0), a roleta (só cai no 1º, 2º ou 3º e o power-up sai sorteado), a Aqua bagunceira (só em alternativas, a resposta continua sendo a alternativa certa depois da troca) e a escolha da cena pela situação (1 acertou, todos, ninguém…).
 
-**Ordem sugerida** (do mais simples para o mais trabalhoso): 1. resposta escondida e sons (quando chegarem os .mp3) → 2. pontos por rapidez e o resultado novo → 3. os temas → 4. as cenas de transição (pedem quadros novos da Aqua no Figma) → 5. os power-ups.
+**Ordem sugerida** (do mais simples para o mais trabalhoso): 1. resposta escondida e sons (quando chegarem os .mp3) → 2. pontos por rapidez e o resultado novo → 3. os temas → 4. as cenas de transição (pedem quadros novos da Aqua no Figma) → 5. os power-ups → 6. a melhoria das perguntas atuais (decisão 16).
 
 ## Pontos para alinhar
 
@@ -162,16 +164,15 @@ Respondidos em 2026-11-27 (decisões 7 a 14). Faltam:
 1. **O resultado da pergunta (P4):** com pontos de 500 a 1000, os degraus por pontos param de funcionar. A IA propõe uma fila por posição; a forma sai no Figma.
 2. **Outros power-ups:** conversa à parte (decisão 14).
 3. **Os .mp3:** o autor manda a pasta; aí se decide qual arquivo toca em cada momento da tabela da seção 1.
+4. **Quanto o Dobro ou nada tira de quem erra** (decisão 12): 500 fixos (proposta da IA), o que teria ganhado, ou outro valor.
+5. **O que melhorar nas perguntas atuais** (decisão 16).
 
 ## Nomes técnicos
 
 | Nome | O que é |
 |---|---|
 | **Efeito sonoro** (*SFX*, *sound effect*) | som curto ligado a uma ação (clique, acerto), diferente da música de fundo (*BGM*, *background music*) |
-| **Web Audio API** | recurso do navegador para criar e mixar sons por código, sem arquivo |
-| **Oscilador** (*oscillator*) | a peça da Web Audio que gera uma onda (o "bipe") numa frequência escolhida |
 | **Política de autoplay** (*autoplay policy*) | regra do navegador: a página só toca som depois que a pessoa clica em algo |
-| **CC0** | licença de domínio público: pode usar sem pedir e sem dar crédito |
 | **Latência** | o atraso para uma mensagem ir de um computador ao outro |
 | **Cena de transição** (*cutscene*) | animação curta entre duas partes do jogo, em que o jogador só assiste |
 | **Sprite / quadro** (*frame*) | cada desenho parado de uma animação; trocar os quadros rápido dá o movimento |
