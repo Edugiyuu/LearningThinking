@@ -191,7 +191,7 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **Buraco** (ninguém acertou): 1 olha para baixo · 2 caindo (só a parte de cima e os bracinhos) · 3 sumiu (só os bracinhos na borda).
 - **Festa** (todos acertaram): 1 pulo · 2 aterrissa (> <, confete).
 - **Olhos novos:** × × (tonta) e > < (força ou festa, como o Clawd). Na cena, cada aluno usa a sua cor.
-- Os quadros foram gerados por um script com a mesma conta do componente (corpo, olhos, portas, perninhas), para o código depois só copiar as células.
+- Os quadros saem de `web/scripts/gerar-quadros-aqua-quiz.py`, com a mesma conta do componente (corpo, olhos, portas, perninhas), para o código depois só copiar as células.
 
 **Notado ao olhar as telas atuais** (não estava na lista da ADR, também muda com os pontos por rapidez): a P5 (pódio final) e a D6 (fim do aluno) falam em "9 de 10 · 9000" e "empate divide a posição"; a P6 (aba Turma) diz "O tempo é só para o professor ver; não muda os pontos"; a P2 (sala de espera) mostra "Geral · 10 perguntas". Entram como ajustes no fim.
 
