@@ -1,6 +1,6 @@
 # ADR-0040 · Quiz com cara de jogo: sons, resposta escondida, pontos por rapidez, cenas entre as perguntas, temas por aba do lab e power-ups
 
-- **Status:** Proposta (autor pediu em 2026-11-27). Os pedidos do autor estão em "O que o autor pediu"; o resto é proposta da IA, a alinhar. Nada no Figma nem no código ainda.
+- **Status:** Proposta (autor pediu em 2026-11-27). Os pedidos e as respostas do autor estão em "O que o autor pediu" e "Decisões do autor"; o resto é proposta da IA. Faltam: a forma do resultado da pergunta (P4, no Figma) e outros power-ups (conversa à parte). Nada no Figma nem no código ainda.
 - **Data:** 2026-11-27
 - **Decisores:** Eduardo (autor), com propostas da IA
 - **Muda:** [ADR-0034](0034-quiz-ao-vivo.md), decisão 8 (1000 por acerto, sem bônus de rapidez), a seção C (temas Geral / Só forward / Escolher assuntos) e o resultado da pergunta (pódio de Aquas com um degrau por quantidade de pontos).
@@ -26,8 +26,19 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 4. **Cenas de transição** entre a pergunta e o resultado, com as mini-Aquas dos alunos. Exemplo: quem acertou chuta quem errou.
 5. **Três temas:** Classificador · Busca por significado · Customizado. Saem "Geral" e "Só forward".
 6. **Power-ups, ligados ou desligados pelo professor**, que também escolhe de quantas em quantas perguntas eles aparecem. Quem ganha é o aluno com mais pontos. Os dois exemplos do autor:
-   - **Dobro ou nada:** se acertar, ganha 2× os pontos; se errar, perde pontos.
+   - **Dobro ou nada:** se acertar, ganha 2× os pontos; se errar, perde pontos. *(Mudou: quem erra não perde nada, decisão 12.)*
    - **A Aqua bagunceira (atrapalha os outros):** uma Aqua anda pela tela dos outros alunos e troca a ordem das alternativas a cada 5 s, durante 15 s, sem bagunçar demais.
+
+## Decisões do autor (2026-11-27, segunda conversa)
+
+7. **Pontos: de 500 a 1000.** Responder no primeiro instante vale 1000, no último segundo vale 500, errar vale 0 (a conta do Kahoot, seção 3).
+8. **Quem ganha o power-up: uma roleta entre os 3 primeiros.** Muda o pedido 6 ("o aluno com mais pontos"): a roleta sorteia quem ganha entre o 1º, o 2º e o 3º.
+9. **O power-up é entregue durante a cena de transição e vale para a próxima pergunta.** O aluno não guarda nem escolhe a hora.
+10. **Nenhum som no computador do aluno.** Todos os sons tocam só no projetor; o aluno não ganha botão de mudo.
+11. **A Aqua bagunceira age em todos os outros** (todo mundo, menos quem ganhou).
+12. **Dobro ou nada: quem erra não perde nada.** Acertou = 2× os pontos; errou = 0, como qualquer erro. "Ninguém perde ponto, só deixa de ganhar." Vale para o quiz todo: os pontos nunca diminuem.
+13. **Os sons são arquivos .mp3 que o autor vai escolher.** Ele cria uma pasta com os arquivos e a IA coloca cada um no seu lugar (em `web/public/sons/`, onde já estão `quiz.mp3` e `results.mp3`). Nada de som gerado por código.
+14. **Outros power-ups (Relógio apressado, Escudo, Espiada) ficam para uma conversa à parte.** Por enquanto, só os dois do autor.
 
 ## Proposta da IA (a alinhar)
 
@@ -38,16 +49,14 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 | Aluno entra na sala | projetor | "plim" curto (um por aluno, com intervalo mínimo para 30 entradas seguidas não virarem barulho) |
 | Contagem 3, 2, 1 antes da pergunta | projetor | três bipes e um mais agudo no "já" |
 | Últimos 5 segundos | projetor | tique-taque |
-| Clicar numa alternativa / Enviar | computador do aluno | clique curto e baixo |
 | Todos responderam / tempo acabou | projetor | gongo |
 | Cena de transição | projetor | os efeitos da cena (chute, queda, festa) |
-| Acertou / errou | computador do aluno | "acertou" alegre / "errou" grave, curtos |
-| Power-up sorteado | projetor e o computador de quem ganhou | roleta e "ding" |
+| Revelar quem acertou e quem errou | projetor, junto da cena | "acertou" alegre / "errou" grave, curtos |
+| Power-up sorteado | projetor | roleta e "ding" |
 
-- **Os sons grandes ficam no projetor.** Numa sala com 30 computadores, um som alto em cada um vira bagunça. No computador do aluno só tocam o clique, o acertou/errou e o power-up, baixinho.
-- **Botão de mudo** nos dois lados. O projetor já tem um; o aluno ganha outro.
-- **De onde vêm os sons:** duas opções. (a) **Gerados por código** com a *Web Audio API* (o navegador cria o bipe na hora, com um *oscilador*): não precisa baixar nada nem cuidar de licença, mas soa mais "videogame antigo". (b) **Arquivos prontos** com licença livre (*CC0*, domínio público), em `web/public/sons/`. A IA sugere (a) para cliques e bipes e (b) só para os sons da cena.
-- **O navegador só deixa tocar som depois de um clique** (*autoplay policy*). O professor clica em "Começar" e o aluno clica em "Entrar", então os dois já liberam o som.
+- **Todos os sons tocam só no projetor** (decisão 10). Numa sala com 30 computadores, um som em cada um vira bagunça. O projetor continua com o botão de mudo que já tem.
+- **Os sons são .mp3 escolhidos pelo autor** (decisão 13), em `web/public/sons/`. A IA tinha sugerido gerar os bipes por código (*Web Audio API*) ou usar arquivos *CC0*; ficou de fora.
+- **O navegador só deixa tocar som depois de um clique** (*autoplay policy*). O professor clica em "Começar", então o projetor já libera o som.
 
 ### 2. Resposta escondida no computador do aluno
 
@@ -116,47 +125,43 @@ A tela "Criar sala" passa a ter três cartões:
 **Como funciona (proposta):**
 
 - **Na tela "Criar sala"**, uma seção nova: "Power-ups: ligado/desligado" e "a cada [3] perguntas" (de 2 a 5).
-- **A cada N perguntas**, depois do resultado, o projetor mostra a cena **"Hora do power-up!"**: uma roleta gira e para num power-up, e a Aqua do 1º lugar recebe.
-- **O aluno que ganhou** vê no computador dele: "Você ganhou: Dobro ou nada!", com o efeito explicado numa frase.
-- **Usa na próxima pergunta**, automaticamente (mais simples de entender numa aula; ver os pontos para alinhar).
+- **A cada N perguntas**, na cena de transição, o projetor mostra **"Hora do power-up!"**: uma roleta gira entre as Aquas do 1º, do 2º e do 3º lugar e para numa delas (decisão 8), e depois sorteia qual power-up ela leva.
+- **O aluno que ganhou** vê no computador dele (sem som): "Você ganhou: Dobro ou nada!", com o efeito explicado numa frase.
+- **Vale na próxima pergunta** (decisão 9): é entregue durante a transição e age sozinho na pergunta seguinte.
 - **O projetor mostra quem está com power-up** ("Theo está no Dobro ou nada!"). Isso faz a turma torcer contra.
 
 **Os dois do autor:**
 
 | Power-up | Efeito | Detalhes propostos |
 |---|---|---|
-| **Dobro ou nada** | acertou: 2× os pontos; errou: perde pontos | perde **500** se errar (ou o que ganharia, a decidir). O total nunca fica abaixo de 0 |
-| **A Aqua bagunceira** | nos computadores **dos outros**, uma Aqua anda pela tela e troca a ordem das alternativas a cada 5 s, durante 15 s | a troca é uma animação curta: a Aqua empurra dois botões e eles trocam de lugar (não embaralha tudo de uma vez). A resposta enviada é a **alternativa**, não a letra, então clicar no meio da troca vale o botão que estava embaixo do mouse. Só vale em pergunta de **alternativas**; se a próxima for de digitar, espera a próxima de alternativas |
+| **Dobro ou nada** | acertou: 2× os pontos (de 1000 a 2000); errou: 0, sem perder nada (decisão 12) | o "nada" é literal: quem erra só deixa de ganhar, como em qualquer erro |
+| **A Aqua bagunceira** | nos computadores **de todos os outros** (decisão 11), uma Aqua anda pela tela e troca a ordem das alternativas a cada 5 s, durante 15 s | a troca é uma animação curta: a Aqua empurra dois botões e eles trocam de lugar (não embaralha tudo de uma vez). A resposta enviada é a **alternativa**, não a letra, então clicar no meio da troca vale o botão que estava embaixo do mouse. Só vale em pergunta de **alternativas**; se a próxima for de digitar, espera a próxima de alternativas |
 
-**Outras ideias (só sugestões, o autor escolhe se quer alguma):**
+**Outras ideias (ficam para uma conversa à parte, decisão 14):**
 
 - **Relógio apressado:** os outros têm 5 s a menos na próxima pergunta.
 - **Escudo:** se errar na próxima, não perde a posição (os pontos de quem está logo atrás não passam os dele nessa pergunta).
 - **Espiada da Aqua:** uma das alternativas erradas some da tela de quem tem o power-up (o "50/50" de programa de auditório).
 
-**Um alerta de equilíbrio:** dar power-up sempre para **quem está em 1º** aumenta a distância entre ele e o resto, e a disputa pode acabar cedo. No Mario Party e no Mario Kart o costume é o contrário: os itens melhores vão para quem está **atrás**. O nome técnico disso é *mecânica de recuperação* (*catch-up mechanic*, ou *rubber banding*). Algumas saídas: o 1º ganha só power-ups **arriscados** (Dobro ou nada) e o último ganha os de **atrapalhar**; ou a roleta sorteia entre os 3 primeiros.
+**Um alerta de equilíbrio (resolvido em parte pela roleta entre os 3 primeiros, decisão 8):** dar power-up sempre para **quem está em 1º** aumenta a distância entre ele e o resto, e a disputa pode acabar cedo. No Mario Party e no Mario Kart o costume é o contrário: os itens melhores vão para quem está **atrás**. O nome técnico disso é *mecânica de recuperação* (*catch-up mechanic*, ou *rubber banding*). Algumas saídas: o 1º ganha só power-ups **arriscados** (Dobro ou nada) e o último ganha os de **atrapalhar**; ou a roleta sorteia entre os 3 primeiros.
 
 ### 7. No código (quando chegar a hora, depois do Figma)
 
 - `web/lib/quiz/quiz.ts`: `pontosDoAcerto(tempoGasto, tempoTotal)` no lugar de `PONTOS_POR_ACERTO`; o tema vira `"classificador" | "significado" | "customizado"`.
 - `web/lib/quiz/professor.ts`: mede o tempo na chegada da resposta; guarda e aplica os power-ups.
 - `web/lib/quiz/sala.ts`: mensagens novas, como `powerup` (quem ganhou e qual) e `bagunca` (a nova ordem das alternativas, para cada aluno atingido).
-- `web/components/quiz/`: `efeitos.ts` (os sons, ao lado de `trilha.ts`), as cenas de transição (timelines do GSAP com os quadros da Aqua) e a seção de power-ups no `CriarSala.tsx`.
-- **Testes com Jest:** a conta dos pontos (1000 no instante zero, 500 no fim, 0 se errar), o Dobro ou nada (nunca abaixo de 0), a Aqua bagunceira (só em alternativas, a resposta continua sendo a alternativa certa depois da troca) e a escolha da cena pela situação (1 acertou, todos, ninguém…).
+- `web/components/quiz/`: `efeitos.ts` (os .mp3 do autor, só na aba do professor, ao lado de `trilha.ts`), as cenas de transição (timelines do GSAP com os quadros da Aqua) e a seção de power-ups no `CriarSala.tsx`.
+- **Testes com Jest:** a conta dos pontos (1000 no instante zero, 500 no fim, 0 se errar), o Dobro ou nada (2× no acerto, 0 no erro: os pontos nunca diminuem), a roleta (só cai no 1º, 2º ou 3º), a Aqua bagunceira (só em alternativas, a resposta continua sendo a alternativa certa depois da troca) e a escolha da cena pela situação (1 acertou, todos, ninguém…).
 
-**Ordem sugerida** (do mais simples para o mais trabalhoso): 1. resposta escondida e sons → 2. pontos por rapidez e o resultado novo → 3. os temas → 4. as cenas de transição (pedem quadros novos da Aqua no Figma) → 5. os power-ups.
+**Ordem sugerida** (do mais simples para o mais trabalhoso): 1. resposta escondida e sons (quando chegarem os .mp3) → 2. pontos por rapidez e o resultado novo → 3. os temas → 4. as cenas de transição (pedem quadros novos da Aqua no Figma) → 5. os power-ups.
 
 ## Pontos para alinhar
 
-1. **Pontos:** a conta do Kahoot (500 a 1000) está boa, ou o acerto lento deve valer menos (ex.: de 100 a 1000)?
-2. **Sons no computador do aluno:** só clique, acertou/errou e power-up, baixinho (proposta), ou nenhum som lá?
-3. **Origem dos sons:** gerados por código, arquivos CC0, ou os dois?
-4. **Quem ganha o power-up:** só o 1º (como o autor disse), ou a divisão "1º ganha arriscado, último ganha de atrapalhar"?
-5. **Quando usa:** automático na próxima pergunta, ou o aluno guarda e escolhe a hora?
-6. **A Aqua bagunceira atinge quem:** todos os outros, ou quem ganhou escolhe um colega?
-7. **Dobro ou nada errando:** perde 500 fixos ou o que teria ganhado?
-8. **Alguma das ideias extras** (Relógio apressado, Escudo, Espiada) entra?
-9. **O resultado da pergunta (P4):** a fila por posição no lugar dos degraus serve, ou outra forma?
+Respondidos em 2026-11-27 (decisões 7 a 14). Faltam:
+
+1. **O resultado da pergunta (P4):** com pontos de 500 a 1000, os degraus por pontos param de funcionar. A IA propõe uma fila por posição; a forma sai no Figma.
+2. **Outros power-ups:** conversa à parte (decisão 14).
+3. **Os .mp3:** o autor manda a pasta; aí se decide qual arquivo toca em cada momento da tabela da seção 1.
 
 ## Nomes técnicos
 
@@ -190,9 +195,9 @@ A tela "Criar sala" passa a ter três cartões:
 
 **Riscos e mitigação**
 - *Trapaça no tempo:* com pontos por rapidez, mandar um tempo falso passa a valer a pena. **Mitigação:** a aba do professor mede o tempo (seção 3).
-- *Barulho na sala:* 30 computadores tocando ao mesmo tempo. **Mitigação:** sons grandes só no projetor; no aluno, baixos e com mudo.
+- *Barulho na sala:* 30 computadores tocando ao mesmo tempo. **Resolvido:** todo som toca só no projetor (decisão 10).
 - *Muitas Aquas na cena:* não cabem 30 com a ação visível. **Mitigação:** a cena mostra até ~12 e resume o resto.
-- *Power-up desequilibrando:* ver o alerta de equilíbrio na seção 6.
+- *Power-up desequilibrando:* a roleta entre os 3 primeiros (decisão 8) ajuda; se o líder ainda disparar, revisitar depois da primeira aula.
 
 ## Quando revisitar
 
