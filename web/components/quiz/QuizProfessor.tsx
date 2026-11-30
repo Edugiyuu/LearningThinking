@@ -10,7 +10,10 @@ import { nomeNeuronio } from "@/lib/quiz/rede-quiz";
 import { SalaDoProfessor, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
 import { CONTAGEM_MS, NOME_TEMA, PONTOS, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
 import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora } from "./comum";
-import { CenasDaPergunta } from "./cenas/CenasDaPergunta";
+import { NOME_POWERUP, POWERUPS, type PowerUp } from "@/lib/quiz/powerups";
+import { CenasDaPergunta, SequenciaDeCenas } from "./cenas/CenasDaPergunta";
+import { roteiroDaTita } from "./cenas/cenas";
+import { COR_DO_PODER } from "./PowerUps";
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
 import { RedeDesenho } from "./RedeDesenho";
@@ -119,6 +122,8 @@ function SalaAberta({ prof, instavel, onFechar }: { prof: SalaDoProfessor; insta
         />
       )}
       {e.fase === "resultado" && cenaVista === e.indice && <ResultadoDaPergunta e={e} prof={prof} />}
+      {e.fase === "roleta" && e.roleta && <HoraDoPowerUp key={e.indice} e={e} prof={prof} />}
+      {e.fase === "usaram" && <CenasDeQuemUsou key={e.indice} e={e} prof={prof} />}
       {e.fase === "fim" && <Fim e={e} prof={prof} onFechar={fechar} />}
     </SomDaSala.Provider>
   );
@@ -506,12 +511,189 @@ function LinhaDoPlacar({ x }: { x: NaFila }) {
       <span className="w-9 text-xl font-bold tabular-nums">{ordinal(x.posicao)}</span>
       <AquaDaCor apelido={x.apelido} como={como} unidade={4} />
       <span className="min-w-0 flex-1 truncate text-[17px] font-bold">{x.apelido}</span>
-      <span className={`w-14 text-right text-[15px] font-bold tabular-nums ${x.ganhou > 0 ? "text-[#1E9E5A]" : "text-[#B84040]"}`}>{x.como === "fora" ? "" : `+${x.ganhou}`}</span>
+      <span className={`w-14 text-right text-[15px] font-bold tabular-nums ${x.ganhou > 0 ? "text-[#1E9E5A]" : "text-[#B84040]"}`}>
+        {x.como === "fora" ? "" : x.ganhou < 0 ? `−${-x.ganhou}` : `+${x.ganhou}`}
+      </span>
       <span className="w-14 text-right text-xl font-bold tabular-nums">{x.pontos}</span>
       <span className={`w-9 text-sm font-bold tabular-nums ${andou > 0 ? "text-[#1E9E5A]" : andou < 0 ? "text-[#B84040]" : "text-text-subtle"}`}>
         {x.antes === null ? "" : andou > 0 ? `▲${andou}` : andou < 0 ? `▼${-andou}` : "="}
       </span>
     </li>
+  );
+}
+
+/* ---------- H1 e H2 · A hora do power-up (a roleta) ---------- */
+
+/** Os passos de uma roleta que para no cartão `alvo`: dá umas voltas e vai ficando mais devagar. */
+function passosDaRoleta(quantos: number, alvo: number, voltas: number, rapido: number, devagar: number) {
+  const n = quantos > 1 ? voltas * quantos + alvo + 1 : 3;
+  let t = 0;
+  return Array.from({ length: n }, (_, k) => {
+    const passo = { t, luz: quantos > 1 ? k % quantos : k % 2 === 0 ? 0 : -1 };
+    t += rapido + (devagar - rapido) * (k / Math.max(1, n - 1)) ** 2;
+    return passo;
+  }).concat([{ t, luz: alvo }]);
+}
+
+const DESCRICAO_NA_ROLETA: Record<PowerUp, string> = {
+  dobro: "Acertou: 2× os pontos · Errou: −500",
+  bagunca: "Troca as alternativas dos outros por 15 s",
+};
+
+/**
+ * H1 → H2 (decisões 8 e 15): uma luz passa pelos cartões do 1º, 2º e 3º, cada vez mais devagar,
+ * e para em quem ganha; depois outra roleta sorteia qual power-up. Quando a segunda para, o
+ * power-up vai para o inventário de quem ganhou (e a tela dele mostra). O sorteio já foi feito
+ * pela aba do professor: a animação só mostra o resultado.
+ */
+function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
+  const roleta = e.roleta!;
+  const alvo = Math.max(0, roleta.candidatos.findIndex((c) => c.id === roleta.ganhador));
+  const ganhador = roleta.candidatos[alvo];
+  const alvoDoPoder = POWERUPS.indexOf(roleta.poder);
+  const [luz, setLuz] = useState(-1);
+  const [etapa, setEtapa] = useState<"quem" | "qual" | "pronto">("quem");
+  const [luzDoPoder, setLuzDoPoder] = useState(-1);
+
+  useEffect(() => {
+    const menos = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline();
+      const quem = menos ? [{ t: 0, luz: alvo }] : passosDaRoleta(roleta.candidatos.length, alvo, 2, 0.12, 0.55);
+      for (const p of quem) tl.call(setLuz, [p.luz], p.t);
+      const depois = quem[quem.length - 1].t + 1.6;
+      tl.call(setEtapa, ["qual"], depois);
+      const qual = menos ? [{ t: 0, luz: alvoDoPoder }] : passosDaRoleta(POWERUPS.length, alvoDoPoder, 2, 0.15, 0.5);
+      for (const p of qual) tl.call(setLuzDoPoder, [p.luz], depois + 0.5 + p.t);
+      const parou = depois + 0.5 + qual[qual.length - 1].t + 0.3;
+      tl.call(() => {
+        prof.entregar();
+        setEtapa("pronto");
+      }, [], parou);
+      tl.call(() => prof.proxima(), [], parou + 3);
+    });
+    return () => ctx.revert();
+  }, [prof, alvo, alvoDoPoder, roleta.candidatos.length]);
+
+  // a barra de espaço pula
+  useEffect(() => {
+    const tecla = (ev: KeyboardEvent) => {
+      if (ev.code !== "Space" || ev.repeat) return;
+      ev.preventDefault();
+      prof.proxima();
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [prof]);
+
+  const n = roleta.candidatos.length;
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col px-4 pt-[30px] pb-8 sm:px-20">
+      <p className="text-[15px] font-bold text-text-muted">
+        Depois da pergunta {e.indice + 1} de {e.plano.length} · power-ups a cada {e.config.powerUps.aCada} perguntas
+      </p>
+      {etapa === "quem" ? (
+        <>
+          <h1 className="mt-[50px] text-[clamp(36px,4.2vw,60px)] leading-tight font-bold">Hora do power-up!</h1>
+          <p className="mt-2 text-2xl text-text-muted">
+            {n === 3 ? "A roleta escolhe um dos 3 primeiros" : `A roleta escolhe entre ${juntarNomes(roleta.candidatos.map((c) => c.apelido))}`}
+          </p>
+          <ol className="mt-16 flex flex-wrap justify-center gap-10">
+            {roleta.candidatos.map((c, i) => {
+              const acesa = luz === i;
+              return (
+                <li key={c.id} className="relative">
+                  {acesa && <span aria-hidden className="absolute -top-12 left-1/2 -translate-x-1/2 text-4xl text-aqua-ink">▼</span>}
+                  <div
+                    className={`flex h-[400px] w-[340px] flex-col items-center rounded-[24px] p-6 ${acesa ? "border-[3px] border-aqua-ink bg-aqua-50" : "border-[3px] border-transparent bg-[#F5F5F7]"}`}
+                  >
+                    <span className={`self-start text-2xl font-bold ${acesa ? "text-aqua-ink" : "text-text-subtle"}`}>{ordinal(c.posicao)}</span>
+                    <span className="mt-10">
+                      <AquaDaCor apelido={c.apelido} como="acertou" unidade={10} />
+                    </span>
+                    <span className="mt-10 text-[28px] font-bold">{c.apelido}</span>
+                    <span className="text-lg text-text-muted">{c.pontos} pontos</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      ) : (
+        <>
+          <h1 className="mt-[50px] text-[clamp(36px,4.2vw,60px)] leading-tight font-bold">{ganhador.apelido} ganhou um power-up!</h1>
+          <p className="mt-2 text-2xl text-text-muted">Agora a roleta sorteia qual</p>
+          <div className="mt-16 flex flex-wrap items-center justify-center gap-10">
+            <div className="flex flex-col items-center gap-6">
+              <AquaDaCor apelido={ganhador.apelido} como="acertou" unidade={10} />
+              <span className="text-[28px] font-bold">{ganhador.apelido}</span>
+            </div>
+            {POWERUPS.map((poder, i) => {
+              const acesa = luzDoPoder === i;
+              const c = COR_DO_PODER[poder];
+              return (
+                <div key={poder} className="relative">
+                  {acesa && (
+                    <span aria-hidden className="absolute -top-12 left-1/2 -translate-x-1/2 text-4xl" style={{ color: c.borda }}>
+                      ▼
+                    </span>
+                  )}
+                  <div
+                    className="flex h-[300px] w-[440px] flex-col items-center justify-center gap-3 rounded-[24px] border-[3px] text-center"
+                    style={acesa ? { background: c.fundo, borderColor: c.borda } : { background: "#F5F5F7", borderColor: "transparent" }}
+                  >
+                    <span className="text-[80px] leading-none font-bold" style={{ color: acesa ? c.borda : "#C7C7CC" }}>
+                      {c.simbolo}
+                    </span>
+                    <span className={`text-[28px] font-bold ${acesa ? "" : "text-[#C7C7CC]"}`}>{NOME_POWERUP[poder]}</span>
+                    <span className={`text-base ${acesa ? "text-text-muted" : "text-[#C7C7CC]"}`}>{DESCRICAO_NA_ROLETA[poder]}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {etapa === "pronto" && (
+            <p className="mx-auto mt-12 w-full max-w-[920px] rounded-full bg-text px-8 py-5 text-center text-xl font-bold text-white">
+              Fica guardado com {ganhador.apelido}, que usa quando quiser, numa transição
+            </p>
+          )}
+        </>
+      )}
+      <div className="mt-auto flex pt-8">
+        <button type="button" onClick={() => prof.proxima()} className="ml-auto px-5 py-2 text-base font-bold text-aqua-ink hover:underline">
+          Pular → (espaço)
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- H3 · Quem usou power-up: a titã na muralha ---------- */
+
+/** As outras Aquas da cena: quem está na sala, menos quem usou, as de mais pontos primeiro. */
+const NA_CENA_DA_TITA = 4;
+
+function CenasDeQuemUsou({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
+  // os roteiros ficam fixos enquanto a tela existe (o estado muda quando alguém entra ou sai)
+  const [roteiros] = useState(() =>
+    e.usaram.map((u) =>
+      roteiroDaTita(
+        u.apelido,
+        u.poder,
+        classificar(e.alunos.filter((a) => a.conectado && a.id !== u.id))
+          .slice(0, NA_CENA_DA_TITA)
+          .map((a) => a.apelido),
+      ),
+    ),
+  );
+  const seguir = useCallback(() => prof.proxima(), [prof]);
+  return (
+    <SequenciaDeCenas
+      roteiros={roteiros}
+      topo={`Antes da pergunta ${e.indice + 2} de ${e.plano.length}`}
+      rodape="Só toca quando alguém usou um power-up (uma cena por aluno que usou). Depois vem a contagem 3, 2, 1."
+      onFim={seguir}
+    />
   );
 }
 

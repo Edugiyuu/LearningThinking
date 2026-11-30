@@ -3,9 +3,10 @@
 // Os textos não usam "o"/"a" antes do apelido: o quiz não sabe o gênero de ninguém.
 
 import type { Cena } from "@/lib/quiz/cenas";
+import type { PowerUp } from "@/lib/quiz/powerups";
 import { ordinal } from "../comum";
-import { FPS } from "./quadros";
-import { CINZA_PLAQUINHA, Estrela, LARG, MeiaPlaquinha, Plaquinha, Roteiro, TOPO_DO_QUADRO, U } from "./roteiro";
+import { ANIMACOES, FPS } from "./quadros";
+import { CINZA_PLAQUINHA, Estrela, LARG, MeiaPlaquinha, Plaquinha, Roteiro, TOPO_DO_QUADRO, U, primeiroQuadro } from "./roteiro";
 
 export function roteiroDa(cena: Cena): Roteiro {
   switch (cena.tipo) {
@@ -324,5 +325,43 @@ function counter(c: Extract<Cena, { tipo: "counter" }>): Roteiro {
   r.mover(1.6, b, { x: 98 }, 0.3, "power2.out");
   r.mostrar(1.75, "placa-empate");
   r.texto(1.6, "Continua empatado!", `${l.apelido} e ${k.apelido} dividem o ${pos} lugar`);
+  return r;
+}
+
+/* ---------- H3 · Quem usou o power-up: a titã na muralha (decisão 19) ---------- */
+// Quem usou aparece gigante atrás da muralha, só a cabeça e as mãos por cima (titan_sobe →
+// titan_olha). As outras, no chão na frente da muralha, olham para cima, levam o susto quando as
+// mãos batem e ficam com medo. Três camadas: atrás da muralha, a muralha parada, na frente dela.
+
+/** As colunas das outras Aquas: as mais perto da titã primeiro; as da direita olham para a esquerda. */
+const COLUNAS_COM_MEDO = [26, 131, 2, 153];
+/** O quadro em que as mãos da titã batem na muralha (titan_sobe). */
+const BATE = 23 / FPS;
+
+export function roteiroDaTita(quem: string, poder: PowerUp, outros: string[]): Roteiro {
+  const titulo = poder === "dobro" ? `${quem} usou o Dobro ou nada!` : `${quem} soltou a Aqua bagunceira!`;
+  const subtitulo =
+    poder === "dobro" ? "Na próxima pergunta: se acertar, 2× os pontos · se errar, −500" : "Na próxima pergunta, as alternativas de todos os outros trocam de lugar a cada 5 s, por 15 s";
+  const r = new Roteiro(2.6, titulo, subtitulo);
+  const atras = r.fundo("tita", quem, `titan_sobe_${poder}_atras`);
+  r.fundo("muralha", "", "muralha");
+  const frente = r.fundo("tita-frente", "", `titan_sobe_${poder}_frente`);
+  const medrosas = outros.slice(0, COLUNAS_COM_MEDO.length).map((apelido, i) => r.ator(`o${i}`, apelido, COLUNAS_COM_MEDO[i], "parada", COLUNAS_COM_MEDO[i] > 91));
+
+  // a titã sobe de trás da muralha e bate as mãos nela; depois fica olhando (em laço)
+  const sobe = ANIMACOES[`titan_sobe_${poder}_atras`].sequencia.length / FPS;
+  r.animar(0, atras, `titan_sobe_${poder}_atras`);
+  r.animar(0, frente, `titan_sobe_${poder}_frente`);
+  r.animar(sobe, atras, `titan_olha_${poder}_atras`);
+  r.animar(sobe, frente, `titan_olha_${poder}_frente`);
+  r.tremer(0.1, 0.4); // o chão treme antes de ela aparecer
+  r.tremer(BATE, 0.25); // as mãos batem
+
+  // as outras: olham para cima quando ela aparece, levam o susto na batida e ficam com medo
+  medrosas.forEach((m, i) => {
+    r.quadro(0.3 + i * 0.04, m, primeiroQuadro("olhando_cima"));
+    r.animar(BATE, m, "susto");
+    r.animar(BATE + ANIMACOES.susto.sequencia.length / FPS, m, "medo", undefined, i * 5);
+  });
   return r;
 }

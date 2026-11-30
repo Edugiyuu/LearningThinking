@@ -33,6 +33,10 @@ export type Ator = {
   x: number;
   quadro: Quadro;
   espelhado?: boolean;
+  /** desenha o palco inteiro (183 x 63, a titã e a muralha), não a grade 30 x 24 de uma Aqua */
+  palco?: boolean;
+  /** sem o apelido embaixo (a muralha) */
+  semNome?: boolean;
 };
 
 /** O que não é Aqua: plaquinhas, estrelas, o risco do samurai, o X de luz. */
@@ -75,6 +79,15 @@ export class Roteiro {
   ator(id: string, apelido: string, x: number, inicio: Animacao | Quadro, espelhado = false, fase = 0) {
     const quadro = inicio.includes(":") ? (inicio as Quadro) : primeiroQuadro(inicio as Animacao, fase);
     this.atores.push({ id, apelido, cor: corDoApelido(apelido), x, quadro, espelhado });
+    return id;
+  }
+  /**
+   * Uma camada do tamanho do palco (a titã da muralha): os desenhos já vêm nas coordenadas do palco.
+   * Quem entra antes fica atrás. `apelido` vazio: sem nome embaixo.
+   */
+  fundo(id: string, apelido: string, inicio: Animacao | Quadro) {
+    const quadro = inicio.includes(":") ? (inicio as Quadro) : primeiroQuadro(inicio as Animacao);
+    this.atores.push({ id, apelido, cor: corDoApelido(apelido), x: 0, quadro, palco: true, semNome: !apelido });
     return id;
   }
   coisa(c: Coisa) {

@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import { AquaAnimada } from "@/components/aqua-animada";
-import { lerNumero } from "@/lib/quiz/numeros";
-import { NOME_DIRECAO, type Pergunta, type Resposta } from "@/lib/quiz/perguntas";
+import { AQUA, OLHO, PORTA, Pixels, type Celula } from "@/components/mascote";
+import { lerNumero, semearTexto } from "@/lib/quiz/numeros";
+import { NOME_DIRECAO, type Direcao, type Pergunta, type Resposta } from "@/lib/quiz/perguntas";
+import { BAGUNCA, ordemBagunceira } from "@/lib/quiz/powerups";
 import { nomeLinha } from "@/lib/quiz/rede-quiz";
-import { LETRAS } from "./comum";
+import { LETRAS, useAgora } from "./comum";
 import { MiniRede, Termometro } from "./RedeDesenho";
 
 /** A cor, a Aqua com o que ela disse e o termômetro: o que a pergunta mostra no projetor. */
@@ -48,16 +51,94 @@ export function oQueResponder(p: Pergunta): string {
   return `Digite ${r}`;
 }
 
+const DIRECOES: Direcao[] = ["sobe", "desce", "nao-muda"];
+
+/** A Aqua bagunceira de outro aluno nesta tela (PU3): de quem é e quando a pergunta apareceu aqui. */
+export type Bagunca = { de: string; chave: string; apareceu: number };
+
+/** Quanto falta (s) para a Aqua bagunceira parar de trocar. */
+export function faltaDaBagunca(b: Bagunca, agora: number) {
+  return Math.max(0, Math.ceil((BAGUNCA.aCadaMs * BAGUNCA.trocas - (agora - b.apareceu)) / 1000));
+}
+
+/**
+ * A ordem dos botões com a Aqua bagunceira (PU3): a cada 5 s duas trocam de lugar, por 15 s.
+ * As letras ficam no lugar; o que muda é o texto (e o que o clique manda continua sendo a alternativa).
+ */
+function useOrdem(quantas: number, bagunca: Bagunca | undefined) {
+  const agora = useAgora(250);
+  if (!bagunca) return { ordem: Array.from({ length: quantas }, (_, i) => i), passo: 0 };
+  const passo = Math.max(0, Math.min(BAGUNCA.trocas, Math.floor((agora - bagunca.apareceu) / BAGUNCA.aCadaMs)));
+  return { ordem: ordemBagunceira(quantas, semearTexto(bagunca.chave), passo), passo };
+}
+
+/** A Aqua bagunceira empurrando (10 x 6, olhando para os botões), com os riscos de velocidade. */
+const AQUA_EMPURRANDO: Celula[] = [
+  [1, 0, 8, 5, AQUA],
+  [4, 1, 1, 2, OLHO],
+  [7, 1, 1, 2, OLHO],
+  [0, 2, 1, 1, PORTA],
+  [9, 2, 1, 1, PORTA],
+  [2, 5, 1, 1, AQUA],
+  [7, 5, 1, 1, AQUA],
+];
+
+/**
+ * Quando a ordem muda, os botões que trocaram entram de lado e a Aqua aparece empurrando ao lado
+ * do primeiro deles, com ⇅ do outro lado (GSAP; some sozinha).
+ */
+function useEmpurrao(passo: number, ordem: number[]) {
+  const lista = useRef<HTMLDivElement>(null);
+  const antes = useRef(ordem);
+  useLayoutEffect(() => {
+    const anterior = antes.current;
+    antes.current = ordem;
+    const raiz = lista.current;
+    if (!raiz || passo === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const mudaram = ordem.map((o, i) => (o !== anterior[i] ? i : -1)).filter((i) => i >= 0);
+    if (mudaram.length === 0) return;
+    const linhas = mudaram.map((i) => raiz.querySelector<HTMLElement>(`[data-pos="${i}"]`)).filter((x): x is HTMLElement => !!x);
+    const aqua = raiz.querySelector("[data-empurra]");
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline();
+      tl.from(linhas, { x: -28, duration: 0.35, ease: "back.out(2)", stagger: 0.06 }, 0);
+      if (aqua && linhas[0]) {
+        tl.set(aqua, { autoAlpha: 1, y: linhas[0].offsetTop + linhas[0].offsetHeight / 2 }, 0);
+        tl.from(aqua, { x: -40, duration: 0.3, ease: "power2.out" }, 0);
+        tl.to(aqua, { autoAlpha: 0, duration: 0.2 }, 1.2);
+      }
+    }, raiz);
+    return () => ctx.revert();
+    // só quando a ordem muda (o passo)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [passo]);
+  return lista;
+}
+
+function Empurrando() {
+  return (
+    <span data-empurra aria-hidden className="pointer-events-none invisible absolute top-0 -left-16 hidden -translate-y-1/2 items-center gap-1 opacity-0 sm:flex">
+      <Pixels celulas={AQUA_EMPURRANDO} colunas={10} linhas={6} unidade={5} />
+    </span>
+  );
+}
+
+const DICA_DA_BAGUNCA = "As alternativas trocam de lugar. A letra do projetor pode não bater: leia o texto.";
+
 /**
  * Como o aluno responde, no computador dele (D3a, D3b e D3c do Figma): os botões A, B, C…; a
  * mini-rede com o lugar da resposta e o campo; ou a mini-rede com a linha e Subir, Descer, Não mudar.
  * Alternativa e linha mandam na hora; número tem o botão Enviar.
+ * `bagunca`: a Aqua bagunceira de outro aluno troca os botões de lugar (PU3).
  */
-export function Responder({ p, desligado, onResponder }: { p: Pergunta; desligado: boolean; onResponder: (r: Resposta) => void }) {
+export function Responder({ p, desligado, onResponder, bagunca }: { p: Pergunta; desligado: boolean; onResponder: (r: Resposta) => void; bagunca?: Bagunca }) {
   const [valor, setValor] = useState("");
   const [aviso, setAviso] = useState<string | null>(null);
   const campo = useRef<HTMLInputElement>(null);
   const f = p.forma;
+  const quantas = f.tipo === "alternativas" ? f.opcoes.length : f.tipo === "linha" ? 3 : 0;
+  const { ordem, passo } = useOrdem(quantas, f.tipo === "numero" ? undefined : bagunca);
+  const lista = useEmpurrao(passo, ordem);
 
   useEffect(() => {
     if (f.tipo === "numero" && !desligado) campo.current?.focus({ preventScroll: true });
@@ -71,20 +152,22 @@ export function Responder({ p, desligado, onResponder }: { p: Pergunta; desligad
 
   if (f.tipo === "alternativas")
     return (
-      <div className="flex flex-col gap-3">
-        {f.opcoes.map((o, i) => (
+      <div ref={lista} className="relative flex flex-col gap-3">
+        {bagunca && <Empurrando />}
+        {ordem.map((qual, i) => (
           <button
             key={i}
+            data-pos={i}
             type="button"
             disabled={desligado}
-            onClick={() => onResponder({ tipo: "alternativa", indice: i })}
+            onClick={() => onResponder({ tipo: "alternativa", indice: qual })}
             className="flex min-h-20 items-center gap-5 rounded-2xl border-2 border-black/10 bg-white px-5 py-4 text-left text-xl font-semibold hover:border-aqua-ink hover:bg-aqua-50 disabled:opacity-50 disabled:hover:border-black/10 disabled:hover:bg-white"
           >
             <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-text text-2xl font-bold text-white">{LETRAS[i]}</span>
-            {o.texto}
+            {f.opcoes[qual].texto}
           </button>
         ))}
-        <p className="text-sm text-text-muted">Clique numa resposta. Não dá para mudar depois.</p>
+        <p className="text-sm text-text-muted">{bagunca ? DICA_DA_BAGUNCA : "Clique numa resposta. Não dá para mudar depois."}</p>
       </div>
     );
 
@@ -94,10 +177,12 @@ export function Responder({ p, desligado, onResponder }: { p: Pergunta; desligad
         <div className="rounded-[20px] border border-black/[.08] bg-[#FAFAFA] p-4">
           <MiniRede linha={f.linha} />
         </div>
-        <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="O número do peso deve">
-          {(["sobe", "desce", "nao-muda"] as const).map((dir) => (
+        <div ref={lista} className="relative grid gap-3 sm:grid-cols-3" role="group" aria-label="O número do peso deve">
+          {bagunca && <Empurrando />}
+          {ordem.map((qual, i) => [i, DIRECOES[qual]] as const).map(([i, dir]) => (
             <button
-              key={dir}
+              key={i}
+              data-pos={i}
               type="button"
               disabled={desligado}
               onClick={() => onResponder({ tipo: "linha", escolha: dir })}
@@ -108,6 +193,7 @@ export function Responder({ p, desligado, onResponder }: { p: Pergunta; desligad
             </button>
           ))}
         </div>
+        {bagunca && <p className="text-sm text-text-muted">{DICA_DA_BAGUNCA}</p>}
       </div>
     );
 

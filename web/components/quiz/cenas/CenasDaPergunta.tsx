@@ -1,13 +1,15 @@
 "use client";
 
-// A tela das cenas de transição no projetor (C1 a C7 do Figma): entre "o tempo acabou" e o placar.
-// Até duas cenas seguidas, a mais importante por último (decisão 18); se as duas passam de ~6 s,
-// a primeira toca na versão curta. "Pular" (ou a barra de espaço) pula as duas.
+// A tela das cenas no projetor: as de transição (C1 a C7 do Figma), entre "o tempo acabou" e o
+// placar, e a da titã na muralha (H3), quando alguém usou power-up. Até duas cenas de transição
+// seguidas, a mais importante por último (decisão 18); se as duas passam de ~6 s, a primeira toca
+// na versão curta. "Pular" (ou a barra de espaço) pula todas.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Cena } from "@/lib/quiz/cenas";
 import { roteiroDa } from "./cenas";
 import { Palco } from "./Palco";
+import type { Roteiro } from "./roteiro";
 
 /** No máximo isso, somando as cenas (decisão 18). */
 const SEGUNDOS_NO_MAXIMO = 6;
@@ -16,14 +18,18 @@ const pedeMenosMovimento = () => typeof window !== "undefined" && window.matchMe
 
 export function CenasDaPergunta({ cenas, topo, onFim }: { cenas: Cena[]; topo: string; onFim: () => void }) {
   const roteiros = useMemo(() => cenas.map(roteiroDa), [cenas]);
+  return <SequenciaDeCenas roteiros={roteiros} topo={topo} rodape="A cena dura uns 5 s e depois vem o placar." encurtar onFim={onFim} />;
+}
+
+/** Toca os roteiros um depois do outro. `encurtar`: a primeira de duas toca curta se passarem do máximo. */
+export function SequenciaDeCenas({ roteiros, topo, rodape, encurtar = false, onFim }: { roteiros: Roteiro[]; topo: string; rodape: string; encurtar?: boolean; onFim: () => void }) {
   const [vez, setVez] = useState(0);
   const roteiro = roteiros[vez];
   const [texto, setTexto] = useState({ titulo: roteiros[0]?.titulo ?? "", subtitulo: roteiros[0]?.subtitulo ?? "" });
   const [parado] = useState(pedeMenosMovimento);
 
-  // a primeira de duas toca curta se as duas juntas passam do máximo
   const total = roteiros.reduce((s, r) => s + r.duracao, 0);
-  const inicio = vez === 0 && roteiros.length > 1 && total > SEGUNDOS_NO_MAXIMO ? roteiros[0].curto : 0;
+  const inicio = encurtar && vez === 0 && roteiros.length > 1 && total > SEGUNDOS_NO_MAXIMO ? roteiros[0].curto : 0;
 
   const mudarTexto = useCallback((titulo: string, subtitulo: string) => setTexto({ titulo, subtitulo }), []);
   const acabou = useCallback(() => {
@@ -33,12 +39,12 @@ export function CenasDaPergunta({ cenas, topo, onFim }: { cenas: Cena[]; topo: s
     } else onFim();
   }, [vez, roteiros, onFim]);
 
-  // sem cena (ninguém na sala), vai direto para o placar
+  // sem cena (ninguém na sala), segue direto
   useEffect(() => {
     if (roteiros.length === 0) onFim();
   }, [roteiros.length, onFim]);
 
-  // a barra de espaço pula (as duas cenas)
+  // a barra de espaço pula (todas as cenas)
   useEffect(() => {
     const tecla = (ev: KeyboardEvent) => {
       if (ev.code !== "Space" || ev.repeat) return;
@@ -61,7 +67,7 @@ export function CenasDaPergunta({ cenas, topo, onFim }: { cenas: Cena[]; topo: s
         <Palco key={vez} roteiro={roteiro} inicio={inicio} parado={parado} onTexto={mudarTexto} onFim={acabou} />
       </div>
       <div className="mt-auto flex items-center pt-8">
-        <p className="text-sm text-[#86868b]">A cena dura uns 5 s e depois vem o placar.</p>
+        <p className="text-sm text-[#86868b]">{rodape}</p>
         <button type="button" onClick={onFim} className="ml-auto px-5 py-2 text-base font-bold text-aqua-ink hover:underline">
           Pular → (espaço)
         </button>

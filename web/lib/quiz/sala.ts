@@ -3,6 +3,7 @@
 // O que chega do outro lado é conferido aqui antes de ser usado (pode vir qualquer coisa).
 
 import type { Direcao, Resposta } from "./perguntas";
+import { CAIXAS, type PowerUp } from "./powerups";
 
 /**
  * Do aluno para o professor. Os `segundos` que o aluno manda são só informação: com pontos pela
@@ -10,7 +11,9 @@ import type { Direcao, Resposta } from "./perguntas";
  */
 export type MsgAluno =
   | { tipo: "entrar"; id: string; apelido: string }
-  | { tipo: "resposta"; indice: number; resposta: Resposta; segundos: number };
+  | { tipo: "resposta"; indice: number; resposta: Resposta; segundos: number }
+  /** pede para usar o power-up da caixa (0 a 2) na próxima pergunta; o professor confere se pode */
+  | { tipo: "usar"; caixa: number };
 
 export type ResultadoDoAluno = {
   indice: number;
@@ -23,6 +26,8 @@ export type ResultadoDoAluno = {
   empatados: number;
   /** quanto tempo levou para responder, medido pelo professor (null = não respondeu) */
   segundos: number | null;
+  /** o power-up que valia nesta pergunta (o Dobro ou nada muda a conta) */
+  poder: PowerUp | null;
 };
 
 export type FimDoAluno = {
@@ -40,7 +45,12 @@ export type MsgProfessor =
   | { tipo: "bem-vindo"; apelido: string; pontos: number; fase: "espera" | "no-meio" }
   | { tipo: "recusado"; motivo: string }
   | { tipo: "turma"; apelidos: string[] }
-  | { tipo: "pergunta"; indice: number; perguntas: number; modelo: string; semente: number; tempo: number; restante: number }
+  /** `poder`: o power-up do próprio aluno nesta pergunta; `bagunca`: de quem é a Aqua bagunceira que bagunça a tela dele */
+  | { tipo: "pergunta"; indice: number; perguntas: number; modelo: string; semente: number; tempo: number; restante: number; poder: PowerUp | null; bagunca: string | null }
+  /** o inventário (as caixas), qual está separada para a próxima pergunta e se dá para usar agora */
+  | { tipo: "poderes"; caixas: PowerUp[]; escolhida: number | null; podeUsar: boolean }
+  /** a roleta caiu neste aluno (PU1) */
+  | { tipo: "ganhou"; poder: PowerUp }
   | { tipo: "tempo"; indice: number; restante: number }
   | { tipo: "recebida"; indice: number; resposta: Resposta }
   | { tipo: "progresso"; indice: number; responderam: number; de: number }
@@ -77,12 +87,16 @@ export function lerMsgAluno(x: unknown): MsgAluno | null {
     const resposta = lerResposta(x.resposta);
     return resposta ? { tipo: "resposta", indice: Math.trunc(x.indice), resposta, segundos: Math.max(0, x.segundos) } : null;
   }
+  if (x.tipo === "usar" && ehNumero(x.caixa)) {
+    const caixa = Math.trunc(x.caixa);
+    return caixa >= 0 && caixa < CAIXAS ? { tipo: "usar", caixa } : null;
+  }
   return null;
 }
 
 /** Confere uma mensagem que chegou do professor (o aluno só confia no formato). */
 export function lerMsgProfessor(x: unknown): MsgProfessor | null {
   if (!ehObjeto(x) || typeof x.tipo !== "string") return null;
-  const tipos = ["bem-vindo", "recusado", "turma", "pergunta", "tempo", "recebida", "progresso", "resultado", "fim", "fechada"];
+  const tipos = ["bem-vindo", "recusado", "turma", "pergunta", "tempo", "recebida", "progresso", "resultado", "fim", "fechada", "poderes", "ganhou"];
   return tipos.includes(x.tipo) ? (x as MsgProfessor) : null;
 }

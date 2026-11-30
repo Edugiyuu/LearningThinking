@@ -150,7 +150,7 @@ export const Palco = memo(function Palco({
             <rect data-buraco x={0} y={(CHAO - 2) * U} width={LARG} height={ALT - (CHAO - 2) * U} fill="#1D1D1F" style={ESCONDIDO} />
             {daCamada("atras").map(coisa)}
             {roteiro.atores.map((a) => (
-              <g key={a.id} data-alvo={a.id} transform={`translate(${a.x * U} ${TOPO_DO_QUADRO})`}>
+              <g key={a.id} data-alvo={a.id} transform={`translate(${a.x * U} ${a.palco ? 0 : TOPO_DO_QUADRO})`}>
                 <g data-pulo={a.id}>
                   <g data-quadros={a.id}>
                     {roteiro.quadrosDe(a.id).map((q) => (
@@ -163,17 +163,20 @@ export const Palco = memo(function Palco({
                   </g>
                   {naAqua(a.id).map(coisa)}
                 </g>
-                <text
-                  data-alvo={`${a.id}-nome`}
-                  x={15 * U}
-                  y={Math.min(25 * U + 14, ALT - 10 - TOPO_DO_QUADRO)}
-                  textAnchor="middle"
-                  fontWeight={700}
-                  fontSize={18}
-                  style={{ fill: "var(--nome)" }}
-                >
-                  {a.apelido}
-                </text>
+                {!a.semNome && (
+                  // a titã (palco inteiro) tem o nome no meio, um pouco maior, na mesma linha dos outros
+                  <text
+                    data-alvo={`${a.id}-nome`}
+                    x={a.palco ? LARG / 2 : 15 * U}
+                    y={(a.palco ? TOPO_DO_QUADRO : 0) + Math.min(25 * U + 14, ALT - 10 - TOPO_DO_QUADRO)}
+                    textAnchor="middle"
+                    fontWeight={700}
+                    fontSize={a.palco ? 24 : 18}
+                    style={{ fill: "var(--nome)" }}
+                  >
+                    {a.apelido}
+                  </text>
+                )}
               </g>
             ))}
             {daCamada("frente").map(coisa)}

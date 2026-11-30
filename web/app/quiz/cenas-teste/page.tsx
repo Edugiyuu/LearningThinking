@@ -4,12 +4,13 @@
 // animações. Não tem link no site; abre em /quiz/cenas-teste/?cena=festa. A cena repete sozinha
 // quando acaba; "Pular" (ou a barra de espaço) recomeça. A velocidade mais lenta ajuda a ver quadro a quadro.
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import gsap from "gsap";
 import type { Cena } from "@/lib/quiz/cenas";
 import type { NaFila } from "@/lib/quiz/quiz";
-import { CenasDaPergunta } from "@/components/quiz/cenas/CenasDaPergunta";
+import { CenasDaPergunta, SequenciaDeCenas } from "@/components/quiz/cenas/CenasDaPergunta";
+import { roteiroDaTita } from "@/components/quiz/cenas/cenas";
 
 /** Um aluno de mentira na fila do placar. */
 const aluno = (apelido: string, como: NaFila["como"], posicao = 1, antes: number | null = 2): NaFila => ({
@@ -23,7 +24,8 @@ const aluno = (apelido: string, como: NaFila["como"], posicao = 1, antes: number
 });
 const SEIS = ["Mari", "Theo", "Lu", "Kaká", "Bia_07", "Gabi"];
 
-const CENAS: Record<string, { nome: string; cenas: Cena[] }> = {
+/** `titas`: a cena de quem usou power-up (H3), que não sai do placar: quem usou e as outras. */
+const CENAS: Record<string, { nome: string; cenas: Cena[]; titas?: Parameters<typeof roteiroDaTita>[] }> = {
   chute: {
     nome: "Chute",
     cenas: [{ tipo: "chute", quem: aluno("Mari", "acertou"), erraram: [aluno("Theo", "errou"), aluno("Lu", "errou")], dormindo: [aluno("Kaká", "sem-resposta")], nErraram: 2, nDormindo: 1 }],
@@ -53,6 +55,8 @@ const CENAS: Record<string, { nome: string; cenas: Cena[] }> = {
       { tipo: "samurai", quem: aluno("Theo", "acertou", 1, 2), passou: aluno("Mari", "errou", 2, 1), posicao: 1 },
     ],
   },
+  titaDobro: { nome: "Titã · Dobro ou nada", cenas: [], titas: [["Mari", "dobro", ["Duda", "Lu", "Kaká", "Theo"]]] },
+  titaBagunca: { nome: "Titã · bagunceira", cenas: [], titas: [["Theo", "bagunca", ["Duda", "Lu", "Kaká", "Mari"]]] },
 };
 const VELOCIDADES = [1, 0.5, 0.25];
 
@@ -79,6 +83,9 @@ function Previa() {
 
   // estável: se mudasse a cada render, o Palco montaria a timeline de novo (ao trocar a velocidade, por exemplo)
   const deNovo = useCallback(() => setVez((v) => v + 1), []);
+  // os roteiros da titã só mudam quando a cena recomeça (senão a timeline monta de novo a cada render)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const titas = useMemo(() => CENAS[qual].titas?.map((a) => roteiroDaTita(...a)), [qual, vez]);
 
   const escolher = (c: string) => {
     setQual(c);
@@ -114,7 +121,17 @@ function Previa() {
           </button>
         ))}
       </div>
-      <CenasDaPergunta key={`${qual}-${vez}`} cenas={CENAS[qual].cenas} topo={`Prévia · ${CENAS[qual].nome} · repete sozinha`} onFim={deNovo} />
+      {titas ? (
+        <SequenciaDeCenas
+          key={`${qual}-${vez}`}
+          roteiros={titas}
+          topo={`Prévia · ${CENAS[qual].nome} · repete sozinha`}
+          rodape="Só toca quando alguém usou um power-up (uma cena por aluno que usou). Depois vem a contagem 3, 2, 1."
+          onFim={deNovo}
+        />
+      ) : (
+        <CenasDaPergunta key={`${qual}-${vez}`} cenas={CENAS[qual].cenas} topo={`Prévia · ${CENAS[qual].nome} · repete sozinha`} onFim={deNovo} />
+      )}
     </>
   );
 }

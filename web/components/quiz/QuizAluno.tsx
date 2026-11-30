@@ -10,7 +10,8 @@ import { textoDaCerta, textoDaResposta, type Resposta } from "@/lib/quiz/pergunt
 import { TAMANHO_DO_CODIGO, codigoValido, juntarNomes, normalizarCodigo } from "@/lib/quiz/quiz";
 import { APELIDO_MAX, limparApelido } from "@/lib/quiz/sala";
 import { BarraDeTempo, ChipAssunto, ordinal, segundosAte, useAgora } from "./comum";
-import { Responder, oQueResponder } from "./Responder";
+import { AvisoDaBagunca, CartaoDoPoder, Inventario, SeloDoDobro } from "./PowerUps";
+import { Responder, faltaDaBagunca, oQueResponder, type Bagunca } from "./Responder";
 
 // Quiz ao vivo (ADR-0034): o aluno, no computador (telas D1–D6 do Figma). A pergunta fica no
 // projetor; aqui ele só responde, vendo onde a resposta entra.
@@ -181,11 +182,11 @@ function useSalaDoAluno(entrada: Entrada) {
     };
   }, [entrada.codigo, sala, ligacao]);
 
-  return { estado, problema, responder: (r: Resposta) => sala.responder(r) };
+  return { estado, problema, responder: (r: Resposta) => sala.responder(r), usar: (caixa: number) => sala.usar(caixa), guardar: () => sala.guardar() };
 }
 
 function NaSala({ entrada, onSair }: { entrada: Entrada; onSair: () => void }) {
-  const { estado, problema, responder } = useSalaDoAluno(entrada);
+  const { estado, problema, responder, usar, guardar } = useSalaDoAluno(entrada);
   const e = estado;
 
   if (problema && e.fase !== "fim")
@@ -217,7 +218,7 @@ function NaSala({ entrada, onSair }: { entrada: Entrada; onSair: () => void }) {
     case "enviada":
       return <NaPergunta e={e} onResponder={responder} />;
     case "resultado":
-      return <Resultado e={e} />;
+      return e.ganhou ? <GanhouPoder e={e} onUsar={usar} onGuardar={guardar} /> : <Resultado e={e} onUsar={usar} />;
     case "fim":
       return <Fim e={e} onSair={onSair} />;
   }
@@ -267,6 +268,8 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
   const restante = segundosAte(pt.prazo, agora);
   const acabou = restante === 0;
   const p = pt.pergunta;
+  const bagunca: Bagunca | undefined = pt.bagunca ? { de: pt.bagunca, chave: `${e.apelido}:${pt.indice}`, apareceu: pt.apareceu } : undefined;
+  const faltaBagunca = bagunca && p.forma.tipo !== "numero" ? faltaDaBagunca(bagunca, agora) : 0;
 
   const topo = (
     <header className="sticky top-0 z-10 bg-white">
@@ -311,9 +314,15 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
         <div>
           <p className="text-[15px] font-semibold text-aqua-ink">A pergunta está no projetor. Aqui você responde.</p>
           <h1 className="mt-1 text-[28px] leading-snug font-semibold">{oQueResponder(p)}</h1>
+          {(pt.poder === "dobro" || faltaBagunca > 0) && (
+            <div className="mt-3 flex flex-col gap-2">
+              {pt.poder === "dobro" && <SeloDoDobro />}
+              {bagunca && faltaBagunca > 0 && <AvisoDaBagunca de={bagunca.de} faltam={faltaBagunca} />}
+            </div>
+          )}
         </div>
         {acabou && <p className="rounded-xl bg-[#FFF4E8] px-4 py-3 font-semibold text-[#CE6A1F]">O tempo acabou. Espere o resultado.</p>}
-        <Responder p={p} desligado={acabou} onResponder={onResponder} />
+        <Responder p={p} desligado={acabou} onResponder={onResponder} bagunca={bagunca} />
       </main>
     </div>
   );
@@ -321,8 +330,9 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
 
 /* ---------- D5 · Certo ou errado (sem a explicação: ela fica no projetor, decisão 10) ---------- */
 
-function Resultado({ e }: { e: EstadoDoAluno }) {
+function Resultado({ e, onUsar }: { e: EstadoDoAluno; onUsar: (caixa: number) => void }) {
   const r = e.resultado!;
+  const dobro = r.poder === "dobro";
   // a resposta do aluno volta aqui: o tempo já acabou, não dá mais para copiar (ADR-0040, seção 2)
   const p = e.pergunta?.indice === r.indice ? e.pergunta.pergunta : null;
   const sua = p && e.resposta ? textoDaResposta(p, e.resposta) : null;
@@ -332,7 +342,10 @@ function Resultado({ e }: { e: EstadoDoAluno }) {
       <div className={`flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center ${r.certo ? "bg-[#EAF7F0]" : ""}`}>
         <AquaAnimada key={String(r.certo)} momento={r.certo ? "certa" : "duvida"} unidade={10} rotulo={r.certo ? "A Aqua comemorando" : "A Aqua em dúvida"} />
         <h1 className={`mt-4 text-4xl font-bold ${r.certo ? "text-[#1E7A47]" : ""}`}>{r.certo ? "Certo!" : "Não foi dessa vez"}</h1>
-        <p className={`text-2xl font-bold ${r.certo ? "text-[#1E9E5A]" : "text-text-muted"}`}>{r.certo ? `+${r.ganhou}` : "0 pontos"}</p>
+        <p className={`text-2xl font-bold ${r.certo ? "text-[#1E9E5A]" : r.ganhou < 0 ? "text-[#B84040]" : "text-text-muted"}`}>
+          {r.certo ? `+${r.ganhou}` : r.ganhou < 0 ? `−${-r.ganhou}` : "0 pontos"}
+          {dobro && <span className="ml-2 text-lg text-[#CE6A1F]">{r.certo ? "×2 Dobro ou nada" : "Dobro ou nada"}</span>}
+        </p>
         {p && (
           <p className={`max-w-[700px] text-lg ${r.certo ? "text-[#1E7A47]" : "text-[#B84040]"}`}>
             {r.certo
@@ -346,6 +359,39 @@ function Resultado({ e }: { e: EstadoDoAluno }) {
           Total {r.pontos} · {ordinal(r.posicao)} lugar{r.empatados > 0 ? `, empate com mais ${r.empatados}` : ""}
         </p>
         <p className="mt-6 text-sm text-text-subtle">Olhe o projetor para ver a conta.</p>
+      </div>
+      <Inventario poderes={e.poderes} onUsar={onUsar} />
+    </Moldura>
+  );
+}
+
+/* ---------- PU1 · A roleta caiu aqui ---------- */
+
+function GanhouPoder({ e, onUsar, onGuardar }: { e: EstadoDoAluno; onUsar: (caixa: number) => void; onGuardar: () => void }) {
+  const poder = e.ganhou!;
+  const r = e.resultado;
+  // o que acabou de ganhar é a última caixa
+  const caixa = e.poderes.caixas.lastIndexOf(poder);
+  return (
+    <Moldura apelido={e.apelido} contador={r ? `${r.indice + 1} de ${r.perguntas} · resultado` : undefined}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-10 text-center">
+        <AquaAnimada momento="certa" unidade={10} rotulo="A Aqua comemorando" />
+        <h1 className="text-[40px] font-bold tracking-[-0.02em]">Você ganhou um power-up!</h1>
+        <CartaoDoPoder poder={poder} />
+        <div className="flex gap-4">
+          <button type="button" onClick={onGuardar} className="h-16 w-[228px] rounded-full border border-black/15 bg-white font-bold hover:bg-black/[.03]">
+            Guardar
+          </button>
+          <button
+            type="button"
+            disabled={!e.poderes.podeUsar || caixa < 0}
+            onClick={() => onUsar(caixa)}
+            className="h-16 w-[228px] rounded-full bg-text font-bold text-white hover:opacity-90 disabled:opacity-30"
+          >
+            Usar na próxima pergunta
+          </button>
+        </div>
+        <p className="text-[15px] font-bold text-aqua-on">Dá para usar agora ou guardar para depois. Durante a pergunta, não dá.</p>
       </div>
     </Moldura>
   );

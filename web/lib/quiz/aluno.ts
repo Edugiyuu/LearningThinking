@@ -3,6 +3,7 @@
 // Como a classe do professor, esta não sabe nada de PeerJS.
 
 import { gerarPergunta, type Pergunta, type Resposta } from "./perguntas";
+import type { PowerUp } from "./powerups";
 import type { FimDoAluno, MsgAluno, MsgProfessor, ResultadoDoAluno } from "./sala";
 
 export type FaseDoAluno =
@@ -25,7 +26,14 @@ export type PerguntaNaTela = {
   prazo: number;
   /** quando a pergunta apareceu aqui (ms), para contar os segundos da resposta */
   apareceu: number;
+  /** o power-up do aluno nesta pergunta (PU2) */
+  poder: PowerUp | null;
+  /** de quem é a Aqua bagunceira que troca as alternativas aqui (PU3) */
+  bagunca: string | null;
 };
+
+/** O inventário, como o professor mandou (a tela só mostra: quem decide é a aba do professor). */
+export type Poderes = { caixas: PowerUp[]; escolhida: number | null; podeUsar: boolean };
 
 export type EstadoDoAluno = {
   fase: FaseDoAluno;
@@ -39,6 +47,9 @@ export type EstadoDoAluno = {
   resultado: ResultadoDoAluno | null;
   fim: FimDoAluno | null;
   motivo: string | null;
+  poderes: Poderes;
+  /** a roleta acabou de cair aqui (PU1): some quando o aluno guarda ou usa */
+  ganhou: PowerUp | null;
 };
 
 export class SalaDoAluno {
@@ -51,7 +62,20 @@ export class SalaDoAluno {
     private enviar: (msg: MsgAluno) => void,
     private agora: () => number = Date.now,
   ) {
-    this.e = { fase: "conectando", apelido, noMeio: false, turma: [], pergunta: null, resposta: null, progresso: null, resultado: null, fim: null, motivo: null };
+    this.e = {
+      fase: "conectando",
+      apelido,
+      noMeio: false,
+      turma: [],
+      pergunta: null,
+      resposta: null,
+      progresso: null,
+      resultado: null,
+      fim: null,
+      motivo: null,
+      poderes: { caixas: [], escolhida: null, podeUsar: false },
+      ganhou: null,
+    };
   }
 
   estado = (): EstadoDoAluno => this.e;
@@ -103,10 +127,20 @@ export class SalaDoAluno {
         this.mudar({
           fase: "pergunta",
           noMeio: false,
-          pergunta: { indice: msg.indice, perguntas: msg.perguntas, pergunta, tempo: msg.tempo, prazo: agora + msg.restante * 1000, apareceu: agora - (msg.tempo - msg.restante) * 1000 },
+          pergunta: {
+            indice: msg.indice,
+            perguntas: msg.perguntas,
+            pergunta,
+            tempo: msg.tempo,
+            prazo: agora + msg.restante * 1000,
+            apareceu: agora - (msg.tempo - msg.restante) * 1000,
+            poder: msg.poder ?? null,
+            bagunca: msg.bagunca ?? null,
+          },
           resposta: null,
           progresso: null,
           resultado: null,
+          ganhou: null,
         });
         break;
       }
@@ -128,7 +162,28 @@ export class SalaDoAluno {
       case "fechada":
         if (this.e.fase !== "fim") this.mudar({ fase: "fechada" });
         break;
+      case "poderes":
+        this.mudar({ poderes: { caixas: msg.caixas, escolhida: msg.escolhida, podeUsar: msg.podeUsar } });
+        break;
+      case "ganhou":
+        this.mudar({ ganhou: msg.poder });
+        break;
     }
+  }
+
+  /**
+   * Pede para usar o power-up da caixa na próxima pergunta. É só um pedido: a caixa muda quando o
+   * professor confirma (a mensagem "poderes"), não antes.
+   */
+  usar(caixa: number) {
+    if (!this.e.poderes.podeUsar || !this.e.poderes.caixas[caixa]) return;
+    this.enviar({ tipo: "usar", caixa });
+    if (this.e.ganhou) this.mudar({ ganhou: null });
+  }
+
+  /** "Guardar" no PU1: o power-up fica na caixa e a tela volta ao resultado. */
+  guardar() {
+    this.mudar({ ganhou: null });
   }
 
   /** Manda a resposta. Não dá para mudar depois (como no Figma). */

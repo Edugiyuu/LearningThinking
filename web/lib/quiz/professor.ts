@@ -27,13 +27,14 @@ import {
   type NaFila,
   type Pontuado,
 } from "./quiz";
+import { CAIXAS, pontosComPoder, somar, sortearRoleta, temRoleta, type PowerUp, type Roleta } from "./powerups";
 import { ALUNOS_MAX, type MsgAluno, type MsgProfessor } from "./sala";
 
 /** Uma conexão com o aparelho de um aluno: só sabe mandar mensagens. */
 export type Conexao = { id: string; enviar: (msg: MsgProfessor) => void };
 
 /** `segundos`: medidos pela aba do professor, da pergunta abrir até a resposta chegar. `ganhou`: os pontos dela (ADR-0040). */
-export type RespostaRegistrada = { resposta: Resposta | null; segundos: number | null; certo: boolean; ganhou: number; semente: number };
+export type RespostaRegistrada = { resposta: Resposta | null; segundos: number | null; certo: boolean; ganhou: number; semente: number; poder: PowerUp | null };
 
 export type AlunoNaSala = {
   id: string;
@@ -42,10 +43,21 @@ export type AlunoNaSala = {
   pontos: number;
   /** uma por pergunta; undefined = não estava na sala quando ela começou */
   respostas: (RespostaRegistrada | undefined)[];
+  /** o inventário (decisão 20): até 3 power-ups guardados. Quem guarda é esta aba, não o aluno */
+  caixas: PowerUp[];
+  /** a caixa separada para a próxima pergunta (decisão 22: uma por pergunta) */
+  escolhida: number | null;
 };
 
-/** "contagem": o 3, 2, 1 antes de cada pergunta (P3c, ADR-0040); o `indice` já é o da pergunta que vem. */
-export type Fase = "espera" | "contagem" | "pergunta" | "resultado" | "fim";
+/**
+ * "contagem": o 3, 2, 1 antes de cada pergunta (P3c, ADR-0040); o `indice` já é o da pergunta que vem.
+ * "roleta": a hora do power-up (H1, H2); "usaram": a cena da titã de quem usou (H3). As duas vêm
+ * depois do placar, com o `indice` ainda o da pergunta que acabou.
+ */
+export type Fase = "espera" | "contagem" | "pergunta" | "resultado" | "roleta" | "usaram" | "fim";
+
+/** Quem usou power-up para a próxima pergunta (H3). */
+export type QuemUsou = { id: string; apelido: string; poder: PowerUp };
 
 export type GrupoDeResposta = { texto: string; quantos: number; certa: boolean; erro?: string };
 
@@ -82,6 +94,10 @@ export type EstadoDoProfessor = {
   responderam: number;
   participando: number;
   resultado: ResultadoDaPergunta | null;
+  /** a roleta da vez (fase "roleta"); `entregue`: o power-up já foi para o inventário do ganhador */
+  roleta: (Roleta & { entregue: boolean }) | null;
+  /** fase "usaram": quem usou power-up, na ordem em que as cenas tocam */
+  usaram: QuemUsou[];
 };
 
 /** Folga para a resposta que saiu no último segundo e demorou a chegar. */
@@ -103,6 +119,10 @@ export class SalaDoProfessor {
   private ouvintes = new Set<() => void>();
   /** apelidos que o professor tirou da sala: não entram de novo (ADR-0035, C7) */
   private tirados = new Set<string>();
+  private roleta: (Roleta & { entregue: boolean }) | null = null;
+  /** a pergunta depois da qual a roleta já girou (não gira duas vezes) */
+  private roletaDe = -1;
+  private usaram: QuemUsou[] = [];
   private foto: EstadoDoProfessor;
 
   constructor(
@@ -113,6 +133,8 @@ export class SalaDoProfessor {
     private agora: () => number = Date.now,
     /** quanto dura a contagem 3, 2, 1 (0 = a pergunta abre na hora) */
     private contagemMs = CONTAGEM_MS,
+    /** o sorteio da roleta (os testes passam um fixo) */
+    private aleatorio: () => number = Math.random,
   ) {
     this.foto = this.fotografar();
   }
@@ -132,7 +154,7 @@ export class SalaDoProfessor {
   }
 
   private fotografar(): EstadoDoProfessor {
-    const alunos = [...this.alunos.values()].map((a) => ({ ...a, respostas: [...a.respostas] }));
+    const alunos = [...this.alunos.values()].map((a) => ({ ...a, respostas: [...a.respostas], caixas: [...a.caixas] }));
     const participantes = alunos.filter((a) => a.respostas[this.indice]);
     return {
       fase: this.fase,
@@ -146,6 +168,8 @@ export class SalaDoProfessor {
       responderam: participantes.filter((a) => a.respostas[this.indice]!.segundos !== null).length,
       participando: participantes.length,
       resultado: this.resultado,
+      roleta: this.roleta && { ...this.roleta },
+      usaram: [...this.usaram],
     };
   }
 
@@ -188,6 +212,7 @@ export class SalaDoProfessor {
 
   recebeu(conexaoId: string, msg: MsgAluno) {
     if (msg.tipo === "entrar") this.entrar(conexaoId, msg.id, msg.apelido);
+    else if (msg.tipo === "usar") this.usar(conexaoId, msg.caixa);
     else this.responder(conexaoId, msg.indice, msg.resposta);
   }
 
@@ -219,7 +244,7 @@ export class SalaDoProfessor {
       if (repetido) return recusar("Esse apelido já está na sala. Escolha outro.");
       if (this.alunos.size >= ALUNOS_MAX) return recusar("A sala está cheia.");
       // quem chega atrasado entra com zero nas perguntas que perdeu
-      aluno = { id, apelido, conectado: true, pontos: 0, respostas: [] };
+      aluno = { id, apelido, conectado: true, pontos: 0, respostas: [], caixas: [], escolhida: null };
       this.alunos.set(id, aluno);
     }
     aluno.conectado = true;
@@ -233,16 +258,19 @@ export class SalaDoProfessor {
   /** Quem volta (tela apagou, página recarregou) recebe de novo o que estava na tela dele. */
   private reenviar(aluno: AlunoNaSala) {
     const r = aluno.respostas[this.indice];
+    this.mandarPoderes(aluno);
     if (this.fase === "pergunta" && r) {
-      if (r.segundos === null) this.enviar(aluno.id, this.msgDaPergunta());
+      if (r.segundos === null) this.enviar(aluno.id, this.msgDaPergunta(aluno));
       else if (r.resposta) this.enviar(aluno.id, { tipo: "recebida", indice: this.indice, resposta: r.resposta });
-    } else if (this.fase === "resultado" && r) {
+    } else if ((this.fase === "resultado" || this.fase === "roleta" || this.fase === "usaram") && r) {
       this.enviar(aluno.id, { tipo: "resultado", resultado: this.resultadoDo(aluno) });
     }
   }
 
-  private msgDaPergunta(): MsgProfessor {
+  private msgDaPergunta(aluno: AlunoNaSala): MsgProfessor {
     const restante = this.prazo === null ? 0 : Math.max(0, Math.ceil((this.prazo - this.agora()) / 1000));
+    // a Aqua bagunceira de outro aluno bagunça a tela deste (a dele mesmo, não)
+    const bagunceiro = [...this.alunos.values()].find((a) => a.id !== aluno.id && a.respostas[this.indice]?.poder === "bagunca");
     return {
       tipo: "pergunta",
       indice: this.indice,
@@ -251,6 +279,8 @@ export class SalaDoProfessor {
       semente: sementeDaPergunta(this.semente, this.indice),
       tempo: this.tempoDa(this.indice),
       restante,
+      poder: aluno.respostas[this.indice]?.poder ?? null,
+      bagunca: bagunceiro?.apelido ?? null,
     };
   }
 
@@ -271,7 +301,10 @@ export class SalaDoProfessor {
     this.indice = indice;
     this.fase = "contagem";
     this.resultado = null;
+    this.roleta = null;
+    this.usaram = [];
     this.fimDaContagem = this.agora() + this.contagemMs;
+    this.mandarPoderesATodos(); // a contagem começou: não dá mais para usar
     this.mudou();
   }
 
@@ -283,10 +316,18 @@ export class SalaDoProfessor {
     this.abriu = this.agora();
     this.prazo = this.abriu + this.tempoDa(indice) * 1000;
     this.pontosAntes = this.pontuados();
-    for (const a of this.alunos.values()) {
-      if (!a.conectado) continue;
-      a.respostas[indice] = { resposta: null, segundos: null, certo: false, ganhou: 0, semente: sementeDaPergunta(this.semente, indice) };
-      this.enviar(a.id, this.msgDaPergunta());
+    this.roleta = null;
+    this.usaram = [];
+    const presentes = [...this.alunos.values()].filter((a) => a.conectado);
+    for (const a of presentes) {
+      // o power-up separado sai do inventário e vale nesta pergunta
+      const poder = a.escolhida === null ? null : (a.caixas.splice(a.escolhida, 1)[0] ?? null);
+      a.escolhida = null;
+      a.respostas[indice] = { resposta: null, segundos: null, certo: false, ganhou: 0, semente: sementeDaPergunta(this.semente, indice), poder };
+    }
+    for (const a of presentes) {
+      this.enviar(a.id, this.msgDaPergunta(a));
+      this.mandarPoderes(a);
     }
     this.mudou();
   }
@@ -303,7 +344,7 @@ export class SalaDoProfessor {
     r.resposta = resposta;
     r.segundos = Math.min(Math.max(0, segundos), tempo);
     r.certo = corrigir(this.perguntaDe(indice), resposta);
-    r.ganhou = r.certo ? pontosDoAcerto(r.segundos, tempo) : 0;
+    r.ganhou = pontosComPoder(r.certo, pontosDoAcerto(r.segundos, tempo), r.poder);
     this.enviar(aluno.id, { tipo: "recebida", indice, resposta });
     const f = this.fotografar();
     this.paraTodos((a) => (a.respostas[indice]?.segundos != null ? { tipo: "progresso", indice, responderam: f.responderam, de: f.participando } : null));
@@ -335,17 +376,110 @@ export class SalaDoProfessor {
     this.prazo = null;
     for (const a of this.alunos.values()) {
       const r = a.respostas[indice];
-      if (r?.certo) a.pontos += r.ganhou;
+      if (!r) continue;
+      // quem não respondeu com o Dobro ou nada também perde (sem resposta conta como erro)
+      if (r.segundos === null) r.ganhou = pontosComPoder(false, 0, r.poder);
+      const soma = somar(a.pontos, r.ganhou); // o total nunca fica abaixo de 0
+      a.pontos = soma.total;
+      r.ganhou = soma.ganhou;
     }
     this.resultado = this.calcularResultado(indice);
     this.paraTodos((a) => (a.respostas[indice] ? { tipo: "resultado", resultado: this.resultadoDo(a) } : null));
+    this.mandarPoderesATodos(); // o placar abriu: dá para usar
     this.mudou();
   }
 
+  /**
+   * O botão "Próxima" (e o fim das telas da roleta e da cena da titã). Depois do placar:
+   * a cada N perguntas, a roleta (H1, H2) → se alguém usou power-up, a cena de quem usou (H3) →
+   * a contagem da próxima pergunta.
+   */
   proxima() {
-    if (this.fase !== "resultado") return;
-    if (this.indice + 1 < this.plano.length) this.contar(this.indice + 1);
-    else this.terminar();
+    if (this.fase === "resultado") {
+      if (this.indice + 1 >= this.plano.length) return this.terminar();
+      if (this.roletaDe !== this.indice && temRoleta(this.indice, this.config, this.plano.length)) {
+        this.roletaDe = this.indice;
+        const presentes = [...this.alunos.values()].filter((a) => a.conectado);
+        const sorteio = sortearRoleta(
+          presentes.map((a) => ({ id: a.id, apelido: a.apelido, pontos: a.pontos })),
+          (id) => this.alunos.get(id)?.caixas.length ?? CAIXAS,
+          this.aleatorio,
+        );
+        if (sorteio) {
+          this.roleta = { ...sorteio, entregue: false };
+          this.fase = "roleta";
+          this.mandarPoderesATodos();
+          return this.mudou();
+        }
+      }
+      return this.depoisDaRoleta();
+    }
+    if (this.fase === "roleta") {
+      this.entregar();
+      return this.depoisDaRoleta();
+    }
+    if (this.fase === "usaram") this.contar(this.indice + 1);
+  }
+
+  /** A roleta parou (H2): o power-up vai para o inventário de quem ganhou, e a tela dele mostra (PU1). */
+  entregar() {
+    const roleta = this.roleta;
+    if (this.fase !== "roleta" || !roleta || roleta.entregue) return;
+    roleta.entregue = true;
+    const aluno = this.alunos.get(roleta.ganhador);
+    if (aluno && aluno.caixas.length < CAIXAS) {
+      aluno.caixas.push(roleta.poder);
+      this.enviar(aluno.id, { tipo: "ganhou", poder: roleta.poder });
+      this.mandarPoderes(aluno);
+    }
+    this.mudou();
+  }
+
+  private depoisDaRoleta() {
+    // quem separou um power-up: a cena da titã de cada um (H3), antes da contagem
+    const usaram: QuemUsou[] = [];
+    for (const a of this.alunos.values()) {
+      if (a.conectado && a.escolhida !== null && a.caixas[a.escolhida]) usaram.push({ id: a.id, apelido: a.apelido, poder: a.caixas[a.escolhida] });
+    }
+    if (usaram.length === 0) return this.contar(this.indice + 1);
+    this.fase = "usaram";
+    this.roleta = null;
+    this.usaram = usaram;
+    this.mandarPoderesATodos(); // a cena começou: não dá mais para usar
+    this.mudou();
+  }
+
+  /* ---------- Os power-ups de cada aluno ---------- */
+
+  /** Dá para usar agora? Só entre as perguntas (placar e roleta), com algo na caixa, um por pergunta. */
+  private podeUsar(aluno: AlunoNaSala) {
+    return (
+      this.config.powerUps.ligados &&
+      (this.fase === "resultado" || this.fase === "roleta") &&
+      this.indice + 1 < this.plano.length &&
+      aluno.escolhida === null &&
+      aluno.caixas.length > 0
+    );
+  }
+
+  private mandarPoderes(aluno: AlunoNaSala) {
+    this.enviar(aluno.id, { tipo: "poderes", caixas: [...aluno.caixas], escolhida: aluno.escolhida, podeUsar: this.podeUsar(aluno) });
+  }
+
+  private mandarPoderesATodos() {
+    for (const a of this.alunos.values()) if (a.caixas.length > 0 || a.escolhida !== null) this.mandarPoderes(a);
+  }
+
+  /**
+   * O aluno clicou numa caixa: é um pedido, não uma ordem. Só vale se a caixa tem um power-up e é
+   * hora de usar (quem mexe no DevTools e manda "usar" sem ter ganho, não ganha nada).
+   */
+  private usar(conexaoId: string, caixa: number) {
+    const aluno = this.alunos.get(this.alunoDaConexao.get(conexaoId) ?? "");
+    if (!aluno || !this.podeUsar(aluno) || !aluno.caixas[caixa]) return;
+    aluno.escolhida = caixa;
+    this.mandarPoderes(aluno);
+    this.mudou();
   }
 
   private terminar() {
@@ -405,6 +539,7 @@ export class SalaDoProfessor {
       posicao: classificar(lista).find((x) => x.id === aluno.id)!.posicao,
       empatados: empatadosCom(lista, aluno.id).length,
       segundos: r?.segundos ?? null,
+      poder: r?.poder ?? null,
     };
   }
 

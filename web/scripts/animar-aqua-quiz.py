@@ -145,9 +145,10 @@ def zzz(k, n=42):
 A = {}
 
 
-def anim(nome, quadros, laco=False, cena="", grade=(30, 24)):
-    """grade: (colunas, linhas). A Aqua usa 30 x 24; a titã da muralha desenha o palco inteiro (183 x 63)."""
-    A[nome] = {"quadros": quadros, "laco": laco, "cena": cena, "grade": grade}
+def anim(nome, quadros, laco=False, cena="", grade=(30, 24), codigo=True):
+    """grade: (colunas, linhas). A Aqua usa 30 x 24; a titã da muralha desenha o palco inteiro (183 x 63).
+    codigo=False: só para a tira do Figma (não vai para o quadros.ts)."""
+    A[nome] = {"quadros": quadros, "laco": laco, "cena": cena, "grade": grade, "codigo": codigo}
 
 
 anim("parada", [aqua("normal")], cena="todas")
@@ -551,9 +552,14 @@ def muralha(rachada=False):
         for x in range(5 if i % 2 else 0, 183, 10):
             out.append((x, y - 3, 1, 3, REJUNTE))
     out.append((0, 35, 1, 2, REJUNTE))
-    if rachada:  # onde as mãos bateram
-        for cx in (MAO_ESQ + 2, MAO_DIR + 3):
-            out += p.pts([(cx, 37), (cx + 1, 38), (cx, 39), (cx - 1, 40), (cx - 1, 41), (cx, 42), (cx + 1, 43), (cx - 2, 39), (cx - 3, 40)], RACHA)
+    return out + (rachaduras_do_muro() if rachada else [])
+
+
+def rachaduras_do_muro():
+    """Onde as mãos bateram (desenhadas por cima da muralha)."""
+    out = []
+    for cx in (MAO_ESQ + 2, MAO_DIR + 3):
+        out += p.pts([(cx, 37), (cx + 1, 38), (cx, 39), (cx - 1, 40), (cx - 1, 41), (cx, 42), (cx + 1, 43), (cx - 2, 39), (cx - 3, 40)], RACHA)
     return out
 
 
@@ -610,7 +616,8 @@ def pedrinhas(t):
 def titan_sobe(k, tipo):
     """36 quadros (1,2 s): o chão treme e sai vapor; a titã sobe de trás da muralha (esticada no
     começo, devagar no fim); levanta as mãos (antecipação) e bate na muralha: amassa, poeira,
-    rachaduras, pedrinhas caindo e o símbolo acende."""
+    rachaduras, pedrinhas caindo e o símbolo acende.
+    Devolve duas camadas: o que fica atrás da muralha e o que fica na frente dela."""
     c = ceu(tipo) + glifo(tipo, forte=23 <= k <= 26)
     BATE = 23
     if k < 6:
@@ -627,7 +634,7 @@ def titan_sobe(k, tipo):
         a = 1 if t < 2 else 0
         corpo, m = titan(tipo, -2, amassa=a), maos(MAOS_NO_MURO, abre=G * a)
         m += poeira(t, MAO_ESQ, MAOS_NO_MURO) + poeira(t, MAO_DIR, MAOS_NO_MURO) + pedrinhas(t)
-    return c + corpo + (vapor(k) if k >= 2 else []) + muralha(rachada=k >= BATE) + m
+    return c + corpo + (vapor(k) if k >= 2 else []), (rachaduras_do_muro() if k >= BATE else []) + m
 
 
 def titan_olha(k, tipo):
@@ -640,12 +647,19 @@ def titan_olha(k, tipo):
     else:
         olho, m = "festa", maos(MAOS_NO_MURO)
         dx = G if 6 <= k < 12 else -G if 18 <= k < 24 else 0
-    return ceu(tipo) + glifo(tipo, forte=k < 3) + titan(tipo, -2, dx=dx, olho=olho) + vapor(k) + muralha(rachada=True) + m + pedrinhas(40)
+    return ceu(tipo) + glifo(tipo, forte=k < 3) + titan(tipo, -2, dx=dx, olho=olho) + vapor(k), rachaduras_do_muro() + m + pedrinhas(40)
 
 
+# No código a cena tem três camadas: o que fica atrás da muralha (céu, símbolo, a titã, o vapor),
+# a muralha parada (um desenho só, para o quadros.ts não repetir as pedras em todo quadro) e o que
+# fica na frente (rachaduras, mãos, poeira, pedrinhas). Para o Figma, as três juntas.
+anim("muralha", [muralha()], cena="codigo", grade=PALCO)
 for tipo in ("dobro", "bagunca"):
-    anim(f"titan_sobe_{tipo}", [titan_sobe(k, tipo) for k in range(36)], cena="titan", grade=PALCO)
-    anim(f"titan_olha_{tipo}", [titan_olha(k, tipo) for k in range(24)], laco=True, cena="titan", grade=PALCO)
+    for nome, fn, n, laco in (("sobe", titan_sobe, 36, False), ("olha", titan_olha, 24, True)):
+        camadas = [fn(k, tipo) for k in range(n)]
+        anim(f"titan_{nome}_{tipo}", [a + muralha() + f for a, f in camadas], laco=laco, cena="titan", grade=PALCO, codigo=False)
+        anim(f"titan_{nome}_{tipo}_atras", [a for a, _ in camadas], laco=laco, cena="codigo", grade=PALCO)
+        anim(f"titan_{nome}_{tipo}_frente", [f for _, f in camadas], laco=laco, cena="codigo", grade=PALCO)
 
 
 SUOR = "#4FA9D9"
@@ -711,12 +725,13 @@ def ts():
         "/** Quadros por segundo de todas as animações. */",
         f"export const FPS = {FPS};",
         "",
-        f"export type Animacao = {' | '.join(json.dumps(k) for k in A)};",
+        f"export type Animacao = {' | '.join(json.dumps(k) for k, a in A.items() if a['codigo'])};",
         "",
         "/** desenhos: cada desenho diferente; sequencia: qual desenho em cada 1/30 s; laco: repete. */",
         "export const ANIMACOES: Record<Animacao, { laco: boolean; sequencia: number[]; desenhos: Celula[][] }> = {",
     ]
     for nome, a in A.items():
+        if not a["codigo"]: continue
         desenhos, seq = unicos(a["quadros"])
         linhas.append(f"  {nome}: {{")
         linhas.append(f"    laco: {'true' if a['laco'] else 'false'},")
@@ -784,6 +799,7 @@ if __name__ == "__main__":
     if destino.endswith(".ts"):
         open(destino, "w", encoding="utf-8", newline="\n").write(ts())
         for n, a in A.items():
+            if not a["codigo"]: continue
             d, s = unicos(a["quadros"])
             print(f"{n}: {len(s)} quadros, {len(d)} desenhos")
     else:
