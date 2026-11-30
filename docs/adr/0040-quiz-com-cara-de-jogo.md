@@ -43,6 +43,11 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 16. **Melhorar as perguntas atuais** (autor: "tá mais pra uma refatoração, isso é o de menos"). Revisar os 18 modelos de pergunta da [ADR-0034](0034-quiz-ao-vivo.md) (texto, alternativas, regras de sorteio). É a parte menos urgente; o que muda em cada uma ainda vai ser conversado.
 17. **O power-up fica guardado e o aluno escolhe quando usar** (autor, 2026-11-28; substitui a 9). Ele aparece guardado na tela do aluno, que pode usar ou não. **Só dá para usar durante as transições** (entre o tempo acabar e a próxima pergunta começar); quando ele usa, o power-up vale para a pergunta seguinte. **Antes da pergunta, a tela do professor mostra quem usou** (e qual).
 18. **Até duas cenas seguidas** (autor, 2026-11-28). Quando acontecem duas coisas na mesma pergunta (ex.: alguém passou para o 1º e outros dois empataram), tocam as duas cenas, uma depois da outra, com no máximo ~6 s no total.
+19. **A tela de quem usou vira uma cena** (autor, 2026-11-30, muda o H3). O power-up guardado fica numa **caixinha no canto da tela do aluno**; ele clica nela para usar na próxima pergunta. No projetor, em vez de só os cartões, toca uma transição: "Mari usou o Dobro ou nada na próxima pergunta!", com a **Aqua de quem usou gigante ao fundo** e as Aquas dos outros alunos olhando para ela **com medo**. Só toca se alguém usou. Desenhado no Figma no passo 12 (PU1b v2, H3a/H3b v2).
+20. **A caixinha é um inventário com 3 caixas** (autor, 2026-11-30). Cada aluno guarda até 3 power-ups; as caixas vazias aparecem vazias. Substitui a proposta "no máximo 1" da seção 6.
+21. **Com as 3 caixas cheias, a roleta pula o aluno** (autor, 2026-11-30): ela sorteia entre os outros do top 3.
+22. **Só 1 power-up por pergunta** (autor, 2026-11-30): depois de usar um, as outras caixas ficam travadas até a próxima transição.
+23. **Sem power-up, não usa nada** (autor, 2026-11-30). Para isso valer mesmo com alguém mexendo no DevTools, quem guarda o inventário é a aba do professor (ela já faz a roleta), como já acontece com a correção (`corrigir()` em `professor.ts`). O clique na caixinha só pede "usar a caixa N"; o professor confere e devolve o inventário atualizado. A caixinha na tela do aluno é o espelho dessa lista.
 
 ## Proposta da IA (a alinhar)
 
@@ -167,7 +172,7 @@ A tela "Criar sala" passa a ter três cartões:
 - **O aluno que ganhou** vê no computador dele (sem som): "Você ganhou: Dobro ou nada!", com o efeito explicado numa frase.
 - **Fica guardado** (decisão 17): o aluno vê o power-up na tela dele e aperta "Usar na próxima pergunta" quando quiser, mas só durante as transições. Se não usar, continua guardado.
 - **Antes da pergunta**, o projetor mostra "Power-ups nesta pergunta": quem usou e qual. Só aparece se alguém usou.
-- **Proposta da IA (a confirmar):** cada aluno guarda **no máximo 1** power-up; se a roleta cair em quem já tem um, ele escolhe qual fica. Power-up não usado até o fim do quiz se perde.
+- ~~**Proposta da IA (a confirmar):** cada aluno guarda **no máximo 1** power-up; se a roleta cair em quem já tem um, ele escolhe qual fica.~~ *(Mudou: inventário com 3 caixas, decisão 20.)* Power-up não usado até o fim do quiz se perde.
 - **O projetor mostra quem está com power-up** ("Theo está no Dobro ou nada!"). Isso faz a turma torcer contra.
 
 **Os dois do autor:**
@@ -283,6 +288,12 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 
 **Próximos:** a revisão do autor em todas as telas; depois, mais cenas de transição (o autor quer mais) e o código.
 
+**Passo 12 (2026-11-30), feito (à espera da revisão do autor): o inventário e a cena de quem usou** (decisões 19 a 23). As telas antigas (PU1b, H3) ficam para comparar.
+- **ALUNO · PU1b v2** (seção ALUNO v2, à direita do D6): a tela de resultado sem a faixa laranja. No canto de baixo, à direita, "Seus power-ups", "Clique num para usar na próxima pergunta" e **3 caixas de 96 × 96**: cheia de Dobro ou nada (laranja, ×2), cheia de Aqua bagunceira (teal, ⇄) e vazia (cinza).
+- **ALUNO · inventário · estados das caixas** (ao lado): 1. na transição, pode usar; 2. usou uma: selo verde "usado" e as outras apagadas até a próxima transição; 3. durante a pergunta, todas apagadas; 4. as 3 cheias: fora da roleta.
+- **HOST · H3a v2 e H3b v2** (seção HOST v2, terceira fileira, depois do empate): título "Mari usou o Dobro ou nada!" / "Theo soltou a Aqua bagunceira!", com o efeito embaixo. No palco, a Aqua de quem usou **gigante** (pixel 24 em vez de 7) em pé atrás, com raios de pixel na cor do power-up atrás dela e o símbolo grande (×2 laranja ou ⇄ teal). Olhos: pálpebra caída no Dobro ou nada, > < na bagunceira. Na frente, duas Aquas de cada lado **com medo**: olhos arregalados (3 × 3 com brilho branco) olhando para ela, bracinhos no alto, gota de suor e riscos de tremor. Os da direita estão espelhados.
+- **Animação proposta:** a gigante sobe de trás do chão com a tela tremendo, as outras levam susto (o "susto" que já existe) e ficam tremendo. Uma cena por aluno que usou, ~2,5 s cada, antes da contagem.
+
 ## Em código
 
 **Etapa 1 (2026-11-28): pontos pela rapidez, resposta escondida e o placar novo.** Branch `feat/quiz-cara-de-jogo`.
@@ -368,6 +379,9 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 | **Antecipação** (*anticipation*) | um movimento pequeno para o lado contrário antes do principal (agachar antes de pular) |
 | **Borrão de movimento** (*smear frame*) | um quadro esticado num movimento muito rápido, que o olho lê como velocidade |
 | **Power-up** | item que dá uma vantagem (ou atrapalha os outros) por um tempo curto |
+| **Inventário** (*inventory*) | as caixas onde o jogador guarda os itens que ganhou até usar |
+| **Fonte da verdade** (*source of truth*) | o único lugar com a versão oficial de uma informação; as outras telas mostram uma cópia. Aqui, a aba do professor |
+| **Servidor autoritativo** (*authoritative server*) | o computador que decide o que vale; os outros só pedem. "Nunca confie no cliente": o que roda no computador do aluno ele pode mudar no DevTools |
 | **Mecânica de recuperação** (*catch-up mechanic*, *rubber banding*) | regra que ajuda quem está atrás a alcançar quem está na frente, para o jogo não acabar cedo |
 | **Movimento reduzido** (*prefers-reduced-motion*) | opção do sistema para quem passa mal com animação; o site troca a animação por algo parado |
 
