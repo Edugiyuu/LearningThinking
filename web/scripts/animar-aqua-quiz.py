@@ -662,17 +662,17 @@ def gota(t, x0, y0, lado):
 def medo(k, n=24):
     """24 quadros (0,8 s), em laço. Arrepiada (esticada, dura) e tremendo 1 pixel a cada quadro (o tremor
     rápido); os joelhos batem (pernas juntam e abrem a cada 2 quadros); os bracinhos tremem na
-    altura do rosto, um sobe quando o outro desce; os olhos arregalados ficam presos na titã, com uma
+    altura do rosto, um sobe quando o outro desce; os olhos (os de sempre) ficam presos na titã, com uma
     olhadinha nervosa para o lado no meio; engole seco (desce 1 linha por 2 quadros); gotas
     de suor pulam da cabeça para os dois lados; riscos de tremor dos lados."""
     vib = k % 2
     a = 0 if k in (16, 17) else -1         # esticada; engole seco nos quadros 17 e 18
     ox, oy = OX + vib, OY
     c = [(ox + 2 - a, oy + a, 16 + 2 * a, 10 - a, AQUA)]
-    # olhos 3 x 3 com brilho: olhando para cima e para a titã (+1); a olhadinha para o lado (-1)
+    # os olhos de sempre, olhando para cima (2 x 3), virados para a titã (+1); a olhadinha para o lado (-1)
     olhar = -1 if 10 <= k < 14 else 1
-    e, d, y = ox + 5 + olhar, ox + 12 + olhar, oy + a + 1
-    c += [(e, y, 3, 3, OLHO), (d, y, 3, 3, OLHO), (e + (1 if olhar > 0 else 0), y, 1, 1, BRANCO), (d + (1 if olhar > 0 else 0), y, 1, 1, BRANCO)]
+    e, d, y = ox + 6 + olhar, ox + 12 + olhar, oy + a + 1
+    c += [(e, y, 2, 3, OLHO), (d, y, 2, 3, OLHO)]
     sobe = (k // 2) % 2
     c += [(ox - a, oy + a + (1 if sobe else 2), 2, 2, PORTA), (ox + 18 + a, oy + a + (2 if sobe else 1), 2, 2, PORTA)]
     pernas = ((5, 10), (13, 10)) if (k // 2) % 2 else ((3, 10), (15, 10))  # os joelhos batendo
