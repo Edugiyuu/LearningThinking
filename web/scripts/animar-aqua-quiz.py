@@ -145,8 +145,9 @@ def zzz(k, n=42):
 A = {}
 
 
-def anim(nome, quadros, laco=False, cena=""):
-    A[nome] = {"quadros": quadros, "laco": laco, "cena": cena}
+def anim(nome, quadros, laco=False, cena="", grade=(30, 24)):
+    """grade: (colunas, linhas). A Aqua usa 30 x 24; a titã da muralha desenha o palco inteiro (183 x 63)."""
+    A[nome] = {"quadros": quadros, "laco": laco, "cena": cena, "grade": grade}
 
 
 anim("parada", [aqua("normal")], cena="todas")
@@ -172,7 +173,7 @@ def susto(k):
     return aqua("cima") + exclamacao()
 
 
-anim("susto", [susto(k) for k in range(12)], cena="chute · samurai · akuma")
+anim("susto", [susto(k) for k in range(12)], cena="chute · samurai · akuma · titan")
 
 # ---------- C1 · chute ----------
 
@@ -512,6 +513,162 @@ def caida(k, n=24):
 
 anim("caida", [caida(k) for k in range(24)], laco=True, cena="akuma")
 
+# ---------- H3 · quem usou o power-up: a titã na muralha (pedido do autor) ----------
+# Quem usou aparece gigante atrás de uma muralha, como um titã espiando por cima dela, e as outras
+# Aquas, no chão na frente da muralha, olham para cima com medo. A titã é a mesma Aqua com o pixel
+# 4 vezes maior (4 x 4 células do palco), então o desenho dela continua com um tamanho de pixel só.
+# A cabeça quase sai pelo alto da tela; da muralha para baixo ela fica escondida.
+# Estas animações desenham o palco inteiro (183 x 63, pixel 7), não a grade 30 x 24.
+
+PALCO = (183, 63)
+G = 4                       # o pixel da titã, em células do palco
+TOPO_MURO = 33              # a primeira linha da muralha (as ameias ficam em 31 e 32)
+CHAO_PALCO = 57
+CEU = {"dobro": ("#FFF1E3", "#FFE6CF", "#FFD9B8"), "bagunca": ("#EAF8FA", "#D3F2F5", "#BDEBF0")}
+SIMB = {"dobro": ("#CE6A1F", "#FF9F55"), "bagunca": ("#0E7C86", "#3FC3CE")}
+GLIFO = {
+    "dobro": [".....XXX.", "X.X.....X", ".X....XX.", "X.X..X...", ".....XXXX"],   # × 2
+    "bagunca": ["....X....", ".....X...", "XXXXXXX..", ".....X...", "....X....", ".........",
+                "....X....", "...X.....", "..XXXXXXX", "...X.....", "....X...."],  # ⇄
+}
+PEDRA, REJUNTE, BORDA, RACHA = "#D1D1D6", "#AEAEB2", "#8E8E93", "#636366"
+CORPO_X = 91 - 8 * G        # o corpo (16 pixels da titã) centrado no palco
+MAO_ESQ, MAO_DIR = CORPO_X - 2 * G, CORPO_X + 16 * G  # as mãos (2 x 2 pixels da titã) segurando a muralha
+MAOS_NO_MURO = TOPO_MURO - G  # a linha das mãos quando seguram o topo da muralha
+
+
+def ceu(tipo):
+    a, b, c = CEU[tipo]
+    return [(0, 0, 183, 10, a), (0, 10, 183, 10, b), (0, 20, 183, 13, c)]
+
+
+def muralha(rachada=False):
+    out = [(x, 31, 7, 2, BORDA) for x in range(0, 183, 12)]          # as ameias
+    out.append((0, TOPO_MURO, 183, 2, BORDA))                          # o topo
+    out.append((0, 35, 183, CHAO_PALCO - 35, PEDRA))
+    for i, y in enumerate(range(38, CHAO_PALCO, 4)):                   # as fileiras de pedra
+        out.append((0, y, 183, 1, REJUNTE))
+        for x in range(5 if i % 2 else 0, 183, 10):
+            out.append((x, y - 3, 1, 3, REJUNTE))
+    out.append((0, 35, 1, 2, REJUNTE))
+    if rachada:  # onde as mãos bateram
+        for cx in (MAO_ESQ + 2, MAO_DIR + 3):
+            out += p.pts([(cx, 37), (cx + 1, 38), (cx, 39), (cx - 1, 40), (cx - 1, 41), (cx, 42), (cx + 1, 43), (cx - 2, 39), (cx - 3, 40)], RACHA)
+    return out
+
+
+def titan(tipo, topo, amassa=0, dx=0, olho=None):
+    """O corpo da titã (sem pernas e sem mãos: as mãos vêm depois da muralha, por cima dela)."""
+    olho = olho or ("meio" if tipo == "dobro" else "festa")
+    corpo = [(MAO_ESQ + dx + (x - OX) * G, topo + (y - OY) * G, w * G, h * G, c)
+             for x, y, w, h, c in aqua(olho, None, None, amassa=amassa, pernas=())]
+    return cortar(corpo, TOPO_MURO + 2)  # da muralha para baixo ela não aparece
+
+
+def maos(linha_esq, linha_dir=None, abre=0):
+    linha_dir = linha_esq if linha_dir is None else linha_dir
+    return [(MAO_ESQ - abre, linha_esq, 2 * G, 2 * G, PORTA), (MAO_DIR + abre, linha_dir, 2 * G, 2 * G, PORTA)]
+
+
+def glifo(tipo, forte=False):
+    cor = SIMB[tipo][1 if forte else 0]
+    gp = 2  # o símbolo é um objeto à parte, com o pixel dele (2 células)
+    return [(12 + i * gp, 6 + j * gp, gp, gp, cor) for j, linha in enumerate(GLIFO[tipo]) for i, ch in enumerate(linha) if ch == "X"]
+
+
+def vapor(k, n=24):
+    """O vapor subindo de trás da muralha, dos dois lados da titã (ação secundária)."""
+    out = []
+    for i, (x, fase, lado) in enumerate([(MAO_ESQ - 4, 0.0, -1), (MAO_ESQ + 2, 0.5, -1), (MAO_DIR + 10, 0.25, 1), (MAO_DIR + 4, 0.75, 1)]):
+        t = (k / n + fase) % 1
+        y = TOPO_MURO - 2 - r(t * 26)
+        s = 3 if t < 0.35 else 2 if t < 0.7 else 1
+        out.append((x + lado * r(t * 6), y, s, s, BRANCO))
+    return out
+
+
+def poeira(t, cx, cy):
+    """A poeira da batida das mãos, abrindo em volta e sumindo."""
+    if t > 5: return []
+    d, s, m = 2 + t, 2 if t < 3 else 1, 2 * G
+    return [(cx - d - 2, cy - 1, s, s, CLARO), (cx + m + d, cy - 1, s, s, CLARO), (cx - d, cy - 3 - t // 2, s, s, CLARO), (cx + m - 2 + d, cy - 3 - t // 2, s, s, CLARO)]
+
+
+PEDRINHAS = [(MAO_ESQ - 1, -1), (MAO_ESQ + 4, 0), (MAO_ESQ + 8, 1), (MAO_DIR - 1, -1), (MAO_DIR + 4, 0), (MAO_DIR + 9, 1)]
+
+
+def pedrinhas(t):
+    """Pedrinhas que se soltam da muralha e caem com gravidade (ease_in) até o chão, onde ficam."""
+    out = []
+    for i, (x, vx) in enumerate(PEDRINHAS):
+        tt = max(0, t - i % 3)
+        y = min(CHAO_PALCO - 1, TOPO_MURO + 2 + r(0.22 * tt * tt))
+        out.append((x + vx * (tt // 4), y, 1, 1, BORDA))
+    return out
+
+
+def titan_sobe(k, tipo):
+    """36 quadros (1,2 s): o chão treme e sai vapor; a titã sobe de trás da muralha (esticada no
+    começo, devagar no fim); levanta as mãos (antecipação) e bate na muralha: amassa, poeira,
+    rachaduras, pedrinhas caindo e o símbolo acende."""
+    c = ceu(tipo) + glifo(tipo, forte=23 <= k <= 26)
+    BATE = 23
+    if k < 6:
+        corpo, m = [], []
+    elif k < 20:
+        t = ease_out((k - 6) / 13)
+        corpo, m = titan(tipo, 36 - r(38 * t), amassa=-1 if k < 12 else 0), []
+    elif k < BATE:
+        linha = {20: 20, 21: 16, 22: 25}[k]  # sobe as mãos (antecipação) e desce rápido, com os riscos de velocidade
+        corpo, m = titan(tipo, -2), maos(linha)
+        if k == 22: m += [(MAO_ESQ + 2, 13, 1, 11, CLARO), (MAO_ESQ + 5, 15, 1, 9, CLARO), (MAO_DIR + 2, 13, 1, 11, CLARO), (MAO_DIR + 5, 15, 1, 9, CLARO)]
+    else:
+        t = k - BATE
+        a = 1 if t < 2 else 0
+        corpo, m = titan(tipo, -2, amassa=a), maos(MAOS_NO_MURO, abre=G * a)
+        m += poeira(t, MAO_ESQ, MAOS_NO_MURO) + poeira(t, MAO_DIR, MAOS_NO_MURO) + pedrinhas(t)
+    return c + corpo + (vapor(k) if k >= 2 else []) + muralha(rachada=k >= BATE) + m
+
+
+def titan_olha(k, tipo):
+    """24 quadros, em laço: o vapor continua; no Dobro ou nada ela pisca e tamborila os dedos na
+    muralha (uma mão de cada vez); na bagunceira ela balança de um lado para o outro, aprontando."""
+    if tipo == "dobro":
+        olho = "fechado" if k in (16, 17) else "meio"
+        dx = 0
+        m = maos(MAOS_NO_MURO - G if k in (4, 5) else MAOS_NO_MURO, MAOS_NO_MURO - G if k in (10, 11) else MAOS_NO_MURO)
+    else:
+        olho, m = "festa", maos(MAOS_NO_MURO)
+        dx = G if 6 <= k < 12 else -G if 18 <= k < 24 else 0
+    return ceu(tipo) + glifo(tipo, forte=k < 3) + titan(tipo, -2, dx=dx, olho=olho) + vapor(k) + muralha(rachada=True) + m + pedrinhas(40)
+
+
+for tipo in ("dobro", "bagunca"):
+    anim(f"titan_sobe_{tipo}", [titan_sobe(k, tipo) for k in range(36)], cena="titan", grade=PALCO)
+    anim(f"titan_olha_{tipo}", [titan_olha(k, tipo) for k in range(24)], laco=True, cena="titan", grade=PALCO)
+
+
+def olhos_medo(ox, oy):
+    # arregalados (3 x 3), com um brilho, olhando para cima e para o lado da titã
+    e, d, y = ox + 6, ox + 12, oy + 1
+    return [(e, y, 3, 3, OLHO), (d, y, 3, 3, OLHO), (e + 1, y, 1, 1, BRANCO), (d + 1, y, 1, 1, BRANCO)]
+
+
+def medo(k):
+    """12 quadros, em laço: olhando para cima, bracinhos no alto, tremendo (1 pixel para lá e para
+    cá a cada 2 quadros) e uma gota de suor escorrendo do lado."""
+    dx = (k // 2) % 2
+    ox, oy = OX + dx, OY
+    pernas = ((3, 10), (15, 10)) if dx else ((4, 10), (14, 10))
+    c = [(ox + 2, oy, 16, 10, AQUA)] + olhos_medo(ox, oy) + [(ox, oy, 2, 2, PORTA), (ox + 18, oy, 2, 2, PORTA)]
+    c += [(ox + px, oy + py, 2, 2, AQUA) for px, py in pernas]
+    gota = oy - 2 + k // 3
+    return c + [(ox + 20, gota, 1, 2, "#4FA9D9"), (ox + 21, gota + 1, 1, 1, "#4FA9D9")]
+
+
+anim("olhando_cima", [aqua("cima")], cena="titan")
+anim("medo", [medo(k) for k in range(12)], laco=True, cena="titan")
+
 
 # ---------- saída ----------
 
@@ -557,27 +714,38 @@ def ts():
     return "\n".join(linhas) + "\n"
 
 
-def tira(cena, u=4, por_linha=16):
-    """A tira de quadros de uma cena para o Figma: cada animação numa fileira, um quadro a cada 1/30 s."""
-    nomes = [n for n, a in A.items() if cena in a["cena"].split(" · ")]
-    lw, lh, gap, rot, topo = 30 * u, 24 * u, 10, 22, 0
+def tira(cena, u=4, por_linha=16, so=None):
+    """A tira de quadros de uma cena para o Figma: cada animação numa fileira, um quadro a cada 1/30 s.
+    so: só estas animações (a titã desenha o palco inteiro e a tira dela sai grande)."""
+    nomes = [n for n, a in A.items() if cena in a["cena"].split(" · ") and (so is None or n in so)]
+    gap, rot = 10, 22
+    u0, pl0 = u, por_linha
+
+    def medidas(n):  # o palco inteiro (titã) sai menor e com menos quadros por fileira
+        cols, rows = A[n]["grade"]
+        uu, pl = (u0, pl0) if cols == 30 else (2, 5)
+        return cols, rows, uu, pl, cols * uu, rows * uu
+
     blocos = []
-    y = 0
+    y, largura = 0, 0
     for n in nomes:
         qs = A[n]["quadros"]
-        linhas = math.ceil(len(qs) / por_linha)
+        cols, rows, uu, pl, lw, lh = medidas(n)
+        linhas = math.ceil(len(qs) / pl)
         blocos.append((n, y, qs))
         y += rot + linhas * (lh + 22) + 18
-    largura = por_linha * (lw + gap)
+        largura = max(largura, pl * (lw + gap))
     partes = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{largura}" height="{y}" viewBox="0 0 {largura} {y}" shape-rendering="crispEdges">']
     for n, y0, qs in blocos:
+        cols, rows, u, por_linha, lw, lh = medidas(n)
+        chao = 22 if cols == 30 else CHAO_PALCO
         laco = " (em laço)" if A[n]["laco"] else ""
         partes.append(f'<text x="0" y="{y0 + 16}" font-family="Inter" font-weight="700" font-size="16" fill="#1D1D1F">{n}{laco} · {len(qs)} quadros = {len(qs) / FPS:.2f} s</text>')
         for i, q in enumerate(qs):
             gx = (i % por_linha) * (lw + gap)
             gy = y0 + rot + (i // por_linha) * (lh + 22)
             partes.append(f'<rect x="{gx}" y="{gy}" width="{lw}" height="{lh}" rx="6" fill="#F7F7FA"/>')
-            partes.append(f'<rect x="{gx}" y="{gy + 22 * u}" width="{lw}" height="{u}" fill="#C7C7CC"/>')
+            partes.append(f'<rect x="{gx}" y="{gy + chao * u}" width="{lw}" height="{u}" fill="#C7C7CC"/>')
             if n == "akuma_golpe":
                 partes.append(f'<rect x="{gx}" y="{gy}" width="{lw}" height="{lh}" rx="6" fill="#1D1D1F"/>')
             if "buraco_cai" in n or "buraco_tchau" in n:
@@ -585,7 +753,7 @@ def tira(cena, u=4, por_linha=16):
             if n in ("anda", "escorrega"):
                 partes.append(f'<rect x="{gx + 21 * u}" y="{gy + 21 * u}" width="{7 * u}" height="{u}" fill="{POCA}"/><rect x="{gx + 22 * u}" y="{gy + 20 * u}" width="{5 * u}" height="{u}" fill="{POCA}"/>')
             for x, yy, w, h, c in q:  # recorta no quadro (o que sai da grade não aparece na tira)
-                a0, b0, a1, b1 = max(x, 0), max(yy, 0), min(x + w, 30), min(yy + h, 24)
+                a0, b0, a1, b1 = max(x, 0), max(yy, 0), min(x + w, cols), min(yy + h, rows)
                 if a1 > a0 and b1 > b0:
                     partes.append(f'<rect x="{gx + a0 * u}" y="{gy + b0 * u}" width="{(a1 - a0) * u}" height="{(b1 - b0) * u}" fill="{c}"/>')
             partes.append(f'<text x="{gx + 4}" y="{gy + lh + 15}" font-family="Inter" font-size="12" fill="#86868B">{i + 1}</text>')
@@ -593,7 +761,7 @@ def tira(cena, u=4, por_linha=16):
     return "".join(partes)
 
 
-CENAS = ["todas", "chute", "festa", "buraco", "escorregar", "samurai", "empate", "akuma"]
+CENAS = ["todas", "chute", "festa", "buraco", "escorregar", "samurai", "empate", "akuma", "titan"]
 
 if __name__ == "__main__":
     destino = sys.argv[1]
