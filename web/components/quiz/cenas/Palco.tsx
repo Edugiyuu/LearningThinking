@@ -42,13 +42,19 @@ export const Palco = memo(function Palco({
       const tl = gsap.timeline({ paused: true });
       const tremor = um("[data-tremor]");
       const camera = um("[data-camera]");
+      // qual quadro de cada Aqua está aparecendo: a cada troca, só ele some (são 30 trocas por segundo)
+      const aparecendo = new Map(roteiro.atores.map((a) => [a.id, a.quadro as string]));
 
       for (const p of [...roteiro.passos].sort((a, b) => a.t - b.t)) {
         switch (p.tipo) {
-          case "quadro":
-            tl.set(todos(`[data-quadros="${p.ator}"] > g`), { autoAlpha: 0 }, p.t);
+          case "quadro": {
+            const antes = aparecendo.get(p.ator);
+            if (antes === p.q) break;
+            tl.set(um(`[data-quadro="${p.ator}|${antes}"]`), { autoAlpha: 0 }, p.t);
             tl.set(um(`[data-quadro="${p.ator}|${p.q}"]`), { autoAlpha: 1 }, p.t);
+            aparecendo.set(p.ator, p.q);
             break;
+          }
           case "mover": {
             // Aqua: x é a coluna do palco e y sobe/desce (o "pulo"); coisa: x e y andam a partir de onde ela está
             const fora = um(`[data-alvo="${p.alvo}"]`);
@@ -69,6 +75,9 @@ export const Palco = memo(function Palco({
           case "esconder":
             tl.set(um(`[data-alvo="${p.alvo}"]`), { autoAlpha: p.tipo === "mostrar" ? 1 : 0 }, p.t);
             break;
+          case "crescer":
+            tl.fromTo(um(`[data-alvo="${p.alvo}"]`), { scale: 0, svgOrigin: p.origem }, { scale: 1, svgOrigin: p.origem, duration: p.dur, ease: "power3.out", immediateRender: false }, p.t);
+            break;
           case "tremer":
             // a câmera treme 4 px (screen shake)
             tl.to(tremor, { x: 4, duration: 0.04, repeat: Math.max(1, Math.round(p.dur / 0.04)), yoyo: true, ease: "none" }, p.t);
@@ -78,11 +87,15 @@ export const Palco = memo(function Palco({
             tl.set(todos("[data-escuro]"), { autoAlpha: p.ligado ? 1 : 0 }, p.t);
             tl.set(svg, { "--nome": p.ligado ? NOME_ESCURO : NOME_CLARO }, p.t);
             break;
-          case "buraco":
-            tl.set(um("[data-buraco]"), { autoAlpha: p.ligado ? 1 : 0 }, p.t);
-            tl.set(um("[data-chao]"), { autoAlpha: p.ligado ? 0 : 1 }, p.t);
-            tl.set(svg, { "--nome": p.ligado ? NOME_ESCURO : NOME_CLARO }, p.t);
+          case "buraco": {
+            // o buraco abre do meio para as pontas, aos pulinhos (steps), como o resto em pixel
+            const buraco = um("[data-buraco]");
+            tl.set(buraco, { autoAlpha: 1, scaleX: 0, svgOrigin: `${LARG / 2} 0` }, p.t);
+            tl.to(buraco, { scaleX: 1, duration: p.dur, ease: `steps(${Math.max(1, Math.round(p.dur * 30))})` }, p.t);
+            tl.set(svg, { "--nome": NOME_ESCURO }, p.t + p.dur / 2);
+            tl.set(um("[data-chao]"), { autoAlpha: 0 }, p.t + p.dur);
             break;
+          }
           case "zoom":
             tl.set(camera, { scale: p.ligado ? 2 : 1, svgOrigin: CENTRO_DO_ZOOM }, p.t);
             break;

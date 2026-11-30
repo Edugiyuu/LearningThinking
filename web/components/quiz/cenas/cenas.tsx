@@ -4,7 +4,8 @@
 
 import type { Cena } from "@/lib/quiz/cenas";
 import { ordinal } from "../comum";
-import { CINZA_PLAQUINHA, Estrela, MeiaPlaquinha, Plaquinha, Roteiro, TOPO_DO_QUADRO, U } from "./roteiro";
+import { FPS } from "./quadros";
+import { CINZA_PLAQUINHA, Estrela, LARG, MeiaPlaquinha, Plaquinha, Roteiro, TOPO_DO_QUADRO, U } from "./roteiro";
 
 export function roteiroDa(cena: Cena): Roteiro {
   switch (cena.tipo) {
@@ -34,30 +35,30 @@ function chute(c: Extract<Cena, { tipo: "chute" }>): Roteiro {
   const partes = [c.nErraram && plural(c.nErraram, "errou", "erraram"), c.nDormindo && plural(c.nDormindo, "não respondeu", "não responderam")].filter(Boolean);
   const r = new Roteiro(4.2, `Só ${c.quem.apelido} acertou!`, partes.join(" · "));
   r.curto = 1.1;
-  const v = r.ator("v", c.quem.apelido, 8, "chutar:0");
+  const v = r.ator("v", c.quem.apelido, 8, "chute_preparo");
   // quem errou fica perto (é chutado); quem dormiu fica no fim da fila
-  const vitimas = c.erraram.map((x, i) => r.ator(`e${i}`, x.apelido, 46 + i * 27, "parada:0"));
+  const vitimas = c.erraram.map((x, i) => r.ator(`e${i}`, x.apelido, 46 + i * 27, "parada"));
   c.dormindo.forEach((x, i) => {
-    const id = r.ator(`d${i}`, x.apelido, 46 + (vitimas.length + i) * 27, "dormindo:0");
-    r.dormir(id);
+    const id = r.ator(`d${i}`, x.apelido, 46 + (vitimas.length + i) * 27, "dormindo", false, i * 13);
+    r.dormir(id, i * 13);
   });
   const alvo = vitimas.length ? 46 - 24 : 8;
-  vitimas.forEach((e) => r.quadro(0.5, e, "chutada:0")); // o susto
-  r.quadro(1.1, v, "chutar:1"); // o preparo
+  vitimas.forEach((e, i) => r.animar(0.5 + i * 0.06, e, "susto")); // o susto, um depois do outro
+  r.animar(1.1, v, "chute_preparo"); // vai para trás e puxa a perna
   r.mover(1.4, v, { x: alvo }, 0.25, "power2.in");
-  r.quadro(1.65, v, "chutar:2"); // o chute
+  r.animar(1.4, v, "chute_corre", 1.65);
+  r.animar(1.65, v, "chute_chute"); // o chute, com o borrão da perna
   r.tremer(1.65, 0.25);
   vitimas.forEach((e, i) => {
-    r.quadro(1.65, e, "chutada:1");
-    r.quadro(1.85, e, "chutada:2"); // voando
-    r.esconder(1.85, `${e}-nome`);
-    r.mover(1.85 + i * 0.05, e, { x: 190 + i * 10, y: -40 - i * 8 }, 0.8, "power1.in");
+    r.animar(1.65, e, "chutada");
+    r.animar(1.75, e, "rodopio"); // voando e girando até sair da tela
+    r.esconder(1.75, `${e}-nome`);
+    r.mover(1.75 + i * 0.05, e, { x: 190 + i * 10, y: -40 - i * 8 }, 0.8, "power1.in");
   });
   r.texto(1.85, `Só ${c.quem.apelido} acertou!`, "…e chuta quem errou para fora da tela");
-  r.quadro(2.7, v, "chutar:3"); // comemora
   r.mover(2.7, v, { x: 68 }, 0.35, "power2.out");
   r.texto(2.7, `+${c.quem.ganhou} para ${c.quem.apelido}`, "Ninguém mais acertou");
-  r.comemorar(v, 3.1, r.duracao, ["parada:0", "chutar:3"]);
+  r.animar(2.7, v, "comemora");
   return r;
 }
 
@@ -66,8 +67,9 @@ function chute(c: Extract<Cena, { tipo: "chute" }>): Roteiro {
 function festa(c: Extract<Cena, { tipo: "festa" }>): Roteiro {
   const r = new Roteiro(3, "Todo mundo acertou!", `${c.total} de ${c.total} · festa`);
   c.quem.forEach((x, i) => {
-    const id = r.ator(`f${i}`, x.apelido, lugar(i), i % 2 ? "festa:1" : "festa:0");
-    r.comemorar(id, 0.4, r.duracao, i % 2 ? ["festa:0", "festa:1"] : ["festa:1", "festa:0"], 0.4);
+    const fase = (i * 11) % 32; // cada uma num ponto do pulo
+    const id = r.ator(`f${i}`, x.apelido, lugar(i), "festa", false, fase);
+    r.animar(0, id, "festa", r.duracao, fase);
   });
   return r;
 }
@@ -77,13 +79,18 @@ function festa(c: Extract<Cena, { tipo: "festa" }>): Roteiro {
 function buraco(c: Extract<Cena, { tipo: "buraco" }>): Roteiro {
   const r = new Roteiro(3.2, "Ninguém acertou…", "O chão some e todo mundo cai junto");
   r.curto = 0.5;
-  const ids = c.quem.map((x, i) => r.ator(`b${i}`, x.apelido, lugar(i), "parada:0"));
-  ids.forEach((id) => r.quadro(0.6, id, "buraco:0")); // o chão racha, olhos para baixo
+  const ids = c.quem.map((x, i) => r.ator(`b${i}`, x.apelido, lugar(i), "parada"));
+  ids.forEach((id) => r.animar(0.6, id, "buraco_racha")); // o chão racha, ela olha para baixo e treme
   r.tremer(0.6, 0.3);
-  r.palco(1.3, "buraco", true);
+  // o buraco abre do meio para as pontas; cada uma cai quando ele chega embaixo dela
+  const abre = 1.3;
+  const abrindo = 0.3;
+  r.buraco(abre, abrindo);
   ids.forEach((id, i) => {
-    r.quadro(1.3, id, "buraco:1"); // metade dentro
-    r.quadro(1.8 + i * 0.05, id, "buraco:2"); // só os bracinhos
+    const meio = (lugar(i) + 15) * U;
+    const cai = abre + (abrindo * Math.abs(meio - LARG / 2)) / (LARG / 2) + 1 / FPS;
+    r.animar(cai, id, "buraco_cai"); // um instante no ar, estica e cai
+    r.animar(cai + 16 / FPS, id, "buraco_tchau"); // só os bracinhos para fora, acenando
   });
   return r;
 }
@@ -94,16 +101,34 @@ function escorregar(c: Extract<Cena, { tipo: "escorregar" }>): Roteiro {
   const r = new Roteiro(3.4, `${c.nAcertaram} de ${c.total} acertaram`, "Quem errou escorrega");
   r.curto = 0.6;
   c.acertaram.forEach((x, i) => {
-    const id = r.ator(`a${i}`, x.apelido, lugar(i), "parada:0");
-    r.comemorar(id, 0.2 + (i % 2) * 0.2, r.duracao, ["chutar:3", "festa:0"]);
+    const fase = (i * 7) % 16;
+    const id = r.ator(`a${i}`, x.apelido, lugar(i), "comemora", false, fase);
+    r.animar(0, id, "comemora", r.duracao, fase);
   });
   c.erraram.forEach((x, j) => {
-    const id = r.ator(`e${j}`, x.apelido, lugar(c.acertaram.length + j), x.como === "sem-resposta" ? "dormindo:0" : "escorregar:0");
-    if (x.como === "sem-resposta") return r.dormir(id); // quem não respondeu dorme e fica para trás
-    r.mover(0, id, { x: lugar(c.acertaram.length + j) + 4 }, 0.9, "none"); // anda até a poça
-    r.quadro(0.9, id, "escorregar:1"); // pés para cima
-    r.quadro(1.4, id, "escorregar:2"); // no chão
-    r.tremer(1.4, 0.15);
+    const onde = lugar(c.acertaram.length + j);
+    if (x.como === "sem-resposta") {
+      // quem não respondeu dorme e fica para trás
+      const id = r.ator(`e${j}`, x.apelido, onde, "dormindo", false, j * 13);
+      return r.dormir(id, j * 13);
+    }
+    const id = r.ator(`e${j}`, x.apelido, onde, "anda");
+    // a poça fica no chão (não anda com a Aqua)
+    r.coisa({
+      id: `poca-${j}`,
+      camada: "atras",
+      desenho: (
+        <g transform={`translate(${onde * U} ${TOPO_DO_QUADRO})`} fill="#BFE9F5">
+          <rect x={21 * U} y={21 * U} width={7 * U} height={U} />
+          <rect x={22 * U} y={20 * U} width={5 * U} height={U} />
+        </g>
+      ),
+    });
+    r.mover(0, id, { x: onde + 4 }, 0.9, "none"); // anda até a poça
+    r.animar(0, id, "anda", 0.9);
+    r.animar(0.9, id, "escorrega"); // o pé desliza, pés para cima, cai
+    r.tremer(0.9 + 13 / FPS, 0.15); // o quadro em que bate no chão
+    r.animar(0.9 + 20 / FPS, id, "tonta"); // estrelinhas girando
   });
   return r;
 }
@@ -115,8 +140,9 @@ function samurai(c: Extract<Cena, { tipo: "samurai" }>): Roteiro {
   const lugarDele = ordinal(posicao);
   const r = new Roteiro(3, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} vai passar ${passou.apelido}…`);
   r.curto = 0.6;
-  const a = r.ator("a", quem.apelido, 40, "samurai:0");
-  const b = r.ator("b", passou.apelido, 110, "parada:0");
+  const a = r.ator("a", quem.apelido, 40, "samurai_guarda");
+  const b = r.ator("b", passou.apelido, 110, "parada");
+  r.animar(0, a, "samurai_guarda", 0.9); // parada, firme; o brilho passa pela lâmina
   // a plaquinha de antes de cada um; quem leva o corte é a plaquinha, nunca a Aqua
   r.coisa({ id: "placa-a", naAqua: a, desenho: <Plaquinha texto={ordinal(quem.antes ?? posicao)} cor={CINZA_PLAQUINHA} /> });
   r.coisa({ id: "placa-a-nova", naAqua: a, escondida: true, desenho: <Plaquinha texto={lugarDele} /> });
@@ -139,25 +165,26 @@ function samurai(c: Extract<Cena, { tipo: "samurai" }>): Roteiro {
 
   // o corte: a tela escurece, dele sobra o rastro e o risco cresce
   r.palco(0.9, "escuro", true);
-  r.quadro(0.9, a, "samurai:1");
+  r.animar(0.9, a, "samurai_some"); // agacha, vira um borrão e some; fica o contorno
   r.mostrar(0.9, "corte");
+  r.crescer(0.9, "corte", "200 56", 0.1); // o risco atravessa a tela
   r.tremer(0.95, 0.3);
   r.texto(0.9, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} some e corta a plaquinha de ${passou.apelido}`);
   // do outro lado, de costas, guardando a espada
   r.palco(1.25, "escuro", false);
   r.esconder(1.25, "corte");
   r.mover(1.25, a, { x: 150 }, 0); // teleporte: muda de lugar de uma vez, sem caminho
-  r.quadro(1.25, a, "samurai:2");
+  r.animar(1.25, a, "samurai_volta"); // chega de costas e guarda a espada devagar
   r.esconder(1.25, "placa-a");
   r.mostrar(1.25, "placa-a-nova");
-  r.quadro(1.25, b, "chutada:0"); // o susto
+  r.animar(1.25, b, "susto");
   r.esconder(1.25, "placa-b");
   r.mostrar(1.25, "meia-esq");
   r.mostrar(1.25, "meia-dir");
   r.mover(1.3, "meia-esq", { x: -9, y: 13, giro: -24 }, 0.5, "bounce.out");
   r.mover(1.3, "meia-dir", { x: 9, y: 14, giro: 30 }, 0.5, "bounce.out");
   r.texto(1.25, `${quem.apelido} passou na frente de ${passou.apelido}!`, `Agora o ${lugarDele} lugar é de ${quem.apelido}`);
-  r.mostrar(1.6, "tchin");
+  r.mostrar(1.25 + 17 / FPS, "tchin"); // quando a espada entra toda na bainha
   return r;
 }
 
@@ -172,8 +199,11 @@ function counter(c: Extract<Cena, { tipo: "counter" }>): Roteiro {
   const pos = ordinal(c.posicao);
   const r = new Roteiro(3.2, `Empate no ${pos} lugar!`, `${l.apelido} e ${k.apelido}, com ${l.pontos} cada`);
   r.curto = 0.8;
-  const a = r.ator("l", l.apelido, 45, "counter:0");
-  const b = r.ator("k", k.apelido, 105, "counter:0", true);
+  const a = r.ator("l", l.apelido, 45, "boxe_guarda");
+  const b = r.ator("k", k.apelido, 105, "boxe_guarda", true, 8);
+  // o gingado de boxe, cada uma no seu tempo
+  r.animar(0, a, "boxe_guarda", 0.8);
+  r.animar(0, b, "boxe_guarda", 0.8, 8);
   r.coisa({ id: "placa-l", naAqua: a, desenho: <Plaquinha texto={pos} cor={CINZA_PLAQUINHA} /> });
   r.coisa({ id: "placa-k", naAqua: b, desenho: <Plaquinha texto={pos} cor={CINZA_PLAQUINHA} /> });
   // o X de luz atrás do golpe e as estrelinhas do impacto
@@ -215,9 +245,11 @@ function counter(c: Extract<Cena, { tipo: "counter" }>): Roteiro {
   // correm uma para a outra
   r.mover(0.8, a, { x: GOLPE_L }, 0.2, "power2.in");
   r.mover(0.8, b, { x: GOLPE_K }, 0.2, "power2.in");
+  for (const id of [a, b]) {
+    r.animar(0.8, id, "boxe_corre", 1.0 - 2 / FPS);
+    r.animar(1.0 - 2 / FPS, id, "boxe_soco"); // puxa o braço, o borrão do soco e o golpe (congela no zoom)
+  }
   // o golpe: quadro congelado com zoom, fundo escuro e o X de luz
-  r.quadro(1.0, a, "counter:1");
-  r.quadro(1.0, b, "counter:1");
   r.esconder(1.0, "placa-l");
   r.esconder(1.0, "placa-k");
   r.esconder(1.0, `${a}-nome`); // no zoom os apelidos sairiam cortados embaixo
@@ -235,8 +267,10 @@ function counter(c: Extract<Cena, { tipo: "counter" }>): Roteiro {
   r.esconder(1.6, "impacto");
   r.mostrar(1.6, `${a}-nome`);
   r.mostrar(1.6, `${b}-nome`);
-  r.quadro(1.6, a, "counter:2");
-  r.quadro(1.6, b, "counter:2");
+  for (const id of [a, b]) {
+    r.animar(1.6, id, "boxe_nocaute"); // vai para trás num pulinho e cai sentada
+    r.animar(1.6 + 9 / FPS, id, "boxe_tonta");
+  }
   r.mover(1.6, a, { x: 52 }, 0.3, "power2.out");
   r.mover(1.6, b, { x: 98 }, 0.3, "power2.out");
   r.mostrar(1.75, "placa-empate");

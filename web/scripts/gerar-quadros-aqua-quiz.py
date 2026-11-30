@@ -1,7 +1,8 @@
 # Gera os quadros novos da Aqua para as cenas do quiz (ADR-0040) em SVG, para o Figma.
 # Mesma grade do código (web/components/aqua-animada.tsx): 30 x 24, corpo 16 x 10 em OX=5, OY=10.
 # Uso: python web/scripts/gerar-quadros-aqua-quiz.py saida.json   (SVG para o Figma)
-#      python web/scripts/gerar-quadros-aqua-quiz.py web/components/quiz/cenas/quadros.ts   (as células para o código)
+# São as poses-chave. Os quadros do meio (30 por segundo) e o quadros.ts do código saem de
+# animar-aqua-quiz.py, que usa estas poses.
 import json, sys
 
 AQUA = "#5ED3DB"; OLHO = "#06363A"; PORTA = "#0E7C86"
@@ -186,36 +187,8 @@ def svg(celulas):
     return "".join(partes)
 
 
-def ts(quadros):
-    """As células de cada quadro para web/components/quiz/cenas/quadros.ts (sem o chão: o palco tem o dele)."""
-    linhas = [
-        "// Gerado por web/scripts/gerar-quadros-aqua-quiz.py. Não edite à mão: mude o script e rode de novo.",
-        "// Os quadros da Aqua para as cenas do quiz (ADR-0040), na grade 30 x 24 de aqua-animada.tsx.",
-        "// A cor da Aqua (#5ED3DB) vira a cor de cada aluno na hora de desenhar.",
-        "",
-        'import type { Celula } from "@/components/mascote";',
-        "",
-        f"export type GrupoDeQuadros = {' | '.join(json.dumps(k) for k in quadros)};",
-        "",
-        "export const QUADROS: Record<GrupoDeQuadros, Celula[][]> = {",
-    ]
-    for k, v in quadros.items():
-        linhas.append(f"  {k}: [")
-        for nome, celulas in v:
-            sem_chao = [c for c in celulas if not (c[4] == CLARO and c[2] >= 20)]
-            cels = ", ".join(f'[{x}, {y}, {w}, {h}, "{cor}"]' for x, y, w, h, cor in sem_chao)
-            linhas.append(f"    // {nome}")
-            linhas.append(f"    [{cels}],")
-        linhas.append("  ],")
-    linhas.append("};")
-    return "\n".join(linhas) + "\n"
-
-
-if sys.argv[1].endswith(".ts"):
-    open(sys.argv[1], "w", encoding="utf-8", newline="\n").write(ts(QUADROS))
-else:
-    saida = {k: [(nome, svg(c)) for nome, c in v] for k, v in QUADROS.items()}
-    json.dump(saida, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
-    for k, v in saida.items():
-        for nome, s in v:
-            print(k, nome, len(s))
+saida = {k: [(nome, svg(c)) for nome, c in v] for k, v in QUADROS.items()}
+json.dump(saida, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
+for k, v in saida.items():
+    for nome, s in v:
+        print(k, nome, len(s))

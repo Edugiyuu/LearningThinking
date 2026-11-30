@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import type { Celula } from "@/components/mascote";
 import { corDoApelido } from "../comum";
-import { QUADROS, type GrupoDeQuadros } from "./quadros";
+import { ANIMACOES, FPS, type Animacao } from "./quadros";
 
 /** O palco do Figma: 1280 x 440, pixel da cena = 7, chão na linha 57. */
 export const U = 7;
@@ -17,12 +17,12 @@ export const TOPO_DO_QUADRO = (CHAO - 22) * U;
 export const AMARELO = "#F5B82E";
 export const CINZA_PLAQUINHA = "#E5E5EA";
 
-/** Um quadro: o grupo e o número (do 0), como em quadros.ts. */
-export type Quadro = `${GrupoDeQuadros}:${number}`;
+/** Um desenho: a animação e o número do desenho (do 0), como em quadros.ts. */
+export type Quadro = `${Animacao}:${number}`;
 
 export function celulasDo(q: Quadro, cor: string, espelhado = false): Celula[] {
-  const [grupo, i] = q.split(":") as [GrupoDeQuadros, string];
-  return QUADROS[grupo][Number(i)].map(([x, y, w, h, c]) => [espelhado ? 30 - x - w : x, y, w, h, c === "#5ED3DB" ? cor : c]);
+  const [anim, i] = q.split(":") as [Animacao, string];
+  return ANIMACOES[anim].desenhos[Number(i)].map(([x, y, w, h, c]) => [espelhado ? 30 - x - w : x, y, w, h, c === "#5ED3DB" ? cor : c]);
 }
 
 export type Ator = {
@@ -51,8 +51,10 @@ export type Passo =
   | { t: number; tipo: "quadro"; ator: string; q: Quadro }
   | { t: number; tipo: "mover"; alvo: string; x?: number; y?: number; giro?: number; dur: number; ease?: string }
   | { t: number; tipo: "mostrar" | "esconder"; alvo: string }
+  | { t: number; tipo: "crescer"; alvo: string; origem: string; dur: number }
   | { t: number; tipo: "tremer"; dur: number }
-  | { t: number; tipo: "escuro" | "zoom" | "buraco"; ligado: boolean }
+  | { t: number; tipo: "escuro" | "zoom"; ligado: boolean }
+  | { t: number; tipo: "buraco"; dur: number }
   | { t: number; tipo: "texto"; titulo: string; subtitulo: string };
 
 /** Monta um roteiro com frases curtas: r.quadro(1.2, "mari", "chutar:2"). */
@@ -69,7 +71,9 @@ export class Roteiro {
     public subtitulo: string,
   ) {}
 
-  ator(id: string, apelido: string, x: number, quadro: Quadro, espelhado = false) {
+  /** quem entra: começa no primeiro quadro da animação (ou no quadro dado) */
+  ator(id: string, apelido: string, x: number, inicio: Animacao | Quadro, espelhado = false, fase = 0) {
+    const quadro = inicio.includes(":") ? (inicio as Quadro) : primeiroQuadro(inicio as Animacao, fase);
     this.atores.push({ id, apelido, cor: corDoApelido(apelido), x, quadro, espelhado });
     return id;
   }
@@ -89,22 +93,41 @@ export class Roteiro {
   esconder(t: number, alvo: string) {
     this.passos.push({ t, tipo: "esconder", alvo });
   }
+  /** a coisa cresce a partir de um ponto (o risco do samurai) */
+  crescer(t: number, alvo: string, origem: string, dur: number) {
+    this.passos.push({ t, tipo: "crescer", alvo, origem, dur });
+  }
   tremer(t: number, dur: number) {
     this.passos.push({ t, tipo: "tremer", dur });
   }
-  palco(t: number, tipo: "escuro" | "zoom" | "buraco", ligado: boolean) {
+  palco(t: number, tipo: "escuro" | "zoom", ligado: boolean) {
     this.passos.push({ t, tipo, ligado });
+  }
+  /** o chão abre do meio para as pontas, em dur segundos */
+  buraco(t: number, dur: number) {
+    this.passos.push({ t, tipo: "buraco", dur });
   }
   texto(t: number, titulo: string, subtitulo: string) {
     this.passos.push({ t, tipo: "texto", titulo, subtitulo });
   }
-  /** a Aqua de quem não respondeu: dorme a cena toda (respira e solta o Z) */
-  dormir(ator: string, desde = 0) {
-    for (let t = desde, i = 0; t < this.duracao; t += 0.7, i++) this.quadro(t, ator, `dormindo:${i % 2}`);
+  /**
+   * Toca uma animação de quadros.ts a 30 quadros por segundo, a partir de t. Em laço, repete até
+   * "ate" (sem "ate", até o fim da cena); sem laço, toca uma vez e fica no último quadro.
+   * "fase" começa o laço adiantado, para as Aquas não se mexerem todas juntas.
+   */
+  animar(t: number, ator: string, anim: Animacao, ate?: number, fase = 0) {
+    const { laco, sequencia } = ANIMACOES[anim];
+    const fim = laco ? (ate ?? this.duracao) : t + sequencia.length / FPS;
+    let antes = -1;
+    for (let k = 0; t + k / FPS < fim - 1e-6; k++) {
+      const i = sequencia[(k + fase) % sequencia.length];
+      if (i !== antes) this.quadro(t + k / FPS, ator, `${anim}:${i}`);
+      antes = i;
+    }
   }
-  /** pulinhos de comemoração, trocando entre dois quadros */
-  comemorar(ator: string, desde: number, ate: number, quadros: [Quadro, Quadro], passo = 0.45) {
-    for (let t = desde, i = 0; t < ate; t += passo, i++) this.quadro(t, ator, quadros[i % 2]);
+  /** a Aqua de quem não respondeu: dorme a cena toda (respira e solta os Z) */
+  dormir(ator: string, fase = 0) {
+    this.animar(0, ator, "dormindo", this.duracao, fase);
   }
 
   /** Todos os quadros que um ator usa (o Palco desenha todos e mostra um de cada vez). */
@@ -113,6 +136,12 @@ export class Roteiro {
     const usados = this.passos.filter((p): p is Extract<Passo, { tipo: "quadro" }> => p.tipo === "quadro" && p.ator === id).map((p) => p.q);
     return [...new Set([inicial, ...usados])];
   }
+}
+
+/** O desenho do primeiro quadro de uma animação (o de "fase", se ela começa adiantada). */
+export function primeiroQuadro(anim: Animacao, fase = 0): Quadro {
+  const { sequencia } = ANIMACOES[anim];
+  return `${anim}:${sequencia[fase % sequencia.length]}`;
 }
 
 /* ---------- Desenhos que se repetem ---------- */

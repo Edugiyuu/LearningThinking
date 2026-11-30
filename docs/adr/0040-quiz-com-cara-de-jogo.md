@@ -326,6 +326,20 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **Testes:** 151 (novos: qual cena toca em cada caso, os dois exemplos do autor "passou para o 1º + empate no 3º → contra-ataque, depois samurai" e o contrário, a festa fechando depois do samurai, não repetir a cena, quem saiu da sala). No navegador: cada cena parada em vários instantes (página de teste temporária, apagada antes do commit) e uma sala de verdade com duas alunas: "Só Mari acertou!" tocou e a barra de espaço pulou para o placar.
 - **Falta (próximas etapas):** os power-ups (roleta, guardar, usar, H3); os sons (esperando os .mp3); a cena C5 ("o 1º lugar mudou", com a coroa) não entrou, porque o samurai já cobre quem passa para o 1º.
 
+**Etapa 3b (2026-11-30): as cenas quadro a quadro, a 30 por segundo.** O autor viu as cenas e achou que tinham **poucos quadros** (o buraco tinha 3 desenhos; "dá para contar os quadros só de ver"). Pediu 30 quadros, ou alguma técnica de animação, e uma seção no Figma com cada transição quadro a quadro.
+- **Figma:** seção nova **"ADR-0040 · CENAS quadro a quadro (30 por segundo)"**, embaixo da ALUNO v2: uma tira por transição (todas, C1 chute, C2 festa, C3 buraco, C4 escorregar, C6 samurai, C7 empate), cada animação numa fileira, quadro por quadro, com o número do quadro e quanto tempo dura.
+- **O gerador:** `web/scripts/animar-aqua-quiz.py` usa as poses-chave de `gerar-quadros-aqua-quiz.py` (que agora só gera as poses para o Figma) e desenha os **quadros do meio** (*in-betweens*). Ele escreve o `quadros.ts` do código e as tiras do Figma, então os dois são sempre o mesmo desenho. Uso: `python web/scripts/animar-aqua-quiz.py web/components/quiz/cenas/quadros.ts`.
+- **As técnicas** (os princípios da animação, da Disney):
+  - **antecipação** (*anticipation*): a Aqua agacha antes de pular, vai para trás antes do chute, puxa o braço antes do soco;
+  - **amassa e estica** (*squash and stretch*): estica quando sai do chão e quando cai, amassa quando aterrissa ou bate no chão. O corpo continua no mesmo pixel; esticar é ficar 2 colunas mais estreita e 1 linha mais alta;
+  - **ease** (aceleração): a distância entre um quadro e o outro muda, devagar no alto do pulo e rápida na queda, em vez do mesmo passo o tempo todo;
+  - **borrão de movimento** (*smear frame*): um quadro esticado na perna do chute, no soco e no samurai sumindo;
+  - **ação secundária** (*secondary action*): confete caindo e balançando, os Z subindo, estrelinhas girando em volta da cabeça (passam por trás e pela frente), respingos da poça, poeira na batida, o brilho passando pela lâmina;
+  - **ciclos em laço** (*loop*): pulo de comemoração (16 quadros), festa (32, com confete), corrida (6), caminhada (8), gingado de boxe (16), dormindo (42), tonta (24).
+- **O que mudou em cada cena:** chute (susto com pulo e "!", preparo, corrida, o chute com borrão e faíscas, quem é chutado sai **girando de 90° em 90°**); festa (pulo completo, cada Aqua num ponto do pulo); buraco (o chão racha do meio para fora, **o buraco abre do meio para as pontas** e cada uma cai quando ele chega embaixo dela: um instante parada no ar, estica, cai acelerando, e ficam só os bracinhos acenando); escorregar (caminhada até a poça, que agora fica parada no chão, o pé desliza, pés para cima, a batida e as estrelinhas); samurai (em guarda com o brilho na lâmina e uma piscada, some num borrão, volta de costas e guarda a espada devagar, o "tchin!" quando ela entra toda); empate (gingado, corrida, o soco com borrão, o pulinho para trás e as estrelinhas).
+- **No código:** `quadros.ts` guarda, por animação, os desenhos sem repetir, a sequência (qual desenho em cada 1/30 s) e se é laço. O roteiro ganhou `animar(t, ator, animação, até, fase)`; o Palco esconde **só o quadro anterior** a cada troca (são 30 por segundo) e abre o buraco com `steps` do GSAP, para ele abrir aos pulinhos como o resto em pixel. As durações das cenas não mudaram.
+- **Decidido pela IA:** 30 quadros por segundo em todas as animações; repetir um desenho quando nada muda (por exemplo, no alto do pulo) em vez de inventar movimento; a Aqua chutada gira em passos de 90° (girar pixel por outro ângulo quebraria a grade); os quadros-chave aprovados (C1 a C7) continuam lá, agora com os quadros do meio entre eles.
+
 ## Nomes técnicos
 
 | Nome | O que é |
@@ -335,6 +349,11 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 | **Latência** | o atraso para uma mensagem ir de um computador ao outro |
 | **Cena de transição** (*cutscene*) | animação curta entre duas partes do jogo, em que o jogador só assiste |
 | **Sprite / quadro** (*frame*) | cada desenho parado de uma animação; trocar os quadros rápido dá o movimento |
+| **Quadros por segundo** (*FPS*, *frames per second*) | quantos desenhos aparecem em 1 s; as cenas usam 30 |
+| **Quadro-chave e quadros do meio** (*keyframe*, *in-between*) | o quadro-chave é a pose importante (o chute); os do meio ligam uma pose à outra para o movimento não pular |
+| **Amassa e estica** (*squash and stretch*) | o corpo fica mais baixo e largo ao bater, mais alto e fino ao sair do chão; dá peso ao movimento |
+| **Antecipação** (*anticipation*) | um movimento pequeno para o lado contrário antes do principal (agachar antes de pular) |
+| **Borrão de movimento** (*smear frame*) | um quadro esticado num movimento muito rápido, que o olho lê como velocidade |
 | **Power-up** | item que dá uma vantagem (ou atrapalha os outros) por um tempo curto |
 | **Mecânica de recuperação** (*catch-up mechanic*, *rubber banding*) | regra que ajuda quem está atrás a alcançar quem está na frente, para o jogo não acabar cedo |
 | **Movimento reduzido** (*prefers-reduced-motion*) | opção do sistema para quem passa mal com animação; o site troca a animação por algo parado |
