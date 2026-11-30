@@ -1,6 +1,7 @@
 # Gera os quadros novos da Aqua para as cenas do quiz (ADR-0040) em SVG, para o Figma.
 # Mesma grade do código (web/components/aqua-animada.tsx): 30 x 24, corpo 16 x 10 em OX=5, OY=10.
-# Uso: python web/scripts/gerar-quadros-aqua-quiz.py saida.json
+# Uso: python web/scripts/gerar-quadros-aqua-quiz.py saida.json   (SVG para o Figma)
+#      python web/scripts/gerar-quadros-aqua-quiz.py web/components/quiz/cenas/quadros.ts   (as células para o código)
 import json, sys
 
 AQUA = "#5ED3DB"; OLHO = "#06363A"; PORTA = "#0E7C86"
@@ -165,6 +166,10 @@ QUADROS = {
         ("1 respira", chao() + corpo("fechado", esq=6, dir=6, amassa=1) + letra_z(OX + 20, OY - 4, 4, CINZA)),
         ("2 solta o Z", chao() + corpo("fechado", esq=6, dir=6) + letra_z(OX + 20, OY - 6, 4, CINZA) + letra_z(OX + 22, OY - 10, 3, CLARO)),
     ],
+    # parada, olhando para a frente (o começo das cenas)
+    "parada": [
+        ("1 parada", chao() + corpo("normal")),
+    ],
     "festa": [
         ("1 pulo", chao() + corpo("feliz", esq=0, dir=0, dy=-3) + confete([(2, 2), (7, 5), (12, 1), (19, 3), (25, 1), (28, 6), (4, 12), (26, 13)])),
         ("2 aterrissa", chao() + corpo("festa", amassa=1) + confete([(3, 6), (9, 3), (15, 2), (22, 5), (27, 8), (2, 15), (28, 16)])),
@@ -181,8 +186,36 @@ def svg(celulas):
     return "".join(partes)
 
 
-saida = {k: [(nome, svg(c)) for nome, c in v] for k, v in QUADROS.items()}
-json.dump(saida, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
-for k, v in saida.items():
-    for nome, s in v:
-        print(k, nome, len(s))
+def ts(quadros):
+    """As células de cada quadro para web/components/quiz/cenas/quadros.ts (sem o chão: o palco tem o dele)."""
+    linhas = [
+        "// Gerado por web/scripts/gerar-quadros-aqua-quiz.py. Não edite à mão: mude o script e rode de novo.",
+        "// Os quadros da Aqua para as cenas do quiz (ADR-0040), na grade 30 x 24 de aqua-animada.tsx.",
+        "// A cor da Aqua (#5ED3DB) vira a cor de cada aluno na hora de desenhar.",
+        "",
+        'import type { Celula } from "@/components/mascote";',
+        "",
+        f"export type GrupoDeQuadros = {' | '.join(json.dumps(k) for k in quadros)};",
+        "",
+        "export const QUADROS: Record<GrupoDeQuadros, Celula[][]> = {",
+    ]
+    for k, v in quadros.items():
+        linhas.append(f"  {k}: [")
+        for nome, celulas in v:
+            sem_chao = [c for c in celulas if not (c[4] == CLARO and c[2] >= 20)]
+            cels = ", ".join(f'[{x}, {y}, {w}, {h}, "{cor}"]' for x, y, w, h, cor in sem_chao)
+            linhas.append(f"    // {nome}")
+            linhas.append(f"    [{cels}],")
+        linhas.append("  ],")
+    linhas.append("};")
+    return "\n".join(linhas) + "\n"
+
+
+if sys.argv[1].endswith(".ts"):
+    open(sys.argv[1], "w", encoding="utf-8", newline="\n").write(ts(QUADROS))
+else:
+    saida = {k: [(nome, svg(c)) for nome, c in v] for k, v in QUADROS.items()}
+    json.dump(saida, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
+    for k, v in saida.items():
+        for nome, s in v:
+            print(k, nome, len(s))

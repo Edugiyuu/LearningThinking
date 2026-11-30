@@ -1,14 +1,16 @@
 "use client";
 
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import gsap from "gsap";
 import { AQUA, Aqua, OLHO, PORTA, Pixels, type Celula } from "@/components/mascote";
+import { escolherCenas, type TipoDeCena } from "@/lib/quiz/cenas";
 import { abrirSala } from "@/lib/quiz/conexao";
 import { nomeAssunto, textoDaCerta, textoDaResposta, type Pergunta } from "@/lib/quiz/perguntas";
 import { nomeNeuronio } from "@/lib/quiz/rede-quiz";
 import { SalaDoProfessor, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
 import { CONTAGEM_MS, NOME_TEMA, PONTOS, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
 import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora } from "./comum";
+import { CenasDaPergunta } from "./cenas/CenasDaPergunta";
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
 import { RedeDesenho } from "./RedeDesenho";
@@ -70,6 +72,16 @@ function SalaAberta({ prof, instavel, onFechar }: { prof: SalaDoProfessor; insta
   const [mudo, setMudo] = useState(false);
   useTrilhaDoQuiz(e.fase, mudo); // música de fundo nas perguntas, results.mp3 no fim
 
+  // as cenas de transição (ADR-0040): tocam uma vez por pergunta, antes do placar
+  const [cenaVista, setCenaVista] = useState(-1); // a pergunta cuja cena já tocou (ou foi pulada)
+  const [ultimasCenas, setUltimasCenas] = useState<TipoDeCena[]>([]); // para não repetir a mesma cena seguida
+  const cenas = useMemo(() => (e.resultado ? escolherCenas(e.resultado.fila, ultimasCenas) : []), [e.resultado, ultimasCenas]);
+  const indice = e.indice;
+  const fimDasCenas = useCallback(() => {
+    setUltimasCenas(cenas.map((c) => c.tipo));
+    setCenaVista(indice);
+  }, [cenas, indice]);
+
   // o relógio da sala: acabou o tempo, encerra a pergunta
   useEffect(() => {
     const id = setInterval(() => prof.tique(), 250);
@@ -99,7 +111,14 @@ function SalaAberta({ prof, instavel, onFechar }: { prof: SalaDoProfessor; insta
       {e.fase === "espera" && <Espera e={e} onComecar={() => prof.comecar()} onFechar={fechar} onTirar={(a) => window.confirm(`Tirar ${a.apelido} da sala? Esse apelido não vai poder entrar de novo.`) && prof.tirar(a.id)} />}
       {e.fase === "contagem" && <Contagem e={e} prof={prof} />}
       {e.fase === "pergunta" && <PerguntaAoVivo e={e} prof={prof} />}
-      {e.fase === "resultado" && <ResultadoDaPergunta e={e} prof={prof} />}
+      {e.fase === "resultado" && cenaVista !== e.indice && (
+        <CenasDaPergunta
+          cenas={cenas}
+          topo={`Pergunta ${e.indice + 1} de ${e.plano.length} · ${nomeAssunto(e.plano[e.indice].assunto)} · ${e.responderam >= e.participando ? "Todos responderam" : "Tempo esgotado"}`}
+          onFim={fimDasCenas}
+        />
+      )}
+      {e.fase === "resultado" && cenaVista === e.indice && <ResultadoDaPergunta e={e} prof={prof} />}
       {e.fase === "fim" && <Fim e={e} prof={prof} onFechar={fechar} />}
     </SomDaSala.Provider>
   );

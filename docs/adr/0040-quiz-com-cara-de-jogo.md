@@ -307,6 +307,25 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **Testes:** 140 (novo: a contagem vem antes da pergunta, o aluno só recebe a pergunta depois dela e o prazo começa no "já!"; os testes antigos usam contagem 0). No navegador: Customizado com um assunto desmarcado, power-ups desligados e ligados, a sala de espera com o texto novo e a contagem 3 → "já!" → pergunta, que chega à aluna com os 20 s inteiros.
 - **Falta (próximas etapas):** as cenas de transição (o palco com as Aquas); os power-ups (roleta, guardar, usar, H3); os sons (esperando os .mp3).
 
+**Etapa 3 (2026-11-30): as cenas de transição.** Entre "o tempo acabou" e o placar (P4), só no projetor.
+- **Os quadros:** `web/scripts/gerar-quadros-aqua-quiz.py` agora também escreve `web/components/quiz/cenas/quadros.ts` (`python web/scripts/gerar-quadros-aqua-quiz.py web/components/quiz/cenas/quadros.ts`). São as **mesmas células** dos quadros do Figma, sem o chão (o palco tem o dele). Entrou o grupo `parada` (a Aqua olhando para a frente, o começo das cenas).
+- `lib/quiz/cenas.ts`: `cenasPossiveis(fila)` vê o que aconteceu na pergunta e `escolherCenas(fila, anteriores)` escolhe **até duas, de tipos diferentes, a mais importante por último**, na ordem da seção 4: turma toda (festa ou buraco) → 1º lugar (samurai, depois contra-ataque) → só um acertou (chute) → ultrapassagem ou empate mais para baixo → escorregar. A cena que tocou na pergunta anterior dá a vez à próxima (se não houver outra, toca assim mesmo).
+  - **Samurai:** quem estava atrás de alguém e agora está na frente; fica o que chegou mais alto, e ele "corta" a plaquinha do mais alto que passou. Na 1ª pergunta ninguém tinha posição, então não há samurai.
+  - **Contra-ataque:** só um **empate novo** (quem já estava empatado e errou junto não conta).
+  - Quem saiu da sala não entra na cena; com muitos alunos, ficam 6 Aquas no palco (quem acertou mais rápido; quem errou estando mais alto).
+- `components/quiz/cenas/`: `roteiro.tsx` (o roteiro: atores, coisas como plaquinhas e o risco, e os passos no tempo), `cenas.tsx` (um roteiro por cena: chute, festa, buraco, escorregar, samurai e contra-ataque, com as posições e tempos do Figma), `Palco.tsx` (desenha e monta **uma timeline do GSAP**: troca o quadro de cada Aqua, move, liga o fundo escuro, o buraco, o zoom e o tremor) e `CenasDaPergunta.tsx` (a tela: topo, título, subtítulo, "Pular → (espaço)").
+- **Como fica cada cena** (C1 a C7): chute (mira, susto, o chute com tremor, quem errou voa para fora, "+880 para Mari"); festa (todas pulando com confete); buraco (o chão racha, abre de ponta a ponta e todas caem); escorregar (quem acertou comemora, quem errou anda até a poça e cai, quem não respondeu dorme); samurai (em guarda, a tela escurece, o risco, o teleporte, "tchin!", a plaquinha partida cai); contra-ataque (correm, o golpe congelado com zoom e o X de luz, as duas tontas com "2º =").
+- **Decidido pela IA no código:**
+  - **os textos não usam "o"/"a" antes do apelido** ("Só Mari acertou!", "Theo passou na frente de Mari!", "Agora o 1º lugar é de Theo"), porque o quiz não sabe o gênero de ninguém; no Figma estava "Só a Mari", "ela", "dele";
+  - o topo diz "Todos responderam" quando ninguém ficou faltando e "Tempo esgotado" nos outros casos;
+  - o fim do chute diz "Ninguém mais acertou" (o Figma não tinha subtítulo nesse tempo);
+  - os 6 lugares do palco ficaram um pouco mais juntos (29 colunas em vez de 30), para o "Z" de quem dorme no último lugar não sair do palco;
+  - no zoom do contra-ataque os apelidos somem por 0,6 s (sairiam cortados embaixo);
+  - duração: chute ~4,2 s, festa 3 s, buraco ~3,2 s, escorregar ~3,4 s, samurai 3 s, contra-ataque ~3,2 s. Com duas cenas que passam de 6 s, a primeira começa na versão curta (sem o tempo "em guarda");
+  - **movimento reduzido:** a cena vai direto para o quadro final, parada, por 2,5 s.
+- **Testes:** 151 (novos: qual cena toca em cada caso, os dois exemplos do autor "passou para o 1º + empate no 3º → contra-ataque, depois samurai" e o contrário, a festa fechando depois do samurai, não repetir a cena, quem saiu da sala). No navegador: cada cena parada em vários instantes (página de teste temporária, apagada antes do commit) e uma sala de verdade com duas alunas: "Só Mari acertou!" tocou e a barra de espaço pulou para o placar.
+- **Falta (próximas etapas):** os power-ups (roleta, guardar, usar, H3); os sons (esperando os .mp3); a cena C5 ("o 1º lugar mudou", com a coroa) não entrou, porque o samurai já cobre quem passa para o 1º.
+
 ## Nomes técnicos
 
 | Nome | O que é |
