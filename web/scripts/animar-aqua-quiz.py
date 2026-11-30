@@ -648,26 +648,42 @@ for tipo in ("dobro", "bagunca"):
     anim(f"titan_olha_{tipo}", [titan_olha(k, tipo) for k in range(24)], laco=True, cena="titan", grade=PALCO)
 
 
-def olhos_medo(ox, oy):
-    # arregalados (3 x 3), com um brilho, olhando para cima e para o lado da titã
-    e, d, y = ox + 6, ox + 12, oy + 1
-    return [(e, y, 3, 3, OLHO), (d, y, 3, 3, OLHO), (e + 1, y, 1, 1, BRANCO), (d + 1, y, 1, 1, BRANCO)]
+SUOR = "#4FA9D9"
 
 
-def medo(k):
-    """12 quadros, em laço: olhando para cima, bracinhos no alto, tremendo (1 pixel para lá e para
-    cá a cada 2 quadros) e uma gota de suor escorrendo do lado."""
-    dx = (k // 2) % 2
-    ox, oy = OX + dx, OY
-    pernas = ((3, 10), (15, 10)) if dx else ((4, 10), (14, 10))
-    c = [(ox + 2, oy, 16, 10, AQUA)] + olhos_medo(ox, oy) + [(ox, oy, 2, 2, PORTA), (ox + 18, oy, 2, 2, PORTA)]
+def gota(t, x0, y0, lado):
+    """Uma gota de suor que pula da cabeça para o lado, num arco, e some (t de 0 a 1)."""
+    if t > 0.8: return []
+    x = x0 + lado * r(t * 5)
+    y = y0 - r(math.sin(math.pi * min(t / 0.8, 1)) * 3) + r(t * 2)
+    return [(x, y, 2, 2, SUOR)] if t < 0.3 else [(x, y, 1, 1, SUOR)]
+
+
+def medo(k, n=24):
+    """24 quadros (0,8 s), em laço. Arrepiada (esticada, dura) e tremendo 1 pixel a cada quadro (o tremor
+    rápido); os joelhos batem (pernas juntam e abrem a cada 2 quadros); os bracinhos tremem na
+    altura do rosto, um sobe quando o outro desce; os olhos arregalados ficam presos na titã, com uma
+    olhadinha nervosa para o lado no meio; engole seco (desce 1 linha por 2 quadros); gotas
+    de suor pulam da cabeça para os dois lados; riscos de tremor dos lados."""
+    vib = k % 2
+    a = 0 if k in (16, 17) else -1         # esticada; engole seco nos quadros 17 e 18
+    ox, oy = OX + vib, OY
+    c = [(ox + 2 - a, oy + a, 16 + 2 * a, 10 - a, AQUA)]
+    # olhos 3 x 3 com brilho: olhando para cima e para a titã (+1); a olhadinha para o lado (-1)
+    olhar = -1 if 10 <= k < 14 else 1
+    e, d, y = ox + 5 + olhar, ox + 12 + olhar, oy + a + 1
+    c += [(e, y, 3, 3, OLHO), (d, y, 3, 3, OLHO), (e + (1 if olhar > 0 else 0), y, 1, 1, BRANCO), (d + (1 if olhar > 0 else 0), y, 1, 1, BRANCO)]
+    sobe = (k // 2) % 2
+    c += [(ox - a, oy + a + (1 if sobe else 2), 2, 2, PORTA), (ox + 18 + a, oy + a + (2 if sobe else 1), 2, 2, PORTA)]
+    pernas = ((5, 10), (13, 10)) if (k // 2) % 2 else ((3, 10), (15, 10))  # os joelhos batendo
     c += [(ox + px, oy + py, 2, 2, AQUA) for px, py in pernas]
-    gota = oy - 2 + k // 3
-    return c + [(ox + 20, gota, 1, 2, "#4FA9D9"), (ox + 21, gota + 1, 1, 1, "#4FA9D9")]
+    c += gota((k % 12) / 12, ox + 3, oy + a - 1, -1) + gota(((k + 6) % 12) / 12, ox + 16, oy + a - 1, 1)
+    lado = [(OX - 3, OY + 3, 1, 2, CLARO), (OX - 4, OY + 7, 1, 2, CLARO)] if k % 4 < 2 else [(OX + 23, OY + 3, 1, 2, CLARO), (OX + 24, OY + 7, 1, 2, CLARO)]
+    return c + lado
 
 
 anim("olhando_cima", [aqua("cima")], cena="titan")
-anim("medo", [medo(k) for k in range(12)], laco=True, cena="titan")
+anim("medo", [medo(k) for k in range(24)], laco=True, cena="titan")
 
 
 # ---------- saída ----------
