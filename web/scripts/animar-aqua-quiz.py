@@ -172,7 +172,7 @@ def susto(k):
     return aqua("cima") + exclamacao()
 
 
-anim("susto", [susto(k) for k in range(12)], cena="chute · samurai")
+anim("susto", [susto(k) for k in range(12)], cena="chute · samurai · akuma")
 
 # ---------- C1 · chute ----------
 
@@ -186,7 +186,7 @@ def preparo(k):
 anim("chute_preparo", [preparo(k) for k in range(10)], cena="chute")
 
 
-def correndo(k, olho="lado", luvas=False):
+def correndo(k, olho="lado"):
     # corrida: as perninhas trocam de lugar e o corpo sobe quando elas se cruzam; riscos atrás
     a = 2 * math.pi * k / 6
     pe = lambda base, fase: (base + r(2.5 * math.cos(a + fase)), 9 if math.sin(a + fase) > 0.3 else 10)
@@ -220,14 +220,16 @@ def acertada(k):
 anim("chutada", [acertada(k) for k in range(3)], cena="chute")
 
 
-def rodopio(k):
-    # voando girando: o mesmo corpo atingido, girado de 90° em 90° a cada 2 quadros, com riscos
-    corpo = aqua("xis", 1, 7, pernas=((3, 10), (15, 10)))
-    riscos = [(0, 6 + (k % 2), 5, 1, CLARO), (1, 12, 4 + (k % 2), 1, CLARO), (0, 18 - (k % 2), 6, 1, CLARO)]
-    return riscos + girar(corpo, k // 2)
+def voando(k):
+    # voando de lado (a pose "voando" do Figma, sem girar: girando parecia um ventilador),
+    # bracinhos e perninhas se debatendo e os riscos de velocidade tremendo
+    bate = k % 6 < 3
+    corpo = aqua("xis", 1 if bate else 3, 7 if bate else 5, pernas=((3, 10), (15, 9)) if bate else ((5, 9), (13, 10)))
+    riscos = [(0, 7 + (k % 2), 5, 1, CLARO), (1, 12, 4 + (k % 2), 1, CLARO), (0, 17 - (k % 2), 6, 1, CLARO)]
+    return riscos + girar(corpo, 3)
 
 
-anim("rodopio", [rodopio(k) for k in range(8)], laco=True, cena="chute")
+anim("voando", [voando(k) for k in range(6)], laco=True, cena="chute")
 
 # ---------- C2 · festa ----------
 
@@ -367,31 +369,24 @@ anim("samurai_volta", [volta(k) for k in range(22)], cena="samurai")
 
 
 def guarda_boxe(k):
-    # gingado de boxe: sobe e desce, as luvas no contratempo
+    # gingado de boxe: sobe e desce, os bracinhos na altura do rosto, um de cada vez
     a = 2 * math.pi * k / 16
     dy = -1 if math.sin(a) > 0.2 else 0
-    lv = 12 + (1 if math.sin(a) < -0.2 else 0)
-    return aqua("lado", dy=dy) + p.luva(2, lv + dy) + p.luva(25, lv - 1 + dy)
+    frente = 1 if math.sin(a) < -0.2 else 2
+    return aqua("lado", 2, frente, dy=dy)
 
 
 anim("boxe_guarda", [guarda_boxe(k) for k in range(16)], laco=True, cena="empate")
-
-
-def boxe_corre(k):
-    c = correndo(k)
-    return c + p.luva(4, 11) + p.luva(26, 11)
-
-
-anim("boxe_corre", [boxe_corre(k) for k in range(6)], laco=True, cena="empate")
+anim("boxe_corre", [correndo(k) for k in range(6)], laco=True, cena="empate")
 
 
 def soco(k):
-    if k == 0: return aqua("lado", 4, 4, dx=-1) + p.luva(1, 12) + p.luva(22, 12)  # puxa o braço
-    if k == 1: return aqua("festa", 4, 4, dx=1) + p.luva(3, 12) + [(25, 12, 4, 2, LUVA_BORRAO)] + p.luva(28, 11)  # borrão do soco
+    if k == 0: return aqua("lado", 2, 4, dx=-1)  # puxa o braço
+    if k == 1:  # o borrão do soco
+        return aqua("festa", 2, None, dx=1) + [(OX + 19, OY + 3, 6, 1, CLARO), (OX + 20, OY + 5, 5, 1, CLARO), (OX + 25, OY + 2, 2, 2, PORTA)]
     return p.counter(2)[1:]  # o golpe (fica congelado no zoom)
 
 
-LUVA_BORRAO = "#F2A3A5"
 anim("boxe_soco", [soco(k) for k in range(3)], cena="empate")
 
 
@@ -399,9 +394,9 @@ def nocaute(k):
     # os dois golpes acertam: vai para trás num pulinho e cai sentada
     if k < 6:
         t = k / 5
-        return aqua("xis", 2, 2, dx=-r(2 * t), dy=-r(math.sin(math.pi * t) * 2)) + p.luva(1 - r(2 * t), 9) + p.luva(25 - r(2 * t), 9)
-    if k == 6: return aqua("xis", 7, 7, amassa=2, dy=1, dx=-2) + p.luva(-1, 18) + p.luva(24, 18)
-    return aqua("xis", 6, 6, amassa=1, dx=-2) + p.luva(-1, 18) + p.luva(24, 18)
+        return aqua("xis", 1, 1, dx=-r(2 * t), dy=-r(math.sin(math.pi * t) * 2))
+    if k == 6: return aqua("xis", 8, 8, amassa=2, dy=1, dx=-2)
+    return aqua("xis", 7, 7, amassa=1, dx=-2)
 
 
 anim("boxe_nocaute", [nocaute(k) for k in range(9)], cena="empate")
@@ -409,10 +404,113 @@ anim("boxe_nocaute", [nocaute(k) for k in range(9)], cena="empate")
 
 def boxe_tonta(k, n=24):
     atras, frente = estrelas_girando(k, n, 13, OY - 3)
-    return atras + aqua("xis", 6, 6, amassa=1, dx=-2) + p.luva(-1, 18) + p.luva(24, 18) + frente
+    return atras + aqua("xis", 7, 7, amassa=1, dx=-2) + frente
 
 
 anim("boxe_tonta", [boxe_tonta(k) for k in range(24)], laco=True, cena="empate")
+
+# ---------- C8 · o golpe com o símbolo (a outra cena de ultrapassar, no lugar do samurai) ----------
+# Referência ao golpe especial dos jogos de luta (pedido do autor): desliza sem andar, a tela
+# apaga, só se veem os golpes no escuro, e quando a luz volta quem passou está de costas com o
+# símbolo brilhando nas costas.
+
+SIMBOLO = "#D63B3B"
+SIMBOLO_FORTE = "#FF6A5E"
+AURA = ("#7A2430", "#B5473F")
+# o símbolo (o ideograma "céu"), 7 x 7
+TEN = [".XXXXX.", "...X...", "XXXXXXX", "...X...", "..X.X..", ".X...X.", "X.....X"]
+
+
+def simbolo(x0, y0, cor):
+    return p.pts([(x0 + i, y0 + j) for j, linha in enumerate(TEN) for i, ch in enumerate(linha) if ch == "X"], cor)
+
+
+def aura(k, n=12):
+    """Brasas escuras subindo pelos lados e por cima da cabeça."""
+    brasas = [(OX - 1, OY + 9, 0.0), (OX + 20, OY + 9, 0.5), (OX + 1, OY + 4, 0.3), (OX + 19, OY + 3, 0.8), (OX + 7, OY - 1, 0.15), (OX + 13, OY - 1, 0.65)]
+    out = []
+    for i, (x, y0, fase) in enumerate(brasas):
+        t = (k / n + fase) % 1
+        if t > 0.8: continue
+        out.append((x + (1 if (k // 2 + i) % 3 == 0 else 0), y0 - r(t * 7), 1, 1, AURA[0] if t < 0.45 else AURA[1]))
+    return out
+
+
+def akuma_guarda(k):
+    return aura(k) + aqua("meio", 6, 6)
+
+
+anim("akuma_guarda", [akuma_guarda(k) for k in range(12)], laco=True, cena="akuma")
+
+
+def contorno(dx, cor):
+    x, y = OX + 2 + dx, OY
+    return [(x, y, 16, 1, cor), (x, y + 9, 16, 1, cor), (x, y, 1, 10, cor), (x + 15, y, 1, 10, cor)]
+
+
+def desliza(k):
+    # vai para a frente sem mexer as pernas (desliza), deixando dois rastros de si
+    treme = k % 2
+    return contorno(-7 - treme, "#C7C7CC") + contorno(-14 - treme, "#E5E5EA") + aura(k * 2) + aqua("meio", 6, 6, pernas=((6, 10), (12, 10)))
+
+
+anim("akuma_desliza", [desliza(k) for k in range(6)], laco=True, cena="akuma")
+
+
+def golpe_no_escuro(k):
+    """Na tela apagada só se veem os golpes: estrelas brancas, riscos e faíscas vermelhas, cada
+    quadro num lugar (sorteio com semente fixa, então o desenho é sempre o mesmo). No fim, silêncio."""
+    import random
+    if k >= 20: return []
+    rnd = random.Random(k * 31 + 7)
+    out = []
+    for _ in range(3 if k % 4 else 6):
+        x, y = rnd.randint(3, 24), rnd.randint(4, 17)
+        tipo = rnd.random()
+        if tipo < 0.4:
+            out += estrelona(x, y, BRANCO)
+        elif tipo < 0.75:
+            n, sobe = rnd.randint(5, 9), rnd.random() < 0.5
+            out += p.pts([(x + i, y + (i // 2 if sobe else -(i // 2))) for i in range(n)], BRANCO)
+        else:
+            out += faiscas(x + 2, y + 2, 3, n=5, cor=SIMBOLO_FORTE)
+    return out
+
+
+anim("akuma_golpe", [golpe_no_escuro(k) for k in range(24)], cena="akuma")
+
+
+def costas(amassa=0):
+    ox, oy = OX, OY
+    return [(ox + 2, oy + amassa, 16, 10 - amassa, AQUA), (ox, oy + 6, 2, 2, PORTA), (ox + 18, oy + 6, 2, 2, PORTA), (ox + 4, oy + 10, 2, 2, AQUA), (ox + 14, oy + 10, 2, 2, AQUA)]
+
+
+def akuma_costas(k):
+    # a luz volta: ela está de costas; o símbolo acende branco, com raios, e fica vermelho
+    c = aura(k) + costas(1 if k < 2 else 0)
+    x0, y0 = OX + 7, OY + 2
+    if 3 <= k < 6:
+        raios = [(x0 - 3, y0 - 2, 2, 1, BRANCO), (x0 + 8, y0 - 2, 2, 1, BRANCO), (x0 - 3, y0 + 7, 2, 1, BRANCO), (x0 + 8, y0 + 7, 2, 1, BRANCO)] if k < 5 else []
+        return c + simbolo(x0, y0, BRANCO) + raios
+    if k >= 6: c += simbolo(x0, y0, SIMBOLO_FORTE if k < 9 else SIMBOLO)
+    return c
+
+
+anim("akuma_costas", [akuma_costas(k) for k in range(12)], cena="akuma")
+# depois, o símbolo pulsa devagar e a aura continua subindo
+anim("akuma_simbolo", [aura(k) + costas() + simbolo(OX + 7, OY + 2, SIMBOLO_FORTE if k % 24 < 3 else SIMBOLO) for k in range(24)], laco=True, cena="akuma")
+
+
+def caida(k, n=24):
+    # quem foi passado: deitada, olhos × ×, fumacinha subindo
+    fumaca = []
+    for fase, x in ((0, OX + 6), (0.5, OX + 13)):
+        t = (k / n + fase) % 1
+        if t < 0.8: fumaca.append((x + r(math.sin(t * 6.28)), OY + 3 - r(t * 6), 2 if t < 0.4 else 1, 1, CLARO))
+    return aqua("xis", 7, 7, amassa=3, dy=2, pernas=()) + fumaca
+
+
+anim("caida", [caida(k) for k in range(24)], laco=True, cena="akuma")
 
 
 # ---------- saída ----------
@@ -480,6 +578,8 @@ def tira(cena, u=4, por_linha=16):
             gy = y0 + rot + (i // por_linha) * (lh + 22)
             partes.append(f'<rect x="{gx}" y="{gy}" width="{lw}" height="{lh}" rx="6" fill="#F7F7FA"/>')
             partes.append(f'<rect x="{gx}" y="{gy + 22 * u}" width="{lw}" height="{u}" fill="#C7C7CC"/>')
+            if n == "akuma_golpe":
+                partes.append(f'<rect x="{gx}" y="{gy}" width="{lw}" height="{lh}" rx="6" fill="#1D1D1F"/>')
             if "buraco_cai" in n or "buraco_tchau" in n:
                 partes.append(f'<rect x="{gx}" y="{gy + 20 * u}" width="{lw}" height="{4 * u}" fill="#1D1D1F"/>')
             if n in ("anda", "escorrega"):
@@ -493,7 +593,7 @@ def tira(cena, u=4, por_linha=16):
     return "".join(partes)
 
 
-CENAS = ["todas", "chute", "festa", "buraco", "escorregar", "samurai", "empate"]
+CENAS = ["todas", "chute", "festa", "buraco", "escorregar", "samurai", "empate", "akuma"]
 
 if __name__ == "__main__":
     destino = sys.argv[1]

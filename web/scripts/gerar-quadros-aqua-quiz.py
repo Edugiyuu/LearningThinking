@@ -113,13 +113,14 @@ def luva(x, y):
 
 
 def counter(fase):
-    """O empate (contra-ataque cruzado). Desenhado olhando para a direita; a cena espelha a outra Aqua."""
-    if fase == 1:  # em guarda, luvas na altura do rosto
-        return chao() + corpo("lado") + luva(2, 12) + luva(25, 12)
-    if fase == 2:  # o soco: o corpo vai um pouco para a frente e a luva da direita sai
-        return chao() + corpo("festa", dx=1) + luva(3, 12) + luva(27, 11) + [(24, 9, 2, 1, CLARO), (23, 16, 3, 1, CLARO)]
-    # os dois acertaram: tonta, sentada, luvas no chão, estrelinhas
-    return chao() + corpo("xis", amassa=1) + luva(1, 18) + luva(26, 18) + estrela(6, 5) + estrela(20, 4)
+    """O empate (contra-ataque cruzado). Desenhado olhando para a direita; a cena espelha a outra Aqua.
+    Sem luvas (pedido do autor): o soco é o próprio bracinho."""
+    if fase == 1:  # em guarda, bracinhos na altura do rosto
+        return chao() + corpo("lado", esq=2, dir=2)
+    if fase == 2:  # o soco: o corpo vai um pouco para a frente e o bracinho da direita sai, com o borrão
+        return chao() + corpo("festa", dx=1, esq=2, dir=None) + [(24, OY + 3, 3, 1, CLARO), (27, OY + 2, 2, 2, PORTA), (25, OY + 6, 3, 1, CLARO)]
+    # os dois acertaram: tonta, sentada, bracinhos caídos, estrelinhas
+    return chao() + corpo("xis", amassa=1, esq=7, dir=7) + estrela(6, 5) + estrela(20, 4)
 
 
 def letra_z(x, y, s, cor):

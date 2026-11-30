@@ -43,6 +43,7 @@ const CENAS: Record<string, { nome: string; cenas: Cena[] }> = {
     ],
   },
   samurai: { nome: "Samurai", cenas: [{ tipo: "samurai", quem: aluno("Theo", "acertou", 1, 2), passou: aluno("Mari", "errou", 2, 1), posicao: 1 }] },
+  akuma: { nome: "Golpe com o símbolo", cenas: [{ tipo: "akuma", quem: aluno("Theo", "acertou", 1, 2), passou: aluno("Mari", "errou", 2, 1), posicao: 1 }] },
   counter: { nome: "Empate", cenas: [{ tipo: "counter", quem: [aluno("Lu", "acertou", 3, 4), aluno("Kaká", "acertou", 3, 3)], posicao: 3 }] },
   // o exemplo do autor: empate no 3º e alguém passou para o 1º → contra-ataque, depois samurai (a 1ª toca curta)
   duas: {

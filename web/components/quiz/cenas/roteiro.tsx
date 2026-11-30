@@ -163,14 +163,19 @@ export function Estrela({ x, y, cor = AMARELO }: { x: number; y: number; cor?: s
   );
 }
 
+/** Os dois tamanhos da plaquinha: a normal e a grande (nas cenas de ultrapassar, pedido do autor). */
+const PLACA = {
+  normal: { x: 10, y: 3, larg: 10, alt: 5, fonte: 22, canto: 6 },
+  grande: { x: 8, y: 1, larg: 14, alt: 7, fonte: 32, canto: 8 },
+};
+
 /** A plaquinha da posição, em cima da cabeça (coordenadas da Aqua). */
-export function Plaquinha({ texto, cor = AMARELO, dx = 0 }: { texto: string; cor?: string; dx?: number }) {
-  const x = (10 + dx) * U;
-  const y = 3 * U;
+export function Plaquinha({ texto, cor = AMARELO, dx = 0, grande = false }: { texto: string; cor?: string; dx?: number; grande?: boolean }) {
+  const p = PLACA[grande ? "grande" : "normal"];
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <rect width={10 * U} height={5 * U} rx={6} fill={cor} />
-      <text x={5 * U} y={2.5 * U + 8} textAnchor="middle" fontWeight={800} fontSize={22} fill="#1D1D1F">
+    <g transform={`translate(${(p.x + dx) * U} ${p.y * U})`}>
+      <rect width={p.larg * U} height={p.alt * U} rx={p.canto} fill={cor} />
+      <text x={(p.larg / 2) * U} y={(p.alt / 2) * U + p.fonte * 0.36} textAnchor="middle" fontWeight={800} fontSize={p.fonte} fill="#1D1D1F">
         {texto}
       </text>
     </g>
@@ -178,12 +183,13 @@ export function Plaquinha({ texto, cor = AMARELO, dx = 0 }: { texto: string; cor
 }
 
 /** Meia plaquinha (depois do corte do samurai). O GSAP gira a partir do centro dela. */
-export function MeiaPlaquinha({ texto, lado }: { texto: string; lado: "esq" | "dir" }) {
-  const x = (10 + (lado === "esq" ? 0 : 5)) * U;
+export function MeiaPlaquinha({ texto, lado, grande = false }: { texto: string; lado: "esq" | "dir"; grande?: boolean }) {
+  const p = PLACA[grande ? "grande" : "normal"];
+  const meia = p.larg / 2;
   return (
-    <g transform={`translate(${x} ${3 * U})`}>
-      <rect width={5 * U} height={5 * U} rx={4} fill={AMARELO} />
-      <text x={2.5 * U} y={2.5 * U + 8} textAnchor="middle" fontWeight={800} fontSize={22} fill="#1D1D1F">
+    <g transform={`translate(${(p.x + (lado === "esq" ? 0 : meia)) * U} ${p.y * U})`}>
+      <rect width={meia * U} height={p.alt * U} rx={p.canto - 2} fill={AMARELO} />
+      <text x={(meia / 2) * U} y={(p.alt / 2) * U + p.fonte * 0.36} textAnchor="middle" fontWeight={800} fontSize={p.fonte} fill="#1D1D1F">
         {texto}
       </text>
     </g>

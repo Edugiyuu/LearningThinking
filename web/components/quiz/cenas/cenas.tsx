@@ -19,6 +19,8 @@ export function roteiroDa(cena: Cena): Roteiro {
       return escorregar(cena);
     case "samurai":
       return samurai(cena);
+    case "akuma":
+      return akuma(cena);
     case "counter":
       return counter(cena);
   }
@@ -51,7 +53,7 @@ function chute(c: Extract<Cena, { tipo: "chute" }>): Roteiro {
   r.tremer(1.65, 0.25);
   vitimas.forEach((e, i) => {
     r.animar(1.65, e, "chutada");
-    r.animar(1.75, e, "rodopio"); // voando e girando até sair da tela
+    r.animar(1.75, e, "voando"); // voando de lado, se debatendo, até sair da tela
     r.esconder(1.75, `${e}-nome`);
     r.mover(1.75 + i * 0.05, e, { x: 190 + i * 10, y: -40 - i * 8 }, 0.8, "power1.in");
   });
@@ -135,7 +137,7 @@ function escorregar(c: Extract<Cena, { tipo: "escorregar" }>): Roteiro {
 
 /* ---------- C6 · Samurai: quem passa alguém some, corta a plaquinha e aparece do outro lado ---------- */
 
-function samurai(c: Extract<Cena, { tipo: "samurai" }>): Roteiro {
+function samurai(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   const { quem, passou, posicao } = c;
   const lugarDele = ordinal(posicao);
   const r = new Roteiro(3, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} vai passar ${passou.apelido}…`);
@@ -144,12 +146,13 @@ function samurai(c: Extract<Cena, { tipo: "samurai" }>): Roteiro {
   const b = r.ator("b", passou.apelido, 110, "parada");
   r.animar(0, a, "samurai_guarda", 0.9); // parada, firme; o brilho passa pela lâmina
   // a plaquinha de antes de cada um; quem leva o corte é a plaquinha, nunca a Aqua
-  r.coisa({ id: "placa-a", naAqua: a, desenho: <Plaquinha texto={ordinal(quem.antes ?? posicao)} cor={CINZA_PLAQUINHA} /> });
-  r.coisa({ id: "placa-a-nova", naAqua: a, escondida: true, desenho: <Plaquinha texto={lugarDele} /> });
-  r.coisa({ id: "placa-b", naAqua: b, desenho: <Plaquinha texto={ordinal(passou.antes ?? posicao)} /> });
+  // plaquinhas grandes (pedido do autor: as posições estavam pequenas)
+  r.coisa({ id: "placa-a", naAqua: a, desenho: <Plaquinha grande texto={ordinal(quem.antes ?? posicao)} cor={CINZA_PLAQUINHA} /> });
+  r.coisa({ id: "placa-a-nova", naAqua: a, escondida: true, desenho: <Plaquinha grande texto={lugarDele} /> });
+  r.coisa({ id: "placa-b", naAqua: b, desenho: <Plaquinha grande texto={ordinal(passou.antes ?? posicao)} /> });
   const numero = String(passou.antes ?? posicao);
-  r.coisa({ id: "meia-esq", naAqua: b, escondida: true, desenho: <MeiaPlaquinha texto={numero} lado="esq" /> });
-  r.coisa({ id: "meia-dir", naAqua: b, escondida: true, desenho: <MeiaPlaquinha texto="º" lado="dir" /> });
+  r.coisa({ id: "meia-esq", naAqua: b, escondida: true, desenho: <MeiaPlaquinha grande texto={numero} lado="esq" /> });
+  r.coisa({ id: "meia-dir", naAqua: b, escondida: true, desenho: <MeiaPlaquinha grande texto="º" lado="dir" /> });
   // o risco branco atravessa a tela na diagonal, passando pela plaquinha de quem foi passado
   r.coisa({ id: "corte", camada: "frente", escondida: true, desenho: <polygon points="200 60 230 52 1240 392 1210 400" fill="#FFFFFF" /> });
   r.coisa({
@@ -185,6 +188,52 @@ function samurai(c: Extract<Cena, { tipo: "samurai" }>): Roteiro {
   r.mover(1.3, "meia-dir", { x: 9, y: 14, giro: 30 }, 0.5, "bounce.out");
   r.texto(1.25, `${quem.apelido} passou na frente de ${passou.apelido}!`, `Agora o ${lugarDele} lugar é de ${quem.apelido}`);
   r.mostrar(1.25 + 17 / FPS, "tchin"); // quando a espada entra toda na bainha
+  return r;
+}
+
+/* ---------- C8 · O golpe com o símbolo: a outra cena de ultrapassar (pedido do autor) ---------- */
+// Referência ao golpe especial dos jogos de luta: desliza sem andar, a tela apaga, só se veem os
+// golpes no escuro e, quando a luz volta, quem passou está de costas com o símbolo nas costas.
+
+function akuma(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
+  const { quem, passou, posicao } = c;
+  const lugarDele = ordinal(posicao);
+  const r = new Roteiro(3.4, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} vai passar ${passou.apelido}…`);
+  r.curto = 0.5;
+  const a = r.ator("a", quem.apelido, 40, "akuma_guarda");
+  const b = r.ator("b", passou.apelido, 110, "parada");
+  r.coisa({ id: "placa-a", naAqua: a, desenho: <Plaquinha grande texto={ordinal(quem.antes ?? posicao)} cor={CINZA_PLAQUINHA} /> });
+  r.coisa({ id: "placa-a-nova", naAqua: a, escondida: true, desenho: <Plaquinha grande texto={lugarDele} /> });
+  r.coisa({ id: "placa-b", naAqua: b, desenho: <Plaquinha grande texto={ordinal(passou.antes ?? posicao)} /> });
+
+  // a aura sobe; depois ela desliza até a outra, sem mexer as pernas
+  r.animar(0, a, "akuma_guarda", 0.6);
+  r.animar(0.6, a, "akuma_desliza", 1.0);
+  r.mover(0.6, a, { x: 110 - 22 }, 0.4, "power1.inOut");
+  r.animar(0.65, b, "susto");
+  // a tela apaga: só os golpes no escuro, em cima de quem vai ser passado
+  r.palco(1.0, "escuro", true);
+  r.esconder(1.0, a);
+  r.esconder(1.0, `${b}-nome`);
+  r.esconder(1.0, "placa-b");
+  r.animar(1.0, b, "akuma_golpe");
+  r.tremer(1.05, 0.2);
+  r.tremer(1.4, 0.2);
+  r.texto(1.0, `Duelo pelo ${lugarDele} lugar!`, "…");
+  // a luz volta: quem passou está do outro lado, de costas, e o símbolo acende
+  const volta = 1.0 + 24 / FPS;
+  r.palco(volta, "escuro", false);
+  r.mover(volta, a, { x: 140 }, 0);
+  r.mostrar(volta, a);
+  r.esconder(volta, "placa-a");
+  r.mostrar(volta, "placa-a-nova");
+  r.animar(volta, a, "akuma_costas");
+  r.animar(volta + 12 / FPS, a, "akuma_simbolo");
+  r.animar(volta, b, "caida");
+  r.mostrar(volta, `${b}-nome`);
+  r.mostrar(volta, "placa-b");
+  r.mover(volta + 0.1, "placa-b", { x: -17, y: 13, giro: -14 }, 0.5, "bounce.out"); // a plaquinha cai no chão, ao lado dela
+  r.texto(volta, `${quem.apelido} passou na frente de ${passou.apelido}!`, `Agora o ${lugarDele} lugar é de ${quem.apelido}`);
   return r;
 }
 

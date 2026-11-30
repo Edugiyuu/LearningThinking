@@ -11,7 +11,8 @@ function fila(linhas: Linha[]): NaFila[] {
   return filaDoPlacar(antes, depois, (id) => como.get(id)!);
 }
 
-const tipos = (f: NaFila[], anteriores = [] as Parameters<typeof escolherCenas>[1]) => escolherCenas(f, anteriores).map((c) => c.tipo);
+// sorteio 0: a ultrapassagem sai como samurai (os testes de ultrapassar com o golpe estão no fim)
+const tipos = (f: NaFila[], anteriores = [] as Parameters<typeof escolherCenas>[1]) => escolherCenas(f, anteriores, () => 0).map((c) => c.tipo);
 
 describe("qual cena toca", () => {
   test("todos acertaram: festa; ninguém acertou: buraco", () => {
@@ -91,5 +92,16 @@ describe("qual cena toca", () => {
   test("quem saiu da sala não entra na cena", () => {
     const [c] = escolherCenas(fila([["Mari", 0, 900], ["Theo", 0, 0, "fora"]]));
     expect(c).toMatchObject({ tipo: "festa", total: 1 });
+  });
+
+  test("ultrapassar: samurai ou o golpe com o símbolo, sem repetir o da pergunta anterior", () => {
+    const f = fila([["Mari", 2000, 0], ["Lu", 1800, 0], ["Theo", 1700, 900]]);
+    const duelo = (anteriores: Parameters<typeof escolherCenas>[1], sorteio: number) =>
+      escolherCenas(f, anteriores, () => sorteio).find((c) => c.tipo === "samurai" || c.tipo === "akuma");
+    expect(duelo([], 0.2)).toMatchObject({ tipo: "samurai", quem: { apelido: "Theo" }, passou: { apelido: "Mari" } });
+    expect(duelo([], 0.7)).toMatchObject({ tipo: "akuma", quem: { apelido: "Theo" }, passou: { apelido: "Mari" } });
+    // tocou um na pergunta anterior: agora toca o outro (e não dá a vez para outra cena)
+    expect(duelo(["samurai"], 0.2)?.tipo).toBe("akuma");
+    expect(duelo(["akuma"], 0.7)?.tipo).toBe("samurai");
   });
 });

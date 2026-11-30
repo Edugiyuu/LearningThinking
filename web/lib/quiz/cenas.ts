@@ -3,7 +3,7 @@
 
 import type { NaFila } from "./quiz";
 
-export type TipoDeCena = "festa" | "buraco" | "samurai" | "counter" | "chute" | "escorregar";
+export type TipoDeCena = "festa" | "buraco" | "samurai" | "akuma" | "counter" | "chute" | "escorregar";
 
 export type Cena =
   /** todos acertaram: festa */
@@ -14,8 +14,11 @@ export type Cena =
   | { tipo: "chute"; quem: NaFila; erraram: NaFila[]; dormindo: NaFila[]; nErraram: number; nDormindo: number }
   /** a maioria (ou parte) acertou: quem errou escorrega */
   | { tipo: "escorregar"; acertaram: NaFila[]; erraram: NaFila[]; nAcertaram: number; total: number }
-  /** `quem` passou `passou` no placar e agora está em `posicao` */
-  | { tipo: "samurai"; quem: NaFila; passou: NaFila; posicao: number }
+  /**
+   * `quem` passou `passou` no placar e agora está em `posicao`. Duas cenas contam isso: o samurai e
+   * o golpe com o símbolo nas costas ("akuma", pedido do autor); `escolherCenas` decide qual.
+   */
+  | { tipo: "samurai" | "akuma"; quem: NaFila; passou: NaFila; posicao: number }
   /** empate novo: as duas Aquas socam ao mesmo tempo (contra-ataque cruzado) */
   | { tipo: "counter"; quem: [NaFila, NaFila]; posicao: number };
 
@@ -37,6 +40,7 @@ function importancia(c: Cena): number {
     case "buraco":
       return 0;
     case "samurai":
+    case "akuma":
       return c.posicao === 1 ? 1 : 4 + c.posicao / 1000;
     case "counter":
       return c.posicao === 1 ? 1.5 : 4 + c.posicao / 1000 + 0.0005;
@@ -74,7 +78,7 @@ export function cenasPossiveis(fila: NaFila[]): Cena[] {
   }
 
   // samurai: quem estava atrás de alguém e agora está na frente (fica o que chegou mais alto)
-  let duelo: Extract<Cena, { tipo: "samurai" }> | null = null;
+  let duelo: Extract<Cena, { tipo: "samurai" | "akuma" }> | null = null;
   for (const x of turma) {
     if (x.antes === null || x.posicao >= x.antes) continue;
     const passados = turma.filter((y) => y.id !== x.id && y.antes !== null && y.antes < x.antes! && y.posicao > x.posicao);
@@ -99,12 +103,25 @@ export function cenasPossiveis(fila: NaFila[]): Cena[] {
 }
 
 /**
+ * Qual das duas cenas de ultrapassar toca: a que não tocou na pergunta anterior; se nenhuma tocou,
+ * sorteia (`sorteio` < 0,5 → samurai).
+ */
+function cenaDoDuelo(anteriores: TipoDeCena[], sorteio: () => number): "samurai" | "akuma" {
+  if (anteriores.includes("samurai")) return "akuma";
+  if (anteriores.includes("akuma")) return "samurai";
+  return sorteio() < 0.5 ? "samurai" : "akuma";
+}
+
+/**
  * As cenas que tocam depois desta pergunta: até duas, de tipos diferentes, as mais importantes.
  * Uma cena que tocou na pergunta anterior dá a vez à próxima da lista (se não houver outra, toca assim mesmo).
+ * A ultrapassagem não precisa dar a vez: ela troca de samurai para o golpe com o símbolo (ou o contrário).
  * Volta na ordem de tocar: **a mais importante por último**, como o fechamento.
  */
-export function escolherCenas(fila: NaFila[], anteriores: TipoDeCena[] = []): Cena[] {
-  const todas = cenasPossiveis(fila).sort((a, b) => importancia(a) - importancia(b));
+export function escolherCenas(fila: NaFila[], anteriores: TipoDeCena[] = [], sorteio: () => number = Math.random): Cena[] {
+  const todas = cenasPossiveis(fila)
+    .map((c) => (c.tipo === "samurai" ? { ...c, tipo: cenaDoDuelo(anteriores, sorteio) } : c))
+    .sort((a, b) => importancia(a) - importancia(b));
   const novas = todas.filter((c) => !anteriores.includes(c.tipo));
   const escolhidas = (novas.length ? novas : todas).slice(0, CENAS_SEGUIDAS);
   return escolhidas.reverse();

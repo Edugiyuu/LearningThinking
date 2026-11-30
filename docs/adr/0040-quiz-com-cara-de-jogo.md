@@ -341,6 +341,18 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **Prévia das cenas** (pedido do autor: "faz com que testamos as animações sem ficar criando a sala toda hora"): a página **`/quiz/cenas-teste/?cena=festa`** toca qualquer cena com alunos de mentira. Tem um botão por cena (chute, festa, buraco, escorregar, samurai, empate e "duas seguidas", o exemplo do autor com a primeira na versão curta) e a velocidade 1×, ½× ou ¼×, para ver quadro a quadro. A cena repete sozinha; "Pular" (ou espaço) recomeça. Não tem link no site.
 - **Decidido pela IA:** 30 quadros por segundo em todas as animações; repetir um desenho quando nada muda (por exemplo, no alto do pulo) em vez de inventar movimento; a Aqua chutada gira em passos de 90° (girar pixel por outro ângulo quebraria a grade); os quadros-chave aprovados (C1 a C7) continuam lá, agora com os quadros do meio entre eles.
 
+**Etapa 3c (2026-11-30): ajustes do autor depois de ver na prévia.**
+- **Samurai:** as plaquinhas de posição (1º, 2º) estavam pequenas. Agora são **grandes** (14 × 7 pixels da cena, letra 32, em vez de 10 × 5 e letra 22), inclusive as duas metades depois do corte. As outras cenas continuam com a plaquinha normal.
+- **Empate:** as luvas pareciam tomates; **saíram**. O soco agora é o próprio bracinho (2 × 2), que sai para a frente com o borrão, e no fim os bracinhos ficam caídos. A pose `counter` de `gerar-quadros-aqua-quiz.py` também ficou sem luvas. Os quadros C7a a C7c da seção HOST v2 ainda mostram as luvas; quem vale agora é a tira C7 da seção quadro a quadro.
+- **Chute:** quem é chutado girava de 90° em 90° e parecia um ventilador. Agora **voa de lado sem girar** (a pose "voando" do Figma), se debatendo, com os riscos de velocidade.
+- **Cena nova, C8 · o golpe com o símbolo** (pedido do autor: uma referência ao golpe especial do Akuma, de Street Fighter, além do samurai). Conta a mesma coisa que o samurai (alguém passou alguém no placar) e **toca no lugar dele**:
+  - a Aqua que vai passar fica parada com olhos semicerrados e brasas escuras subindo (a aura); **desliza** até a outra sem mexer as pernas, deixando dois rastros de si; a outra leva um susto;
+  - **a tela apaga**: só se veem os golpes no escuro (estrelas brancas, riscos, faíscas vermelhas), com o tremor, por 0,8 s, e um instante de silêncio no fim;
+  - **a luz volta**: quem passou está do outro lado, **de costas**, e o símbolo **天** (o ideograma "céu", desenhado em 7 × 7 pixels) acende branco com raios e fica vermelho, pulsando devagar; quem foi passada está deitada, olhos × ×, com fumacinha, e a plaquinha dela cai no chão ao lado. Ganha a plaquinha nova, grande;
+  - textos iguais aos do samurai ("Duelo pelo 1º lugar!", "Theo passou na frente de Mari!"). Os textos da tela não citam o jogo; só o código e esta ADR chamam a cena de "akuma". Dura ~3,4 s; a versão curta começa em 0,5 s.
+- **Qual das duas toca** (`escolherCenas`): se uma delas tocou na pergunta anterior, agora toca a outra; se nenhuma tocou, **sorteia**, meio a meio. Por isso a ultrapassagem não "dá a vez" para outra cena quando se repete: ela só troca de samurai para o golpe (ou o contrário). Teste novo: os quatro casos.
+- Na seção quadro a quadro do Figma entraram a tira **C8** e as tiras novas de C1 e C7. Na prévia, o botão "Golpe com o símbolo".
+
 ## Nomes técnicos
 
 | Nome | O que é |
