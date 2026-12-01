@@ -27,7 +27,7 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 5. **Três temas:** Classificador · Busca por significado · Customizado. Saem "Geral" e "Só forward".
 6. **Power-ups, ligados ou desligados pelo professor**, que também escolhe de quantas em quantas perguntas eles aparecem. Quem ganha é o aluno com mais pontos. Os dois exemplos do autor:
    - **Dobro ou nada:** se acertar, ganha 2× os pontos; se errar, perde pontos. *(Continua assim: decisão 12.)*
-   - **A Aqua bagunceira (atrapalha os outros):** uma Aqua anda pela tela dos outros alunos e troca a ordem das alternativas a cada 5 s, durante 15 s, sem bagunçar demais.
+   - ~~**A Aqua bagunceira (atrapalha os outros):** uma Aqua anda pela tela dos outros alunos e troca a ordem das alternativas a cada 5 s, durante 15 s, sem bagunçar demais.~~ *(Trocada pelo "Sua vez!" em 2026-11-30: decisão 24.)*
 
 ## Decisões do autor (2026-11-27, segunda conversa)
 
@@ -35,7 +35,7 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 8. **Quem ganha o power-up: uma roleta entre os 3 primeiros.** Muda o pedido 6 ("o aluno com mais pontos"): a roleta sorteia quem ganha entre o 1º, o 2º e o 3º.
 9. ~~O power-up é entregue durante a cena de transição e vale para a próxima pergunta. O aluno não guarda nem escolhe a hora.~~ *(Mudou em 2026-11-28: ver a decisão 17.)*
 10. **Nenhum som no computador do aluno.** Todos os sons tocam só no projetor; o aluno não ganha botão de mudo.
-11. **A Aqua bagunceira age em todos os outros** (todo mundo, menos quem ganhou).
+11. ~~**A Aqua bagunceira age em todos os outros** (todo mundo, menos quem ganhou).~~ *(A bagunceira saiu: decisão 24.)*
 12. **Sem power-up, errar não tira pontos; com o Dobro ou nada, tira.** Numa pergunta normal, quem erra fica com 0 naquela pergunta: só deixa de ganhar. O Dobro ou nada é o único jeito de perder pontos: acertou = 2× os pontos, errou = perde pontos. É esse risco que faz dele um power-up de "ou nada". Quem erra com ele perde **500 fixos** (autor, 2026-11-27), e o total nunca fica abaixo de 0. *(Corrigido em 2026-11-27: antes estava escrito que ninguém perde ponto nunca.)*
 13. **Os sons são arquivos .mp3 que o autor vai escolher.** Ele cria uma pasta com os arquivos e a IA coloca cada um no seu lugar (em `web/public/sons/`, onde já estão `quiz.mp3` e `results.mp3`).
 14. **Outros power-ups (Relógio apressado, Escudo, Espiada) ficam para uma conversa à parte.** Por enquanto, só os dois do autor.
@@ -48,6 +48,14 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 21. **Com as 3 caixas cheias, a roleta pula o aluno** (autor, 2026-11-30): ela sorteia entre os outros do top 3.
 22. **Só 1 power-up por pergunta** (autor, 2026-11-30): depois de usar um, as outras caixas ficam travadas até a próxima transição.
 23. **Sem power-up, não usa nada** (autor, 2026-11-30). Para isso valer mesmo com alguém mexendo no DevTools, quem guarda o inventário é a aba do professor (ela já faz a roleta), como já acontece com a correção (`corrigir()` em `professor.ts`). O clique na caixinha só pede "usar a caixa N"; o professor confere e devolve o inventário atualizado. A caixinha na tela do aluno é o espelho dessa lista.
+24. **A Aqua bagunceira sai; entra o "Sua vez!"** (autor, 2026-11-30: "ao invés de todo mundo responder a questão, só um vai responder"). Substitui o segundo power-up do pedido 6 e a decisão 11. Quem usa faz **outro aluno, sorteado, responder a próxima pergunta sozinho, antes da turma**:
+    - **Quem pode cair:** qualquer aluno na sala, **menos quem usou**.
+    - **A pessoa sorteada responde primeiro**; a turma vê a pergunta e espera.
+    - **Se ela errar, a turma inteira vê a resposta dela** (no projetor e na tela de cada um). **Se acertar, a turma só fica sabendo que ela respondeu**, sem saber se acertou.
+    - **Depois a turma responde.** A pessoa sorteada **não responde de novo**: os pontos dela saem da resposta que deu sozinha.
+    - **Dois "Sua vez!" antes da mesma pergunta = duas pessoas sorteadas**, diferentes, uma depois da outra.
+    - **A cena no projetor** (no lugar da titã, só para esse power-up): a Aqua de quem usou **empurra a Aqua sorteada para a frente**, para responder. O Dobro ou nada continua com a titã na muralha.
+    - Isso também resolve a dúvida da bagunceira em pergunta de conta: o "Sua vez!" vale em qualquer tipo de pergunta (numa de conta, a turma vê o número errado).
 
 ## Proposta da IA (a alinhar)
 
@@ -180,7 +188,7 @@ A tela "Criar sala" passa a ter três cartões:
 | Power-up | Efeito | Detalhes propostos |
 |---|---|---|
 | **Dobro ou nada** | acertou: 2× os pontos (de 1000 a 2000); errou: **perde pontos** (decisão 12) | é o único jeito de perder pontos no quiz. perde **500 fixos** (autor), e o total nunca fica abaixo de 0 |
-| **A Aqua bagunceira** | nos computadores **de todos os outros** (decisão 11), uma Aqua anda pela tela e troca a ordem das alternativas a cada 5 s, durante 15 s | a troca é uma animação curta: a Aqua empurra dois botões e eles trocam de lugar (não embaralha tudo de uma vez). A resposta enviada é a **alternativa**, não a letra, então clicar no meio da troca vale o botão que estava embaixo do mouse. Só vale em pergunta de **alternativas**; se a próxima for de digitar, espera a próxima de alternativas |
+| ~~**A Aqua bagunceira**~~ *(saiu, decisão 24)* | nos computadores **de todos os outros** (decisão 11), uma Aqua anda pela tela e troca a ordem das alternativas a cada 5 s, durante 15 s | a troca é uma animação curta: a Aqua empurra dois botões e eles trocam de lugar (não embaralha tudo de uma vez). A resposta enviada é a **alternativa**, não a letra, então clicar no meio da troca vale o botão que estava embaixo do mouse. Só vale em pergunta de **alternativas**; se a próxima for de digitar, espera a próxima de alternativas |
 
 **Outras ideias (ficam para uma conversa à parte, decisão 14):**
 
@@ -306,6 +314,23 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
   - **Ordem proposta:** titan_sobe a partir de 0 (a cabeça aparece em 0,2 s, as mãos batem em 0,77 s, com a tela tremendo) → titan_olha a partir de 1,2 s. As outras: parada → olhando_cima em 0,3 s → susto na batida → medo. ~2,6 s por aluno que usou, antes da contagem.
   - **No código** a titã desenha o palco inteiro (grade 183 × 63), não a grade 30 × 24 da Aqua: o gerador marca isso em `grade`, e o Palco vai precisar de uma camada de fundo animada. O `quadros.ts` ainda não foi gerado de novo.
 
+**Passo 13 (2026-11-30), feito (à espera da revisão do autor): o "Sua vez!"** (decisão 24, no lugar da Aqua bagunceira). As telas da bagunceira (H3b v2, PU3) ficam para comparar.
+- **HOST · H3c, a cena** (seção HOST v2, quarta fileira): "Mari usou o Sua vez!" / "Theo responde a próxima pergunta primeiro, antes da turma". No palco, a Aqua de quem usou (Mari) acenando e a Aqua sorteada (Theo) **debaixo de um holofote**, com o apelido maior. O holofote é um cone de luz amarelo-claro em degraus de 3 linhas (pixel), do alto até o chão, com uma poça mais forte no chão.
+- **Quadro a quadro** (seção CENAS, fileira nova, gerado por `animar-aqua-quiz.py`, cena "empurrao"):
+  - quem usou: `chute_corre` (chega correndo; a mesma corrida do chute) → `empurra` (18 quadros: **antecipação** para trás e amassada, **borrão** indo para a frente, encostada **fazendo força** com olhos fechados, a perna de trás esticada e uma estrela no ponto do empurrão; depois volta comemorando com os bracinhos para cima) → `empurra_acena` (16 quadros, em laço: dá tchau com o bracinho da frente);
+  - quem foi sorteado: `empurrada` (24 quadros: o "!" e amassa com o empurrão, sai **tropeçando** com as perninhas trocando a cada quadro, riscos e poeira atrás, **freia** com os pés na frente, estica e olha para cima) → `nervosa` (24 quadros, em laço: olha para um lado e para o outro, treme 1 pixel a cada 2 quadros, joelhos juntos, bracinhos baixos, engole seco e solta uma gota de suor);
+  - `holofote` (9 quadros, o palco inteiro): acende piscando, como lâmpada de palco, e fica aceso.
+  - **Ordem proposta:** a sorteada parada no meio do palco; quem usou entra correndo pela esquerda (0–0,6 s) e empurra; a sorteada sai tropeçando até a coluna 105 (ease out) enquanto quem usou fica acenando; quando ela freia, o holofote acende. ~2,6 s, como a titã.
+- **HOST · P3s, a vez de quem foi sorteado:** a pergunta igual à P3a, com um selo teal "! Sua vez · Theo responde primeiro" (com a Aqua do Theo nervosa), "Vez de Theo" no lugar de "18 de 24 responderam" e, no rodapé, "Só Theo responde agora. Depois é a vez da turma."
+- **HOST · P3t, errou:** o selo diz "Theo respondeu B e errou · agora é a vez da turma"; a alternativa B fica **cinza e riscada**, com "✗ Theo" do lado; o rodapé diz "Responda no seu computador: A ou C" e o contador volta ("3 de 23 responderam", sem contar o Theo).
+- **HOST · P3u, acertou:** o selo diz só "Theo respondeu · agora é a vez da turma"; nada riscado.
+- **ALUNO · SV1, quem foi sorteado:** a pergunta de sempre com o selo teal "! Sua vez · você responde primeiro, antes da turma" e a dica "A turma espera a sua resposta. Se errar, todo mundo vê o que você escolheu; se acertar, ninguém fica sabendo."
+- **ALUNO · SV2, a turma esperando:** sem botões; o selo "Theo responde primeiro · espere a sua vez", a Aqua do Theo nervosa grande com o apelido, e "Se Theo errar, você vê a resposta antes de responder. Se acertar, você só fica sabendo que respondeu."
+- **ALUNO · SV3, a turma depois do erro:** o selo "Theo respondeu B e errou · agora é a sua vez"; o botão B cinza, riscado e desligado, com "✗ Theo".
+- **ALUNO · SV4, quem foi sorteado depois de responder:** a D4 ("Resposta enviada ✓") com "Agora a turma responde…" e "Os seus pontos saem dessa resposta; você não responde de novo."
+- **ALUNO · PU1 Sua vez!:** o cartão do power-up em teal, com o símbolo **!** e "Outro aluno, sorteado, responde a próxima pergunta antes da turma. Se errar, todo mundo vê a resposta."
+- **Não desenhado ainda:** a pergunta de digitar com o número errado em cima do campo, e as caixas do inventário e a roleta (H2) com o cartão novo (é trocar ⇄ por ! e o texto).
+
 ## Em código
 
 **Etapa 1 (2026-11-28): pontos pela rapidez, resposta escondida e o placar novo.** Branch `feat/quiz-cara-de-jogo`.
@@ -390,7 +415,17 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
   - Os textos da roleta sem "o/a" antes do apelido: "Bia_07 ganhou um power-up!" e "Fica guardado com Bia_07, que usa quando quiser, numa transição" (o Figma diz "A Bia_07…, ela usa…").
   - Cheio: ao lado das 3 caixas, "Cheio: fora da roleta".
 - **Testes:** 159 (7 novos em `powerups.test.ts`: a conta do Dobro ou nada, quando tem roleta, quem entra na roleta, a bagunceira sem perder alternativa, a sala inteira com roleta → guardar → pedir para usar → cena → Dobro valendo, o pedido falso de quem não tem power-up, e a bagunceira só nos outros). **No navegador** (professor e dois alunos de verdade, pelo PeerJS): a roleta parou na Mari com a Aqua bagunceira, a tela dela mostrou o PU1, o inventário no canto, o clique virou "usado" depois da confirmação, e o projetor tocou a cena da titã com o Theo com medo. A troca dos botões foi conferida numa página temporária (apagada depois): os textos trocam, as letras ficam, e o clique mandou a alternativa certa. A prévia `/quiz/cenas-teste` ganhou "Titã · Dobro ou nada" e "Titã · bagunceira".
-- **Falta:** os sons (os .mp3); a decisão sobre a bagunceira em pergunta de conta.
+- **Falta:** os sons (os .mp3).
+- **Mudou depois (decisão 24):** a Aqua bagunceira sai do jogo e entra o "Sua vez!". O código da bagunceira (`ordemBagunceira`, o PU3, a troca dos botões no `Responder.tsx`) vai ser trocado quando o Figma do "Sua vez!" for aprovado (ver o passo 13).
+
+**Propostas da IA para o "Sua vez!" (a confirmar com o autor):**
+- **O tempo:** a pessoa sorteada tem o tempo inteiro da pergunta; quando ela responde (ou o tempo acaba), a turma ganha outro tempo inteiro. Os pontos dela contam a rapidez a partir do começo da vez dela.
+- **Como a turma vê o erro:** a alternativa errada aparece **riscada e desligada** no projetor e na tela de cada um, com "Theo respondeu B". Numa pergunta de conta, o número errado aparece em cima do campo. Subir/descer/não mudar: o botão escolhido fica riscado.
+- **Se ela não responder a tempo:** a turma vê "Theo não respondeu" (não dá dica nenhuma) e segue.
+- **Quando sai o sorteio:** a aba do professor sorteia quando a cena começa, para a cena já mostrar quem foi empurrado. Com dois usos, a segunda pessoa sorteada já vê o erro da primeira, se houver.
+- **Se não sobrar ninguém para sortear** (só quem usou está na sala), o power-up volta para a caixa.
+- **Cor e símbolo:** continua o teal da bagunceira; o símbolo vira **!**.
+- **Textos sem "o/a" antes do apelido:** "Mari usou o Sua vez!", "Theo responde primeiro", "Vez de Theo".
 
 ## Nomes técnicos
 
@@ -408,6 +443,7 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 | **Borrão de movimento** (*smear frame*) | um quadro esticado num movimento muito rápido, que o olho lê como velocidade |
 | **Power-up** | item que dá uma vantagem (ou atrapalha os outros) por um tempo curto |
 | **Pedido × ordem** (*request*, *command*) | o aluno pede ("usar a caixa 2") e quem decide é o professor; numa ordem, quem manda decide sozinho, e aí qualquer um com o DevTools mandaria |
+| **Fila de turnos** (*turn order*) | quem joga em que ordem; no "Sua vez!", a pergunta ganha uma vez só da pessoa sorteada antes da vez da turma |
 | **Inventário** (*inventory*) | as caixas onde o jogador guarda os itens que ganhou até usar |
 | **Fonte da verdade** (*source of truth*) | o único lugar com a versão oficial de uma informação; as outras telas mostram uma cópia. Aqui, a aba do professor |
 | **Servidor autoritativo** (*authoritative server*) | o computador que decide o que vale; os outros só pedem. "Nunca confie no cliente": o que roda no computador do aluno ele pode mudar no DevTools |
@@ -426,7 +462,8 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - Muito desenho novo: quadros da Aqua (chute, voo, queda, festa), as cenas e a roleta, tudo no Figma antes.
 - Pontos por rapidez premiam quem é rápido e não só quem entende. Um aluno que pensa devagar e acerta tudo pode ficar atrás.
 - As cenas somam uns 5 s por pergunta: num quiz de 20 perguntas, quase 2 minutos a mais.
-- A Aqua bagunceira desfaz a regra da mesma ordem em todo lugar ([ADR-0034](0034-quiz-ao-vivo.md)): enquanto ela age, a letra do projetor não bate com a do aluno.
+- ~~A Aqua bagunceira desfaz a regra da mesma ordem em todo lugar ([ADR-0034](0034-quiz-ao-vivo.md)): enquanto ela age, a letra do projetor não bate com a do aluno.~~ Com o "Sua vez!" (decisão 24) a ordem volta a ser a mesma em todo lugar.
+- O "Sua vez!" deixa a pergunta mais longa: a vez da pessoa sorteada e depois a vez da turma.
 
 **Riscos e mitigação**
 - *Trapaça no tempo:* com pontos por rapidez, mandar um tempo falso passa a valer a pena. **Mitigação:** a aba do professor mede o tempo (seção 3).

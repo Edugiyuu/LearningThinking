@@ -197,7 +197,7 @@ def correndo(k, olho="lado"):
     return c + linhas_de_velocidade(OX + 2, (4 + k % 3, 7 - k % 3, 3 + (k + 1) % 3))
 
 
-anim("chute_corre", [correndo(k) for k in range(6)], laco=True, cena="chute")
+anim("chute_corre", [correndo(k) for k in range(6)], laco=True, cena="chute · empurrao")
 
 
 def chute(k):
@@ -700,6 +700,98 @@ anim("olhando_cima", [aqua("cima")], cena="titan")
 anim("medo", [medo(k) for k in range(24)], laco=True, cena="titan")
 
 
+# ---------- H3c · "Sua vez!": quem usou empurra a sorteada para a frente (decisão 24) ----------
+# Quem usou vem correndo (chute_corre), empurra e fica acenando; a sorteada leva o empurrão, sai
+# tropeçando para a frente, freia debaixo do holofote e fica nervosa, olhando para os lados.
+
+
+def empurra(k):
+    """18 quadros: antecipação (vai para trás, amassa), o empurrão (o corpo vai para a frente,
+    esticado, a perna de trás estica, olhos de força) e volta comemorando."""
+    if k < 4:  # antecipação
+        t = ease_io(k / 3)
+        return aqua("lado", 4, 4 + r(2 * t), amassa=1 if t > 0.3 else 0, dx=-r(2 * t))
+    if k == 4:  # borrão: vai rápido para a frente
+        return aqua("fechado", 4, 3, amassa=-1, dx=2, pernas=((2, 10), (14, 10))) + [(OX - 1, OY + 3, 4, 1, CLARO), (OX - 2, OY + 7, 5, 1, CLARO)]
+    if k < 10:  # o empurrão: encostado, fazendo força
+        c = aqua("fechado", 4, 3, amassa=-1, dx=3, pernas=((1, 10), (14, 10)))
+        if k < 7: c += estrela(OX + 22, OY + 1) + faiscas(OX + 23, OY + 3, 2 + k - 5)
+        return c
+    t = ease_out((k - 10) / 7)
+    return aqua("feliz", 1, 1, dx=3 - r(2 * t), dy=-1 if k in (11, 12) else 0)
+
+
+anim("empurra", [empurra(k) for k in range(18)], cena="empurrao")
+
+
+def acena(k):
+    """16 quadros, em laço: dá tchau para a sorteada (o bracinho da frente sobe e desce)."""
+    return aqua("feliz", 4, 1 if (k // 4) % 2 == 0 else 3, dx=1, dy=-1 if k % 8 == 0 else 0)
+
+
+anim("empurra_acena", [acena(k) for k in range(16)], laco=True, cena="empurrao")
+
+
+def empurrada(k):
+    """24 quadros: leva o empurrão (amassa, "!"), sai tropeçando para a frente (perninhas
+    trocando rápido, bracinhos para cima, riscos e poeira atrás), freia e fica de pé, olhando
+    para cima (o holofote acende em cima dela)."""
+    if k < 2:
+        return aqua("cima", 2, 2, amassa=1, dx=1) + exclamacao(-1)
+    if k < 14:  # tropeçando
+        troca = k % 2
+        pernas = ((2, 10), (15, 9)) if troca else ((6, 9), (12, 10))
+        c = aqua("lado", 1 if troca else 0, 0 if troca else 1, amassa=-1, dy=-1 if troca else 0, pernas=pernas)
+        c += linhas_de_velocidade(OX + 1, (3 + troca, 5 - troca, 2 + troca))
+        if k % 4 < 2: c += [(OX - 1, OY + 11, 2, 1, CLARO), (OX - 3, OY + 10, 1, 1, CLARO)]
+        return c
+    if k < 17:  # freia: os pés na frente, amassa, poeira na frente
+        return aqua("lado", 4, 4, amassa=1, pernas=((7, 10), (15, 10))) + [(OX + 20, OY + 11, 2, 1, CLARO), (OX + 22, OY + 10, 1, 1, CLARO)]
+    if k < 19:
+        return aqua("cima", 2, 2, amassa=-1, dy=-1)
+    return aqua("cima")
+
+
+anim("empurrada", [empurrada(k) for k in range(24)], cena="empurrao")
+
+
+def nervosa(k, n=24):
+    """24 quadros, em laço: debaixo do holofote, olha para um lado e para o outro (os olhos de
+    sempre, 2 x 4, indo de -1 a +1), treme 1 pixel a cada 2 quadros, os joelhos juntos, os
+    bracinhos baixos, engole seco no fim e solta uma gota de suor."""
+    vib = (k // 2) % 2
+    a = 1 if k in (20, 21) else 0              # engole seco
+    olhar = -1 if k < 8 else 1 if k < 16 else 0
+    ox, oy = OX + vib, OY
+    c = [(ox + 2 - a, oy + a, 16 + 2 * a, 10 - a, AQUA)]
+    e, d, y = ox + 6 + olhar, ox + 12 + olhar, oy + 2 + a
+    c += [(e, y, 2, 4, OLHO), (d, y, 2, 4, OLHO)]
+    c += [(ox - a, oy + 6, 2, 2, PORTA), (ox + 18 + a, oy + 6, 2, 2, PORTA)]
+    c += [(ox + 6, oy + 10, 2, 2, AQUA), (ox + 12, oy + 10, 2, 2, AQUA)]
+    return c + gota((k % 24) / 16, ox + 16, oy - 1, 1)
+
+
+anim("nervosa", [nervosa(k) for k in range(24)], laco=True, cena="empurrao")
+
+HOLOFOTE = ("#FFF4CC", "#FFE38A")
+CENTRO_DO_HOLOFOTE = 120     # a coluna do palco onde a sorteada para
+
+
+def holofote_aceso():
+    """O cone de luz do alto até o chão (degraus de 3 linhas, para ficar pixel) e a poça no chão."""
+    out = []
+    for y in range(0, CHAO_PALCO, 3):
+        meia = 4 + r(y * 16 / CHAO_PALCO)
+        out.append((CENTRO_DO_HOLOFOTE - meia, y, 2 * meia, 3, HOLOFOTE[0]))
+    for i, meia in enumerate((14, 20, 22, 20)):
+        out.append((CENTRO_DO_HOLOFOTE - meia, CHAO_PALCO - 2 + i, 2 * meia, 1, HOLOFOTE[1]))
+    return out
+
+
+# acende piscando (como lâmpada de palco) e fica aceso
+anim("holofote", [holofote_aceso() if k in (2, 4, 5) or k >= 7 else [] for k in range(9)], cena="empurrao", grade=PALCO)
+
+
 # ---------- saída ----------
 
 def unicos(quadros):
@@ -792,7 +884,7 @@ def tira(cena, u=4, por_linha=16, so=None):
     return "".join(partes)
 
 
-CENAS = ["todas", "chute", "festa", "buraco", "escorregar", "samurai", "empate", "akuma", "titan"]
+CENAS = ["todas", "chute", "festa", "buraco", "escorregar", "samurai", "empate", "akuma", "titan", "empurrao"]
 
 if __name__ == "__main__":
     destino = sys.argv[1]
