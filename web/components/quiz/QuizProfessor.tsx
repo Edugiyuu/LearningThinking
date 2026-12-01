@@ -7,13 +7,13 @@ import { escolherCenas, type TipoDeCena } from "@/lib/quiz/cenas";
 import { abrirSala } from "@/lib/quiz/conexao";
 import { nomeAssunto, textoDaCerta, textoDaResposta, type Pergunta } from "@/lib/quiz/perguntas";
 import { nomeNeuronio } from "@/lib/quiz/rede-quiz";
-import { SalaDoProfessor, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
+import { SalaDoProfessor, reveladas, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
 import { CONTAGEM_MS, NOME_TEMA, PONTOS, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
 import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora } from "./comum";
 import { NOME_POWERUP, POWERUPS, type PowerUp } from "@/lib/quiz/powerups";
 import { CenasDaPergunta, SequenciaDeCenas } from "./cenas/CenasDaPergunta";
-import { roteiroDaTita } from "./cenas/cenas";
-import { COR_DO_PODER } from "./PowerUps";
+import { roteiroDaTita, roteiroDoEmpurrao } from "./cenas/cenas";
+import { COR_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta, textoDaRevelada } from "./PowerUps";
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
 import { RedeDesenho } from "./RedeDesenho";
@@ -252,10 +252,13 @@ function desenhoProjetado(p: Pergunta) {
   return p.desenho;
 }
 
-/** O que o aluno faz no computador dele, no rodapé do projetor. */
-function oQueFazer(p: Pergunta): string {
+/** O que o aluno faz no computador dele, no rodapé do projetor. `riscadas`: as alternativas que saíram ("Sua vez!"). */
+function oQueFazer(p: Pergunta, riscadas: number[] = []): string {
   const f = p.forma;
-  if (f.tipo === "alternativas") return `${LETRAS.slice(0, f.opcoes.length - 1).join(", ")} ou ${LETRAS[f.opcoes.length - 1]}`;
+  if (f.tipo === "alternativas") {
+    const letras = LETRAS.slice(0, f.opcoes.length).filter((_, i) => !riscadas.includes(i));
+    return letras.length === 1 ? letras[0] : `${letras.slice(0, -1).join(", ")} ou ${letras[letras.length - 1]}`;
+  }
   if (f.tipo === "linha") return "subir, descer ou não mudar";
   if (f.alvo) return `digite o número do ${nomeNeuronio(f.alvo.id)}`;
   return `digite ${f.rotulo.toLowerCase()}`;
@@ -270,20 +273,35 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
   const desenho = desenhoProjetado(p);
   const temVisual = Boolean(p.amostra || p.termometro || p.fala || desenho);
   const f = p.forma;
+  // o "Sua vez!" (decisão 24): de quem é a vez e o que a turma já sabe de quem respondeu antes
+  const { fila, atual } = e.vez;
+  const daVez = fila[atual]; // undefined: a vez da turma (ou pergunta sem "Sua vez!")
+  const antes = reveladas(fila, atual);
+  const erros = antes.flatMap((x) => (x.como === "errou" ? [x] : []));
+  const errouNa = (i: number) => erros.filter((x) => x.resposta.tipo === "alternativa" && x.resposta.indice === i).map((x) => x.apelido);
+  const riscadas = f.tipo === "alternativas" ? f.opcoes.map((_, i) => i).filter((i) => errouNa(i).length > 0) : [];
+  const ditos = antes.map((x) => textoDaRevelada(p, x));
+  const selo = daVez ? [...ditos, `! Sua vez · ${daVez.apelido} responde primeiro`].join(" · ") : fila.length > 0 ? `${ditos.join(" · ")} · agora é a vez da turma` : null;
+  // fora das alternativas, a resposta errada aparece no rodapé ("Theo respondeu 0,42")
+  const errosForaDasLetras = f.tipo === "alternativas" ? [] : erros;
 
   return (
     <div className="flex min-h-dvh flex-col">
       <Topo
         direita={
           <>
-            <span className="hidden items-center gap-3 sm:flex">
-              <span className="h-3 w-40 overflow-hidden rounded-full bg-black/[.08]">
-                <span className="block h-full bg-aqua" style={{ width: `${e.participando ? (e.responderam / e.participando) * 100 : 0}%` }} />
+            {daVez ? (
+              <span className="text-lg font-bold">Vez de {daVez.apelido}</span>
+            ) : (
+              <span className="hidden items-center gap-3 sm:flex">
+                <span className="h-3 w-40 overflow-hidden rounded-full bg-black/[.08]">
+                  <span className="block h-full bg-aqua" style={{ width: `${e.participando ? (e.responderam / e.participando) * 100 : 0}%` }} />
+                </span>
+                <span className="text-lg font-bold tabular-nums">
+                  {e.responderam} de {e.participando} responderam
+                </span>
               </span>
-              <span className="text-lg font-bold tabular-nums">
-                {e.responderam} de {e.participando} responderam
-              </span>
-            </span>
+            )}
             <CronometroRedondo restante={restante} total={total} />
           </>
         }
@@ -294,7 +312,10 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
         <ChipAssunto assunto={item.assunto} />
       </Topo>
       <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-        <h1 className="text-[clamp(26px,3vw,40px)] leading-snug font-semibold">{p.enunciado}</h1>
+        <div className="flex flex-col gap-3">
+          <h1 className="text-[clamp(26px,3vw,40px)] leading-snug font-semibold">{p.enunciado}</h1>
+          {selo && <SeloDaVez texto={selo} apelido={daVez?.apelido ?? fila[fila.length - 1]?.apelido} projetado />}
+        </div>
         {/* sem desenho, as alternativas ocupam a largura toda; com desenho, metade cada (ADR-0035, C6) */}
         <div className={`grid flex-1 gap-6 ${f.tipo === "alternativas" && temVisual ? "lg:grid-cols-2" : ""}`}>
           <div className={temVisual ? "flex flex-col gap-4" : "hidden"}>
@@ -308,20 +329,39 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
           </div>
           {f.tipo === "alternativas" && (
             <ol className={temVisual ? "flex flex-col gap-4" : "grid gap-4 lg:grid-cols-2"}>
-              {f.opcoes.map((o, i) => (
-                <li key={i} className="flex min-h-[96px] flex-1 items-center gap-5 rounded-2xl border border-black/10 bg-white px-6 py-4 text-[clamp(22px,2.2vw,32px)] font-semibold">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-text text-2xl font-bold text-white">{LETRAS[i]}</span>
-                  {o.texto}
-                </li>
-              ))}
+              {f.opcoes.map((o, i) => {
+                const erraram = errouNa(i);
+                const riscada = erraram.length > 0;
+                return (
+                  <li
+                    key={i}
+                    className={`flex min-h-[96px] flex-1 items-center gap-5 rounded-2xl border border-black/10 px-6 py-4 text-[clamp(22px,2.2vw,32px)] font-semibold ${riscada ? "bg-[#F2F2F5] text-text-subtle/60" : "bg-white"}`}
+                  >
+                    <span className={`grid size-12 shrink-0 place-items-center rounded-xl text-2xl font-bold text-white ${riscada ? "bg-[#C7C7CC]" : "bg-text"}`}>{LETRAS[i]}</span>
+                    <span className={riscada ? "line-through" : undefined}>{o.texto}</span>
+                    {riscada && <MarcaDoErro apelidos={erraram} />}
+                  </li>
+                );
+              })}
             </ol>
           )}
         </div>
       </main>
       <footer className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-3 px-4 pb-8 sm:px-6">
         <span className="rounded-full bg-aqua-50 px-6 py-3 text-xl font-semibold text-aqua-on">
-          Responda no seu computador: <b>{oQueFazer(p)}</b>
+          {daVez ? (
+            `Só ${daVez.apelido} responde agora. Depois é a vez da turma.`
+          ) : (
+            <>
+              Responda no seu computador: <b>{oQueFazer(p, riscadas)}</b>
+            </>
+          )}
         </span>
+        {errosForaDasLetras.map((x) => (
+          <span key={x.apelido} className="rounded-full bg-[#F2F2F5] px-6 py-3 text-xl font-semibold">
+            <span className="text-text-subtle line-through">{respostaCurta(p, x.resposta)}</span> <span className="text-[#B84040]">✗ {x.apelido}</span>
+          </span>
+        ))}
         <span className="ml-auto flex gap-3">
           <button type="button" onClick={() => prof.maisTempo(15)} className="rounded-full border border-black/15 bg-white px-6 py-3 font-semibold hover:bg-black/[.03]">
             +15 s
@@ -537,7 +577,7 @@ function passosDaRoleta(quantos: number, alvo: number, voltas: number, rapido: n
 
 const DESCRICAO_NA_ROLETA: Record<PowerUp, string> = {
   dobro: "Acertou: 2× os pontos · Errou: −500",
-  bagunca: "Troca as alternativas dos outros por 15 s",
+  suavez: "Outro aluno, sorteado, responde antes da turma",
 };
 
 /**
@@ -668,7 +708,7 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
   );
 }
 
-/* ---------- H3 · Quem usou power-up: a titã na muralha ---------- */
+/* ---------- H3 · Quem usou power-up: a titã na muralha (Dobro ou nada) ou o empurrão (Sua vez!) ---------- */
 
 /** As outras Aquas da cena: quem está na sala, menos quem usou, as de mais pontos primeiro. */
 const NA_CENA_DA_TITA = 4;
@@ -677,13 +717,15 @@ function CenasDeQuemUsou({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfes
   // os roteiros ficam fixos enquanto a tela existe (o estado muda quando alguém entra ou sai)
   const [roteiros] = useState(() =>
     e.usaram.map((u) =>
-      roteiroDaTita(
-        u.apelido,
-        u.poder,
-        classificar(e.alunos.filter((a) => a.conectado && a.id !== u.id))
-          .slice(0, NA_CENA_DA_TITA)
-          .map((a) => a.apelido),
-      ),
+      // o "Sua vez!" tem a cena do empurrão (H3c); o Dobro ou nada, a titã na muralha (H3a v2)
+      u.poder === "suavez" && u.sorteada
+        ? roteiroDoEmpurrao(u.apelido, u.sorteada.apelido)
+        : roteiroDaTita(
+            u.apelido,
+            classificar(e.alunos.filter((a) => a.conectado && a.id !== u.id))
+              .slice(0, NA_CENA_DA_TITA)
+              .map((a) => a.apelido),
+          ),
     ),
   );
   const seguir = useCallback(() => prof.proxima(), [prof]);

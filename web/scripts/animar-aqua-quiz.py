@@ -525,12 +525,11 @@ PALCO = (183, 63)
 G = 4                       # o pixel da titã, em células do palco
 TOPO_MURO = 33              # a primeira linha da muralha (as ameias ficam em 31 e 32)
 CHAO_PALCO = 57
-CEU = {"dobro": ("#FFF1E3", "#FFE6CF", "#FFD9B8"), "bagunca": ("#EAF8FA", "#D3F2F5", "#BDEBF0")}
-SIMB = {"dobro": ("#CE6A1F", "#FF9F55"), "bagunca": ("#0E7C86", "#3FC3CE")}
+# só o Dobro ou nada usa a titã (o "Sua vez!" tem a cena do empurrão, decisão 24)
+CEU = {"dobro": ("#FFF1E3", "#FFE6CF", "#FFD9B8")}
+SIMB = {"dobro": ("#CE6A1F", "#FF9F55")}
 GLIFO = {
     "dobro": [".....XXX.", "X.X.....X", ".X....XX.", "X.X..X...", ".....XXXX"],   # × 2
-    "bagunca": ["....X....", ".....X...", "XXXXXXX..", ".....X...", "....X....", ".........",
-                "....X....", "...X.....", "..XXXXXXX", "...X.....", "....X...."],  # ⇄
 }
 PEDRA, REJUNTE, BORDA, RACHA = "#D1D1D6", "#AEAEB2", "#8E8E93", "#636366"
 CORPO_X = 91 - 8 * G        # o corpo (16 pixels da titã) centrado no palco
@@ -565,7 +564,7 @@ def rachaduras_do_muro():
 
 def titan(tipo, topo, amassa=0, dx=0, olho=None):
     """O corpo da titã (sem pernas e sem mãos: as mãos vêm depois da muralha, por cima dela)."""
-    olho = olho or ("meio" if tipo == "dobro" else "festa")
+    olho = olho or "meio"
     corpo = [(MAO_ESQ + dx + (x - OX) * G, topo + (y - OY) * G, w * G, h * G, c)
              for x, y, w, h, c in aqua(olho, None, None, amassa=amassa, pernas=())]
     return cortar(corpo, TOPO_MURO + 2)  # da muralha para baixo ela não aparece
@@ -638,23 +637,18 @@ def titan_sobe(k, tipo):
 
 
 def titan_olha(k, tipo):
-    """24 quadros, em laço: o vapor continua; no Dobro ou nada ela pisca e tamborila os dedos na
-    muralha (uma mão de cada vez); na bagunceira ela balança de um lado para o outro, aprontando."""
-    if tipo == "dobro":
-        olho = "fechado" if k in (16, 17) else "meio"
-        dx = 0
-        m = maos(MAOS_NO_MURO - G if k in (4, 5) else MAOS_NO_MURO, MAOS_NO_MURO - G if k in (10, 11) else MAOS_NO_MURO)
-    else:
-        olho, m = "festa", maos(MAOS_NO_MURO)
-        dx = G if 6 <= k < 12 else -G if 18 <= k < 24 else 0
-    return ceu(tipo) + glifo(tipo, forte=k < 3) + titan(tipo, -2, dx=dx, olho=olho) + vapor(k), rachaduras_do_muro() + m + pedrinhas(40)
+    """24 quadros, em laço: o vapor continua; ela pisca e tamborila os dedos na muralha (uma mão de
+    cada vez)."""
+    olho = "fechado" if k in (16, 17) else "meio"
+    m = maos(MAOS_NO_MURO - G if k in (4, 5) else MAOS_NO_MURO, MAOS_NO_MURO - G if k in (10, 11) else MAOS_NO_MURO)
+    return ceu(tipo) + glifo(tipo, forte=k < 3) + titan(tipo, -2, olho=olho) + vapor(k), rachaduras_do_muro() + m + pedrinhas(40)
 
 
 # No código a cena tem três camadas: o que fica atrás da muralha (céu, símbolo, a titã, o vapor),
 # a muralha parada (um desenho só, para o quadros.ts não repetir as pedras em todo quadro) e o que
 # fica na frente (rachaduras, mãos, poeira, pedrinhas). Para o Figma, as três juntas.
 anim("muralha", [muralha()], cena="codigo", grade=PALCO)
-for tipo in ("dobro", "bagunca"):
+for tipo in ("dobro",):
     for nome, fn, n, laco in (("sobe", titan_sobe, 36, False), ("olha", titan_olha, 24, True)):
         camadas = [fn(k, tipo) for k in range(n)]
         anim(f"titan_{nome}_{tipo}", [a + muralha() + f for a, f in camadas], laco=laco, cena="titan", grade=PALCO, codigo=False)

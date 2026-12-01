@@ -128,7 +128,7 @@ export function CriarSala({ onAbrir, abrindo, erro, onVoltar }: { onAbrir: (c: C
           </div>
           <div className={`mt-6 flex flex-wrap items-center gap-4 ${c.powerUps.ligados ? "" : "opacity-40"}`}>
             <CartaoDoPowerUp icone="×2" cor="laranja" titulo="Dobro ou nada" texto="Acertou: 2× os pontos. Errou: −500." />
-            <CartaoDoPowerUp icone="⇄" cor="aqua" titulo="Aqua bagunceira" texto="Troca as alternativas dos outros por 15 s." />
+            <CartaoDoPowerUp icone="!" cor="aqua" titulo="Sua vez!" texto="Outro aluno, sorteado, responde antes da turma." />
             <p className="max-w-[180px] text-[13px] text-text-subtle">A roleta sorteia um dos 3 primeiros e qual power-up ele leva.</p>
           </div>
         </Secao>

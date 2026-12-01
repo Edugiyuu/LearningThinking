@@ -40,13 +40,29 @@ export type FimDoAluno = {
   faltaram: number | null;
 };
 
+/**
+ * O que a turma fica sabendo de quem respondeu antes no "Sua vez!" (decisão 24): se errou, a
+ * resposta; se acertou, só que respondeu.
+ */
+export type Revelada = { apelido: string; como: "respondeu" } | { apelido: string; como: "errou"; resposta: Resposta } | { apelido: string; como: "nao-respondeu" };
+
+/**
+ * De quem é a vez nesta pergunta, do ponto de vista de um aluno (o "Sua vez!", decisão 24).
+ * "sua": responde primeiro, antes da turma (SV1); "esperando": outro aluno responde primeiro (SV2);
+ * "turma": agora a turma responde, vendo o que deu antes (SV3); "feita": já foi a vez dele e não
+ * responde de novo (SV4). `antes`: quem respondeu antes, na ordem.
+ */
+export type VezDoAluno = { tipo: "sua"; antes: Revelada[] } | { tipo: "esperando"; de: string; antes: Revelada[] } | { tipo: "turma"; antes: Revelada[] } | { tipo: "feita" };
+
 /** Do professor para o aluno. */
 export type MsgProfessor =
   | { tipo: "bem-vindo"; apelido: string; pontos: number; fase: "espera" | "no-meio" }
   | { tipo: "recusado"; motivo: string }
   | { tipo: "turma"; apelidos: string[] }
-  /** `poder`: o power-up do próprio aluno nesta pergunta; `bagunca`: de quem é a Aqua bagunceira que bagunça a tela dele */
-  | { tipo: "pergunta"; indice: number; perguntas: number; modelo: string; semente: number; tempo: number; restante: number; poder: PowerUp | null; bagunca: string | null }
+  /** `poder`: o power-up do próprio aluno nesta pergunta; `vez`: com o "Sua vez!", de quem é a vez (null: todos respondem) */
+  | { tipo: "pergunta"; indice: number; perguntas: number; modelo: string; semente: number; tempo: number; restante: number; poder: PowerUp | null; vez: VezDoAluno | null }
+  /** a vez mudou no "Sua vez!": o relógio recomeça (`restante`) */
+  | { tipo: "vez"; indice: number; vez: VezDoAluno; restante: number }
   /** o inventário (as caixas), qual está separada para a próxima pergunta e se dá para usar agora */
   | { tipo: "poderes"; caixas: PowerUp[]; escolhida: number | null; podeUsar: boolean }
   /** a roleta caiu neste aluno (PU1) */
@@ -97,6 +113,6 @@ export function lerMsgAluno(x: unknown): MsgAluno | null {
 /** Confere uma mensagem que chegou do professor (o aluno só confia no formato). */
 export function lerMsgProfessor(x: unknown): MsgProfessor | null {
   if (!ehObjeto(x) || typeof x.tipo !== "string") return null;
-  const tipos = ["bem-vindo", "recusado", "turma", "pergunta", "tempo", "recebida", "progresso", "resultado", "fim", "fechada", "poderes", "ganhou"];
+  const tipos = ["bem-vindo", "recusado", "turma", "pergunta", "tempo", "recebida", "progresso", "resultado", "fim", "fechada", "poderes", "ganhou", "vez"];
   return tipos.includes(x.tipo) ? (x as MsgProfessor) : null;
 }

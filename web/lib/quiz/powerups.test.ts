@@ -1,8 +1,8 @@
-// Os power-ups (ADR-0040, decisões 8, 12, 15, 20 a 23): a regra, e a sala inteira sem rede.
+// Os power-ups (ADR-0040, decisões 8, 12, 15, 20 a 24): a regra, e a sala inteira sem rede.
 
 import { SalaDoAluno } from "./aluno";
 import type { Pergunta, Resposta } from "./perguntas";
-import { CAIXAS, ordemBagunceira, pontosComPoder, somar, sortearRoleta, temRoleta } from "./powerups";
+import { CAIXAS, pontosComPoder, somar, sortearRoleta, sortearVez, temRoleta } from "./powerups";
 import { SalaDoProfessor, type Conexao } from "./professor";
 import { montarPlano, type Config } from "./quiz";
 import { lerMsgAluno } from "./sala";
@@ -56,7 +56,7 @@ test("o Dobro ou nada: 2× no acerto, −500 no erro (e sem resposta), e o total
   expect(pontosComPoder(true, 900, "dobro")).toBe(1800);
   expect(pontosComPoder(false, 0, "dobro")).toBe(-500);
   expect(pontosComPoder(false, 0, null)).toBe(0);
-  expect(pontosComPoder(true, 900, "bagunca")).toBe(900);
+  expect(pontosComPoder(true, 900, "suavez")).toBe(900);
   expect(somar(1200, -500)).toEqual({ total: 700, ganhou: -500 });
   expect(somar(300, -500)).toEqual({ total: 0, ganhou: -300 });
 });
@@ -79,15 +79,16 @@ test("a roleta sorteia entre os 3 primeiros e pula quem está com as 3 caixas ch
   expect(r.candidatos.map((x) => x.id)).toEqual(["b", "c"]); // a Duda (4ª) não entra no lugar da Ana
   expect(r.ganhador).toBe("b");
   expect(r.poder).toBe("dobro");
-  expect(sortearRoleta(lista, cheio, () => 0.99)!).toMatchObject({ ganhador: "c", poder: "bagunca" });
+  expect(sortearRoleta(lista, cheio, () => 0.99)!).toMatchObject({ ganhador: "c", poder: "suavez" });
   expect(sortearRoleta(lista.slice(0, 1), cheio)).toBeNull();
 });
 
-test("a Aqua bagunceira troca as alternativas de lugar, sem perder nenhuma", () => {
-  expect(ordemBagunceira(4, 7, 0)).toEqual([0, 1, 2, 3]);
-  for (let passos = 1; passos <= 3; passos++) expect([...ordemBagunceira(4, 7, passos)].sort()).toEqual([0, 1, 2, 3]);
-  expect(ordemBagunceira(4, 7, 1)).not.toEqual([0, 1, 2, 3]);
-  expect(ordemBagunceira(4, 7, 9)).toEqual(ordemBagunceira(4, 7, 3)); // depois de 15 s para de trocar
+test("o sorteio do Sua vez!: nunca quem usou, nem quem já foi sorteado; sem ninguém, null", () => {
+  expect(sortearVez(["m", "t", "l"], "m", [], () => 0)).toBe("t");
+  expect(sortearVez(["m", "t", "l"], "m", ["t"], () => 0)).toBe("l");
+  expect(sortearVez(["m", "t", "l"], "t", [], () => 0.99)).toBe("l");
+  expect(sortearVez(["m"], "m", [])).toBeNull();
+  expect(sortearVez(["m", "t"], "m", ["t"])).toBeNull();
 });
 
 test("a sala inteira: roleta, guardar, pedir para usar, a cena de quem usou e o Dobro ou nada valendo", () => {
@@ -146,25 +147,139 @@ test("a sala inteira: roleta, guardar, pedir para usar, a cena de quem usou e o 
   expect(mari.estado().resultado).toMatchObject({ certo: false, poder: "dobro", ganhou: depois.pontos - antes });
 });
 
-test("a Aqua bagunceira bagunça a tela dos outros, não a de quem usou", () => {
-  const { prof, entrar } = montar(CONFIG, () => 0.99); // a roleta cai no último candidato, com a bagunceira
+/** Um sorteio na ordem dada (a roleta e o "Sua vez!" usam o mesmo). */
+const naOrdem = (...valores: number[]) => () => valores.shift() ?? 0;
+
+/** Mari, Theo e Lu; a roleta depois da pergunta 2 dá o "Sua vez!" para a Mari, que usa. */
+function comSuaVez(sorteioDaVez: number) {
+  const s = montar(CONFIG, naOrdem(0, 0.99, sorteioDaVez));
+  const mari = s.entrar("m", "Mari");
+  const theo = s.entrar("t", "Theo");
+  const lu = s.entrar("l", "Lu");
+  const { prof } = s;
+  prof.comecar();
+  for (const i of [0, 1]) {
+    mari.responder(certa(prof.perguntaDe(i)));
+    (i === 0 ? theo : lu).responder(certa(prof.perguntaDe(i)));
+    (i === 0 ? lu : theo).responder(errada(prof.perguntaDe(i)));
+    prof.proxima();
+  }
+  expect(prof.estado().roleta).toMatchObject({ ganhador: "m", poder: "suavez" });
+  prof.entregar();
+  mari.usar(0);
+  prof.proxima(); // a cena do empurrão
+  return { ...s, mari, theo, lu };
+}
+
+test("o Sua vez!: quem foi sorteado responde sozinho; errou, a turma vê; a turma responde depois", () => {
+  const { prof, mari, theo, lu, forjar } = comSuaVez(0); // o sorteio cai no Theo
+  expect(prof.estado().fase).toBe("usaram");
+  expect(prof.estado().usaram).toEqual([{ id: "m", apelido: "Mari", poder: "suavez", sorteada: { id: "t", apelido: "Theo" } }]);
+  prof.proxima(); // a pergunta 3
+
+  // a vez do Theo: só ele responde; a turma espera, sem botões
+  const p = prof.perguntaDe(2);
+  expect(theo.estado().pergunta!.vez).toEqual({ tipo: "sua", antes: [] });
+  expect(mari.estado().pergunta!.vez).toEqual({ tipo: "esperando", de: "Theo", antes: [] });
+  expect(lu.estado().pergunta!.vez).toEqual({ tipo: "esperando", de: "Theo", antes: [] });
+  mari.responder(certa(p)); // a tela não deixa
+  forjar("l", { tipo: "resposta", indice: 2, resposta: certa(p), segundos: 1 }); // nem pelo DevTools
+  expect(prof.estado().alunos.every((a) => a.respostas[2]!.segundos === null)).toBe(true);
+  expect(prof.estado().vez.atual).toBe(0);
+
+  // o Theo erra: a turma vê a resposta dele e agora responde; ele não responde de novo
+  theo.responder(errada(p));
+  const erro = { apelido: "Theo", como: "errou", resposta: errada(p) };
+  expect(mari.estado().pergunta!.vez).toEqual({ tipo: "turma", antes: [erro] });
+  expect(theo.estado().pergunta!.vez).toEqual({ tipo: "feita" });
+  expect(theo.estado().fase).toBe("enviada");
+  expect(prof.estado().vez.fila[0]).toMatchObject({ id: "t", como: "errou" });
+  expect(prof.estado()).toMatchObject({ responderam: 0, participando: 2 }); // a turma, sem o Theo
+  forjar("t", { tipo: "resposta", indice: 2, resposta: certa(p), segundos: 1 });
+  mari.responder(certa(p));
+  lu.responder(certa(p));
+  expect(prof.estado().fase).toBe("resultado");
+  expect(theo.estado().resultado).toMatchObject({ certo: false, ganhou: 0 });
+  expect(mari.estado().resultado!.certo).toBe(true);
+});
+
+test("o Sua vez!: se acertar, a turma só sabe que respondeu; se o tempo da vez acabar, a turma segue", () => {
+  const a = comSuaVez(0);
+  a.prof.proxima();
+  a.theo.responder(certa(a.prof.perguntaDe(2)));
+  expect(a.mari.estado().pergunta!.vez).toEqual({ tipo: "turma", antes: [{ apelido: "Theo", como: "respondeu" }] });
+  expect(JSON.stringify(a.lu.estado().pergunta)).not.toContain("resposta\":{"); // a resposta certa não vai para a turma
+
+  const b = comSuaVez(0.99); // o sorteio cai na Lu
+  b.prof.proxima();
+  expect(b.lu.estado().pergunta!.vez).toEqual({ tipo: "sua", antes: [] });
+  b.passar(60_000);
+  b.prof.tique(); // o tempo da vez acabou: passa para a turma, com o tempo inteiro de novo
+  expect(b.prof.estado().fase).toBe("pergunta");
+  expect(b.mari.estado().pergunta!.vez).toEqual({ tipo: "turma", antes: [{ apelido: "Lu", como: "nao-respondeu" }] });
+  expect(b.lu.estado().fase).toBe("enviada");
+  b.mari.responder(certa(b.prof.perguntaDe(2)));
+  b.theo.responder(certa(b.prof.perguntaDe(2)));
+  expect(b.prof.estado().fase).toBe("resultado");
+  expect(b.mari.estado().resultado!.ganhou).toBe(1000); // a rapidez conta do começo da vez da turma
+});
+
+test("o Sua vez! sem ninguém para sortear volta para a caixa", () => {
+  const { prof, entrar } = montar(CONFIG, naOrdem(0, 0.99));
   const mari = entrar("m", "Mari");
-  const theo = entrar("t", "Theo");
   prof.comecar();
   mari.responder(certa(prof.perguntaDe(0)));
-  theo.responder(certa(prof.perguntaDe(0)));
   prof.proxima();
   mari.responder(certa(prof.perguntaDe(1)));
-  theo.responder(errada(prof.perguntaDe(1)));
   prof.proxima();
-  expect(prof.estado().roleta).toMatchObject({ ganhador: "t", poder: "bagunca" });
   prof.entregar();
+  mari.usar(0);
+  prof.proxima(); // sem cena: direto para a pergunta 3, e o power-up continua na caixa
+  expect(prof.estado().fase).toBe("pergunta");
+  expect(mari.estado().poderes.caixas).toEqual(["suavez"]);
+  expect(mari.estado().pergunta!.vez).toBeNull();
+});
+
+test("dois Sua vez! antes da mesma pergunta: duas pessoas sorteadas, uma depois da outra", () => {
+  // roleta 1: Mari ganha o Sua vez! e guarda; roleta 2: Theo ganha outro; os dois usam
+  const { prof, entrar } = montar(CONFIG, naOrdem(0, 0.99, 0.5, 0.99, 0.99, 0));
+  const mari = entrar("m", "Mari");
+  const theo = entrar("t", "Theo");
+  const lu = entrar("l", "Lu");
+  prof.comecar();
+  for (const i of [0, 1, 2, 3]) {
+    mari.responder(certa(prof.perguntaDe(i)));
+    theo.responder(i === 1 ? errada(prof.perguntaDe(i)) : certa(prof.perguntaDe(i)));
+    lu.responder(errada(prof.perguntaDe(i)));
+    if (i === 3) break;
+    prof.proxima();
+    if (prof.estado().fase === "roleta") prof.proxima(); // entrega e segue
+  }
+  expect(prof.estado().fase).toBe("resultado"); // a pergunta 4 acabou; a roleta 2 ainda não girou
+  prof.proxima();
+  expect(prof.estado().roleta).toMatchObject({ ganhador: "t", poder: "suavez" });
+  prof.entregar();
+  mari.usar(0);
   theo.usar(0);
-  prof.proxima(); // a cena do Theo
-  prof.proxima(); // a pergunta 3
-  expect(mari.estado().pergunta!.bagunca).toBe("Theo");
-  expect(theo.estado().pergunta!.bagunca).toBeNull();
-  expect(theo.estado().pergunta!.poder).toBe("bagunca");
+  prof.proxima();
+  // a Mari sorteia a Lu; o Theo sorteia entre quem sobrou (não a Lu de novo, nem ele): a Mari
+  expect(prof.estado().usaram.map((u) => [u.apelido, u.sorteada?.apelido])).toEqual([
+    ["Mari", "Lu"],
+    ["Theo", "Mari"],
+  ]);
+  prof.proxima();
+  const p = prof.perguntaDe(4);
+  expect(lu.estado().pergunta!.vez).toEqual({ tipo: "sua", antes: [] });
+  expect(mari.estado().pergunta!.vez).toEqual({ tipo: "esperando", de: "Lu", antes: [] });
+  lu.responder(errada(p));
+  // a segunda sorteada já vê o erro da primeira
+  const erro = { apelido: "Lu", como: "errou", resposta: errada(p) };
+  expect(mari.estado().pergunta!.vez).toEqual({ tipo: "sua", antes: [erro] });
+  expect(theo.estado().pergunta!.vez).toEqual({ tipo: "esperando", de: "Mari", antes: [erro] });
+  mari.responder(certa(p));
+  expect(theo.estado().pergunta!.vez).toEqual({ tipo: "turma", antes: [erro, { apelido: "Mari", como: "respondeu" }] });
+  theo.responder(certa(p));
+  expect(prof.estado().fase).toBe("resultado");
 });
 
 test("sem power-up ligado, a roleta nunca gira e ninguém usa nada", () => {

@@ -4,7 +4,7 @@
 
 import { gerarPergunta, type Pergunta, type Resposta } from "./perguntas";
 import type { PowerUp } from "./powerups";
-import type { FimDoAluno, MsgAluno, MsgProfessor, ResultadoDoAluno } from "./sala";
+import type { FimDoAluno, MsgAluno, MsgProfessor, ResultadoDoAluno, VezDoAluno } from "./sala";
 
 export type FaseDoAluno =
   | "conectando" // procurando a sala
@@ -28,9 +28,12 @@ export type PerguntaNaTela = {
   apareceu: number;
   /** o power-up do aluno nesta pergunta (PU2) */
   poder: PowerUp | null;
-  /** de quem é a Aqua bagunceira que troca as alternativas aqui (PU3) */
-  bagunca: string | null;
+  /** o "Sua vez!" (decisão 24): de quem é a vez agora (null: todos respondem juntos) */
+  vez: VezDoAluno | null;
 };
+
+/** Dá para responder agora? Não quando outro aluno responde primeiro, nem depois da própria vez. */
+export const podeResponderNaVez = (vez: VezDoAluno | null) => vez === null || vez.tipo === "sua" || vez.tipo === "turma";
 
 /** O inventário, como o professor mandou (a tela só mostra: quem decide é a aba do professor). */
 export type Poderes = { caixas: PowerUp[]; escolhida: number | null; podeUsar: boolean };
@@ -124,8 +127,10 @@ export class SalaDoAluno {
           return; // modelo que esta versão do site não conhece
         }
         // quem volta no meio da pergunta mantém o tempo que faltava
+        const vez = msg.vez ?? null;
         this.mudar({
-          fase: "pergunta",
+          // já foi a vez dele no "Sua vez!" (voltou depois de cair): espera a turma
+          fase: vez?.tipo === "feita" ? "enviada" : "pergunta",
           noMeio: false,
           pergunta: {
             indice: msg.indice,
@@ -135,13 +140,22 @@ export class SalaDoAluno {
             prazo: agora + msg.restante * 1000,
             apareceu: agora - (msg.tempo - msg.restante) * 1000,
             poder: msg.poder ?? null,
-            bagunca: msg.bagunca ?? null,
+            vez,
           },
           resposta: null,
           progresso: null,
           resultado: null,
           ganhou: null,
         });
+        break;
+      }
+      case "vez": {
+        // a vez mudou: o relógio recomeça; quem já respondeu na vez dele fica esperando a turma
+        const p = this.e.pergunta;
+        if (p?.indice !== msg.indice) break;
+        const agora = this.agora();
+        const pergunta = { ...p, vez: msg.vez, prazo: agora + msg.restante * 1000, apareceu: agora - (p.tempo - msg.restante) * 1000 };
+        this.mudar({ pergunta, fase: msg.vez.tipo === "feita" ? "enviada" : this.e.fase });
         break;
       }
       case "tempo":
@@ -189,7 +203,7 @@ export class SalaDoAluno {
   /** Manda a resposta. Não dá para mudar depois (como no Figma). */
   responder(resposta: Resposta) {
     const p = this.e.pergunta;
-    if (this.e.fase !== "pergunta" || !p) return;
+    if (this.e.fase !== "pergunta" || !p || !podeResponderNaVez(p.vez)) return;
     const segundos = Math.round(((this.agora() - p.apareceu) / 1000) * 10) / 10;
     this.enviar({ tipo: "resposta", indice: p.indice, resposta, segundos });
     // a tela já mostra "enviada"; o professor confirma com "recebida"

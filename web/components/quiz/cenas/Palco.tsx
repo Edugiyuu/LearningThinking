@@ -164,14 +164,15 @@ export const Palco = memo(function Palco({
                   {naAqua(a.id).map(coisa)}
                 </g>
                 {!a.semNome && (
-                  // a titã (palco inteiro) tem o nome no meio, um pouco maior, na mesma linha dos outros
+                  // a titã (palco inteiro) tem o nome no meio, um pouco maior, na mesma linha dos outros;
+                  // a sorteada do "Sua vez!" também tem o nome maior, debaixo do holofote
                   <text
                     data-alvo={`${a.id}-nome`}
                     x={a.palco ? LARG / 2 : 15 * U}
                     y={(a.palco ? TOPO_DO_QUADRO : 0) + Math.min(25 * U + 14, ALT - 10 - TOPO_DO_QUADRO)}
                     textAnchor="middle"
                     fontWeight={700}
-                    fontSize={a.palco ? 24 : 18}
+                    fontSize={a.palco || a.nomeGrande ? 24 : 18}
                     style={{ fill: "var(--nome)" }}
                   >
                     {a.apelido}

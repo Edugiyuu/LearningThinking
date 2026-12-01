@@ -37,6 +37,8 @@ export type Ator = {
   palco?: boolean;
   /** sem o apelido embaixo (a muralha) */
   semNome?: boolean;
+  /** o apelido maior (a sorteada do "Sua vez!", debaixo do holofote) */
+  nomeGrande?: boolean;
 };
 
 /** O que não é Aqua: plaquinhas, estrelas, o risco do samurai, o X de luz. */
@@ -89,6 +91,11 @@ export class Roteiro {
     const quadro = inicio.includes(":") ? (inicio as Quadro) : primeiroQuadro(inicio as Animacao);
     this.atores.push({ id, apelido, cor: corDoApelido(apelido), x: 0, quadro, palco: true, semNome: !apelido });
     return id;
+  }
+  /** o apelido desse ator sai maior */
+  destacarNome(id: string) {
+    const a = this.atores.find((x) => x.id === id);
+    if (a) a.nomeGrande = true;
   }
   coisa(c: Coisa) {
     this.coisas.push(c);

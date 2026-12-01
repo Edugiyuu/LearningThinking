@@ -10,8 +10,9 @@ import { textoDaCerta, textoDaResposta, type Resposta } from "@/lib/quiz/pergunt
 import { TAMANHO_DO_CODIGO, codigoValido, juntarNomes, normalizarCodigo } from "@/lib/quiz/quiz";
 import { APELIDO_MAX, limparApelido } from "@/lib/quiz/sala";
 import { BarraDeTempo, ChipAssunto, ordinal, segundosAte, useAgora } from "./comum";
-import { AvisoDaBagunca, CartaoDoPoder, Inventario, SeloDoDobro } from "./PowerUps";
-import { Responder, faltaDaBagunca, oQueResponder, type Bagunca } from "./Responder";
+import { AquaDaAnimacao } from "./cenas/AquaDaAnimacao";
+import { CartaoDoPoder, Inventario, SeloDaVez, SeloDoDobro, textoDaRevelada } from "./PowerUps";
+import { Responder, oQueResponder, type Riscada } from "./Responder";
 
 // Quiz ao vivo (ADR-0034): o aluno, no computador (telas D1–D6 do Figma). A pergunta fica no
 // projetor; aqui ele só responde, vendo onde a resposta entra.
@@ -268,8 +269,18 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
   const restante = segundosAte(pt.prazo, agora);
   const acabou = restante === 0;
   const p = pt.pergunta;
-  const bagunca: Bagunca | undefined = pt.bagunca ? { de: pt.bagunca, chave: `${e.apelido}:${pt.indice}`, apareceu: pt.apareceu } : undefined;
-  const faltaBagunca = bagunca && p.forma.tipo !== "numero" ? faltaDaBagunca(bagunca, agora) : 0;
+  const vez = pt.vez;
+  // o "Sua vez!" (decisão 24): quem respondeu antes e errou fica riscado
+  const antes = vez && vez.tipo !== "feita" ? vez.antes : [];
+  const riscadas: Riscada[] = antes.flatMap((x) => (x.como === "errou" ? [{ resposta: x.resposta, apelido: x.apelido }] : []));
+  const seloDaVez =
+    vez?.tipo === "sua"
+      ? [...antes.map((x) => textoDaRevelada(p, x)), "! Sua vez · você responde primeiro, antes da turma"].join(" · ")
+      : vez?.tipo === "esperando"
+        ? [...antes.map((x) => textoDaRevelada(p, x)), `${vez.de} responde primeiro · espere a sua vez`].join(" · ")
+        : vez?.tipo === "turma"
+          ? `${antes.map((x) => textoDaRevelada(p, x)).join(" · ")} · agora é a sua vez`
+          : null;
 
   const topo = (
     <header className="sticky top-0 z-10 bg-white">
@@ -288,15 +299,22 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
     </header>
   );
 
+  // SV4: quem foi sorteado no "Sua vez!" e já teve a vez dele
+  const foiAVez = vez?.tipo === "sua" || vez?.tipo === "feita";
   if (e.fase === "enviada")
     return (
       <div className="flex min-h-dvh flex-col">
         {topo}
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
           <AquaAnimada momento="pensando" unidade={8} rotulo="A Aqua pensando" />
-          <h1 className="text-3xl font-bold">Resposta enviada ✓</h1>
+          <h1 className="text-3xl font-bold">{foiAVez && !e.resposta ? "O tempo da sua vez acabou" : "Resposta enviada ✓"}</h1>
           {/* a resposta não aparece aqui: o colega do lado não copia (ADR-0040, seção 2) */}
-          <p className="mt-4 text-text-muted">Esperando o tempo acabar…</p>
+          <p className="mt-4 text-text-muted">{foiAVez ? "Agora a turma responde…" : "Esperando o tempo acabar…"}</p>
+          {foiAVez && (
+            <p className="text-sm text-text-subtle">
+              {e.resposta ? "Os seus pontos saem dessa resposta; você não responde de novo." : "Você não respondeu na sua vez e não responde de novo."}
+            </p>
+          )}
           {e.progresso && (
             <p className="text-sm text-text-subtle">
               {e.progresso.responderam} de {e.progresso.de} já responderam
@@ -314,15 +332,34 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
         <div>
           <p className="text-[15px] font-semibold text-aqua-ink">A pergunta está no projetor. Aqui você responde.</p>
           <h1 className="mt-1 text-[28px] leading-snug font-semibold">{oQueResponder(p)}</h1>
-          {(pt.poder === "dobro" || faltaBagunca > 0) && (
+          {(pt.poder === "dobro" || seloDaVez) && (
             <div className="mt-3 flex flex-col gap-2">
               {pt.poder === "dobro" && <SeloDoDobro />}
-              {bagunca && faltaBagunca > 0 && <AvisoDaBagunca de={bagunca.de} faltam={faltaBagunca} />}
+              {seloDaVez && <SeloDaVez texto={seloDaVez} />}
             </div>
           )}
         </div>
-        {acabou && <p className="rounded-xl bg-[#FFF4E8] px-4 py-3 font-semibold text-[#CE6A1F]">O tempo acabou. Espere o resultado.</p>}
-        <Responder p={p} desligado={acabou} onResponder={onResponder} bagunca={bagunca} />
+        {vez?.tipo === "esperando" ? (
+          // SV2: a turma espera quem foi sorteado, sem botões
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <AquaDaAnimacao anim="nervosa" apelido={vez.de} unidade={5} rotulo={`A Aqua de ${vez.de}, nervosa`} />
+            <span className="text-2xl font-bold">{vez.de}</span>
+            <p className="mt-6 text-[15px] text-text-muted">
+              Se {vez.de} errar, você vê a resposta antes de responder. Se acertar, você só fica sabendo que respondeu.
+            </p>
+          </div>
+        ) : (
+          <>
+            {acabou && <p className="rounded-xl bg-[#FFF4E8] px-4 py-3 font-semibold text-[#CE6A1F]">O tempo acabou. Espere o resultado.</p>}
+            <Responder
+              p={p}
+              desligado={acabou}
+              onResponder={onResponder}
+              riscadas={riscadas}
+              dica={vez?.tipo === "sua" ? "A turma espera a sua resposta. Se errar, todo mundo vê o que você escolheu; se acertar, ninguém fica sabendo." : undefined}
+            />
+          </>
+        )}
       </main>
     </div>
   );

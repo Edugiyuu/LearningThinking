@@ -3,7 +3,7 @@
 // Os textos não usam "o"/"a" antes do apelido: o quiz não sabe o gênero de ninguém.
 
 import type { Cena } from "@/lib/quiz/cenas";
-import type { PowerUp } from "@/lib/quiz/powerups";
+import { PERDE_NO_DOBRO } from "@/lib/quiz/powerups";
 import { ordinal } from "../comum";
 import { ANIMACOES, FPS } from "./quadros";
 import { CINZA_PLAQUINHA, Estrela, LARG, MeiaPlaquinha, Plaquinha, Roteiro, TOPO_DO_QUADRO, U, primeiroQuadro } from "./roteiro";
@@ -329,7 +329,7 @@ function counter(c: Extract<Cena, { tipo: "counter" }>): Roteiro {
 }
 
 /* ---------- H3 · Quem usou o power-up: a titã na muralha (decisão 19) ---------- */
-// Quem usou aparece gigante atrás da muralha, só a cabeça e as mãos por cima (titan_sobe →
+// O Dobro ou nada. Quem usou aparece gigante atrás da muralha, só a cabeça e as mãos por cima (titan_sobe →
 // titan_olha). As outras, no chão na frente da muralha, olham para cima, levam o susto quando as
 // mãos batem e ficam com medo. Três camadas: atrás da muralha, a muralha parada, na frente dela.
 
@@ -338,22 +338,19 @@ const COLUNAS_COM_MEDO = [26, 131, 2, 153];
 /** O quadro em que as mãos da titã batem na muralha (titan_sobe). */
 const BATE = 23 / FPS;
 
-export function roteiroDaTita(quem: string, poder: PowerUp, outros: string[]): Roteiro {
-  const titulo = poder === "dobro" ? `${quem} usou o Dobro ou nada!` : `${quem} soltou a Aqua bagunceira!`;
-  const subtitulo =
-    poder === "dobro" ? "Na próxima pergunta: se acertar, 2× os pontos · se errar, −500" : "Na próxima pergunta, as alternativas de todos os outros trocam de lugar a cada 5 s, por 15 s";
-  const r = new Roteiro(2.6, titulo, subtitulo);
-  const atras = r.fundo("tita", quem, `titan_sobe_${poder}_atras`);
+export function roteiroDaTita(quem: string, outros: string[]): Roteiro {
+  const r = new Roteiro(2.6, `${quem} usou o Dobro ou nada!`, `Na próxima pergunta: se acertar, 2× os pontos · se errar, −${PERDE_NO_DOBRO}`);
+  const atras = r.fundo("tita", quem, "titan_sobe_dobro_atras");
   r.fundo("muralha", "", "muralha");
-  const frente = r.fundo("tita-frente", "", `titan_sobe_${poder}_frente`);
+  const frente = r.fundo("tita-frente", "", "titan_sobe_dobro_frente");
   const medrosas = outros.slice(0, COLUNAS_COM_MEDO.length).map((apelido, i) => r.ator(`o${i}`, apelido, COLUNAS_COM_MEDO[i], "parada", COLUNAS_COM_MEDO[i] > 91));
 
   // a titã sobe de trás da muralha e bate as mãos nela; depois fica olhando (em laço)
-  const sobe = ANIMACOES[`titan_sobe_${poder}_atras`].sequencia.length / FPS;
-  r.animar(0, atras, `titan_sobe_${poder}_atras`);
-  r.animar(0, frente, `titan_sobe_${poder}_frente`);
-  r.animar(sobe, atras, `titan_olha_${poder}_atras`);
-  r.animar(sobe, frente, `titan_olha_${poder}_frente`);
+  const sobe = ANIMACOES.titan_sobe_dobro_atras.sequencia.length / FPS;
+  r.animar(0, atras, "titan_sobe_dobro_atras");
+  r.animar(0, frente, "titan_sobe_dobro_frente");
+  r.animar(sobe, atras, "titan_olha_dobro_atras");
+  r.animar(sobe, frente, "titan_olha_dobro_frente");
   r.tremer(0.1, 0.4); // o chão treme antes de ela aparecer
   r.tremer(BATE, 0.25); // as mãos batem
 
@@ -363,5 +360,40 @@ export function roteiroDaTita(quem: string, poder: PowerUp, outros: string[]): R
     r.animar(BATE, m, "susto");
     r.animar(BATE + ANIMACOES.susto.sequencia.length / FPS, m, "medo", undefined, i * 5);
   });
+  return r;
+}
+
+/* ---------- H3c · "Sua vez!": quem usou empurra a sorteada para a frente (decisão 24) ---------- */
+// A sorteada está parada no meio do palco; quem usou entra correndo pela esquerda e empurra. A
+// sorteada sai tropeçando até debaixo do holofote, que acende quando ela freia, e fica nervosa,
+// olhando para os lados. Quem usou fica para trás, dando tchau.
+
+/** Onde a sorteada para: o meio dela fica no centro do holofote (coluna 120 do palco). */
+const DEBAIXO_DO_HOLOFOTE = 105;
+/** O quadro de "empurra" em que o corpo encosta na sorteada (o borrão). */
+const ENCOSTA = 4 / FPS;
+
+export function roteiroDoEmpurrao(quem: string, sorteada: string): Roteiro {
+  const r = new Roteiro(2.6, `${quem} usou o Sua vez!`, `${sorteada} responde a próxima pergunta primeiro, antes da turma`);
+  const luz = r.fundo("holofote", "", "holofote"); // atrás das Aquas
+  const s = r.ator("s", sorteada, 62, "parada");
+  const q = r.ator("q", quem, -30, "chute_corre");
+
+  // quem usou chega correndo e para encostada atrás da sorteada
+  const chega = 0.6;
+  r.animar(0, q, "chute_corre", chega);
+  r.mover(0, q, { x: 39 }, chega, "none");
+  r.animar(chega, q, "empurra"); // antecipação, o empurrão fazendo força e comemora
+  r.animar(chega + ANIMACOES.empurra.sequencia.length / FPS, q, "empurra_acena"); // fica dando tchau
+
+  // a sorteada leva o empurrão, sai tropeçando para a frente e freia debaixo do holofote
+  const empurrao = chega + ENCOSTA;
+  r.tremer(empurrao, 0.15);
+  r.animar(empurrao, s, "empurrada");
+  r.mover(empurrao + 2 / FPS, s, { x: DEBAIXO_DO_HOLOFOTE }, 0.45, "power2.out");
+  r.animar(empurrao + ANIMACOES.empurrada.sequencia.length / FPS, s, "nervosa");
+  // o holofote acende piscando quando ela freia (o quadro 14 de "empurrada")
+  r.animar(empurrao + 14 / FPS, luz, "holofote");
+  r.destacarNome(s);
   return r;
 }

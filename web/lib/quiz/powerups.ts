@@ -1,25 +1,21 @@
-// Os power-ups do quiz ao vivo (ADR-0040, seção 6 e decisões 8, 12, 15, 17, 19 a 23): as regras,
+// Os power-ups do quiz ao vivo (ADR-0040, seção 6 e decisões 8, 12, 15, 17, 19 a 24): as regras,
 // sem rede e sem tela. Quem guarda o inventário de cada aluno é a aba do professor (a "fonte da
 // verdade"); o computador do aluno só pede "usar a caixa N" e mostra o que o professor manda.
 
-import { sorteador } from "../treino";
-import { semearTexto } from "./numeros";
 import { classificar, type Config, type Pontuado } from "./quiz";
 
-export type PowerUp = "dobro" | "bagunca";
+/** "suavez": outro aluno, sorteado, responde a próxima pergunta antes da turma (decisão 24). */
+export type PowerUp = "dobro" | "suavez";
 
-export const POWERUPS: PowerUp[] = ["dobro", "bagunca"];
+export const POWERUPS: PowerUp[] = ["dobro", "suavez"];
 
-export const NOME_POWERUP: Record<PowerUp, string> = { dobro: "Dobro ou nada", bagunca: "Aqua bagunceira" };
+export const NOME_POWERUP: Record<PowerUp, string> = { dobro: "Dobro ou nada", suavez: "Sua vez!" };
 
 /** Quantas caixas o inventário tem (decisão 20). */
 export const CAIXAS = 3;
 
 /** Quem erra com o Dobro ou nada perde isso, sem o total ficar abaixo de 0 (decisão 12). */
 export const PERDE_NO_DOBRO = 500;
-
-/** A Aqua bagunceira troca duas alternativas a cada 5 s, 3 vezes (15 s). */
-export const BAGUNCA = { aCadaMs: 5000, trocas: 3 } as const;
 
 /**
  * Quanto a resposta vale com o power-up de quem respondeu. Sem resposta conta como erro no Dobro
@@ -63,18 +59,12 @@ export function sortearRoleta(lista: Pontuado[], caixasDe: (id: string) => numbe
 }
 
 /**
- * A ordem das alternativas na tela de quem pegou a Aqua bagunceira, depois de `passos` trocas:
- * a posição i mostra a alternativa ordem[i]. Cada troca junta duas que estavam no lugar certo
- * enquanto der. A semente é a da pergunta: dá a mesma ordem se a tela recarregar.
+ * O sorteio do "Sua vez!" (decisão 24): quem responde primeiro, entre quem está na sala, menos quem
+ * usou e quem já foi sorteado para a mesma pergunta. Sem ninguém para sortear, null (o power-up
+ * volta para a caixa).
  */
-export function ordemBagunceira(quantas: number, semente: number, passos: number): number[] {
-  const ordem = Array.from({ length: quantas }, (_, i) => i);
-  if (quantas < 2) return ordem;
-  const r = sorteador(semearTexto(`bagunca:${semente}`));
-  for (let p = 0; p < Math.min(passos, BAGUNCA.trocas); p++) {
-    const i = Math.floor(r() * quantas);
-    const j = (i + 1 + Math.floor(r() * (quantas - 1))) % quantas;
-    [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
-  }
-  return ordem;
+export function sortearVez(naSala: string[], quemUsou: string, jaSorteados: string[], aleatorio: () => number = Math.random): string | null {
+  const podem = naSala.filter((id) => id !== quemUsou && !jaSorteados.includes(id));
+  if (podem.length === 0) return null;
+  return podem[Math.min(podem.length - 1, Math.floor(aleatorio() * podem.length))];
 }

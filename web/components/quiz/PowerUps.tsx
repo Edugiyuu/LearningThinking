@@ -1,19 +1,23 @@
 "use client";
 
-// Os pedaços de tela dos power-ups (ADR-0040, decisões 19 a 23; PU1, PU1b v2, PU2, PU3 e os estados
-// das caixas no Figma). Só desenham: quem decide o que está em cada caixa é a aba do professor.
+// Os pedaços de tela dos power-ups (ADR-0040, decisões 19 a 24; PU1, PU1b v2, PU2, os estados das
+// caixas e os selos do "Sua vez!" no Figma). Só desenham: quem decide é a aba do professor.
 
 import type { Poderes } from "@/lib/quiz/aluno";
-import { BAGUNCA, CAIXAS, NOME_POWERUP, PERDE_NO_DOBRO, type PowerUp } from "@/lib/quiz/powerups";
+import { NOME_DIRECAO, textoDaResposta, type Pergunta, type Resposta } from "@/lib/quiz/perguntas";
+import { CAIXAS, NOME_POWERUP, PERDE_NO_DOBRO, type PowerUp } from "@/lib/quiz/powerups";
+import type { Revelada } from "@/lib/quiz/sala";
+import { AquaDaAnimacao } from "./cenas/AquaDaAnimacao";
+import { LETRAS } from "./comum";
 
 export const COR_DO_PODER: Record<PowerUp, { fundo: string; borda: string; simbolo: string }> = {
   dobro: { fundo: "#FFF4E8", borda: "#CE6A1F", simbolo: "×2" },
-  bagunca: { fundo: "#E6F8FA", borda: "#0E7C86", simbolo: "⇄" },
+  suavez: { fundo: "#E6F8FA", borda: "#0E7C86", simbolo: "!" },
 };
 
 export const EFEITO_DO_PODER: Record<PowerUp, string> = {
   dobro: `Acertou: 2× os pontos. Errou: −${PERDE_NO_DOBRO}.`,
-  bagunca: `As alternativas dos outros trocam de lugar a cada ${BAGUNCA.aCadaMs / 1000} s, por ${(BAGUNCA.aCadaMs / 1000) * BAGUNCA.trocas} s.`,
+  suavez: "Outro aluno, sorteado, responde a próxima pergunta antes da turma. Se errar, todo mundo vê a resposta.",
 };
 
 /** O cartão grande do power-up (PU1). */
@@ -85,11 +89,38 @@ export function SeloDoDobro() {
   );
 }
 
-/** PU3: o aviso da Aqua bagunceira de outro aluno, com quanto falta para ela parar. */
-export function AvisoDaBagunca({ de, faltam }: { de: string; faltam: number }) {
+/* ---------- O "Sua vez!" (decisão 24; SV1 a SV4, P3s, P3t e P3u no Figma) ---------- */
+
+const TEAL = "#0E7C86";
+
+/** A resposta como aparece para a turma: a letra da alternativa, o número ou Subir/Descer/Não mudar. */
+export function respostaCurta(p: Pergunta, r: Resposta): string {
+  if (r.tipo === "alternativa") return LETRAS[r.indice] ?? "?";
+  if (r.tipo === "linha") return NOME_DIRECAO[r.escolha];
+  return textoDaResposta(p, r);
+}
+
+/** "Theo respondeu B e errou", "Theo respondeu" (acertou: só isso) ou "Theo não respondeu". */
+export function textoDaRevelada(p: Pergunta, x: Revelada): string {
+  if (x.como === "errou") return `${x.apelido} respondeu ${respostaCurta(p, x.resposta)} e errou`;
+  if (x.como === "respondeu") return `${x.apelido} respondeu`;
+  return `${x.apelido} não respondeu`;
+}
+
+/** O selo teal do "Sua vez!" na pergunta (tela do aluno e projetor). `apelido`: a Aqua nervosa de quem responde. */
+export function SeloDaVez({ texto, apelido, projetado = false }: { texto: string; apelido?: string; projetado?: boolean }) {
   return (
-    <p className="w-fit rounded border border-[#0E7C86] bg-[#E6F8FA] px-4 py-1.5 text-[15px] font-bold text-[#0E7C86]">
-      ⇄ A Aqua bagunceira de {de} troca as alternativas a cada {BAGUNCA.aCadaMs / 1000} s · faltam {faltam} s
+    <p
+      className={`flex w-fit items-center gap-3 rounded border font-bold ${projetado ? "px-4 py-2 text-xl" : "px-4 py-1.5 text-[15px]"}`}
+      style={{ color: TEAL, borderColor: TEAL, background: COR_DO_PODER.suavez.fundo }}
+    >
+      {apelido && <AquaDaAnimacao anim="nervosa" apelido={apelido} unidade={2} />}
+      {texto}
     </p>
   );
+}
+
+/** "✗ Theo": quem marcou essa resposta e errou, do lado do botão riscado. */
+export function MarcaDoErro({ apelidos }: { apelidos: string[] }) {
+  return <span className="ml-auto shrink-0 text-lg font-bold text-[#B84040]">✗ {apelidos.join(", ")}</span>;
 }

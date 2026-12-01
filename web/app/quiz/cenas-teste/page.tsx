@@ -10,7 +10,8 @@ import gsap from "gsap";
 import type { Cena } from "@/lib/quiz/cenas";
 import type { NaFila } from "@/lib/quiz/quiz";
 import { CenasDaPergunta, SequenciaDeCenas } from "@/components/quiz/cenas/CenasDaPergunta";
-import { roteiroDaTita } from "@/components/quiz/cenas/cenas";
+import { roteiroDaTita, roteiroDoEmpurrao } from "@/components/quiz/cenas/cenas";
+import type { Roteiro } from "@/components/quiz/cenas/roteiro";
 
 /** Um aluno de mentira na fila do placar. */
 const aluno = (apelido: string, como: NaFila["como"], posicao = 1, antes: number | null = 2): NaFila => ({
@@ -24,8 +25,8 @@ const aluno = (apelido: string, como: NaFila["como"], posicao = 1, antes: number
 });
 const SEIS = ["Mari", "Theo", "Lu", "Kaká", "Bia_07", "Gabi"];
 
-/** `titas`: a cena de quem usou power-up (H3), que não sai do placar: quem usou e as outras. */
-const CENAS: Record<string, { nome: string; cenas: Cena[]; titas?: Parameters<typeof roteiroDaTita>[] }> = {
+/** `usou`: a cena de quem usou power-up (H3), que não sai do placar. */
+const CENAS: Record<string, { nome: string; cenas: Cena[]; usou?: () => Roteiro }> = {
   chute: {
     nome: "Chute",
     cenas: [{ tipo: "chute", quem: aluno("Mari", "acertou"), erraram: [aluno("Theo", "errou"), aluno("Lu", "errou")], dormindo: [aluno("Kaká", "sem-resposta")], nErraram: 2, nDormindo: 1 }],
@@ -55,8 +56,8 @@ const CENAS: Record<string, { nome: string; cenas: Cena[]; titas?: Parameters<ty
       { tipo: "samurai", quem: aluno("Theo", "acertou", 1, 2), passou: aluno("Mari", "errou", 2, 1), posicao: 1 },
     ],
   },
-  titaDobro: { nome: "Titã · Dobro ou nada", cenas: [], titas: [["Mari", "dobro", ["Duda", "Lu", "Kaká", "Theo"]]] },
-  titaBagunca: { nome: "Titã · bagunceira", cenas: [], titas: [["Theo", "bagunca", ["Duda", "Lu", "Kaká", "Mari"]]] },
+  titaDobro: { nome: "Titã · Dobro ou nada", cenas: [], usou: () => roteiroDaTita("Mari", ["Duda", "Lu", "Kaká", "Theo"]) },
+  empurrao: { nome: "Sua vez! · empurrão", cenas: [], usou: () => roteiroDoEmpurrao("Mari", "Theo") },
 };
 const VELOCIDADES = [1, 0.5, 0.25];
 
@@ -83,9 +84,10 @@ function Previa() {
 
   // estável: se mudasse a cada render, o Palco montaria a timeline de novo (ao trocar a velocidade, por exemplo)
   const deNovo = useCallback(() => setVez((v) => v + 1), []);
-  // os roteiros da titã só mudam quando a cena recomeça (senão a timeline monta de novo a cada render)
+  // os roteiros de quem usou só mudam quando a cena recomeça (senão a timeline monta de novo a cada render)
+  const usou = CENAS[qual].usou;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const titas = useMemo(() => CENAS[qual].titas?.map((a) => roteiroDaTita(...a)), [qual, vez]);
+  const titas = useMemo(() => (usou ? [usou()] : undefined), [qual, vez]);
 
   const escolher = (c: string) => {
     setQual(c);

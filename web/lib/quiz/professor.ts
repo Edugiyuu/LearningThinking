@@ -27,8 +27,8 @@ import {
   type NaFila,
   type Pontuado,
 } from "./quiz";
-import { CAIXAS, pontosComPoder, somar, sortearRoleta, temRoleta, type PowerUp, type Roleta } from "./powerups";
-import { ALUNOS_MAX, type MsgAluno, type MsgProfessor } from "./sala";
+import { CAIXAS, pontosComPoder, somar, sortearRoleta, sortearVez, temRoleta, type PowerUp, type Roleta } from "./powerups";
+import { ALUNOS_MAX, type MsgAluno, type MsgProfessor, type Revelada, type VezDoAluno } from "./sala";
 
 /** Uma conexão com o aparelho de um aluno: só sabe mandar mensagens. */
 export type Conexao = { id: string; enviar: (msg: MsgProfessor) => void };
@@ -51,13 +51,26 @@ export type AlunoNaSala = {
 
 /**
  * "contagem": o 3, 2, 1 antes de cada pergunta (P3c, ADR-0040); o `indice` já é o da pergunta que vem.
- * "roleta": a hora do power-up (H1, H2); "usaram": a cena da titã de quem usou (H3). As duas vêm
+ * "roleta": a hora do power-up (H1, H2); "usaram": a cena de quem usou (H3: a titã ou o empurrão). As duas vêm
  * depois do placar, com o `indice` ainda o da pergunta que acabou.
  */
 export type Fase = "espera" | "contagem" | "pergunta" | "resultado" | "roleta" | "usaram" | "fim";
 
-/** Quem usou power-up para a próxima pergunta (H3). */
-export type QuemUsou = { id: string; apelido: string; poder: PowerUp };
+/** Quem usou power-up para a próxima pergunta (H3). `sorteada`: no "Sua vez!", quem vai responder primeiro. */
+export type QuemUsou = { id: string; apelido: string; poder: PowerUp; sorteada?: { id: string; apelido: string } };
+
+/**
+ * Quem foi sorteado no "Sua vez!" (decisão 24) e como foi a vez dele: "esperando" (vem depois de
+ * outro sorteado), "respondendo" (é a vez dele agora), "acertou", "errou" ou "nao-respondeu".
+ */
+export type NaVez = {
+  id: string;
+  apelido: string;
+  /** quem usou o power-up */
+  deQuem: string;
+  como: "esperando" | "respondendo" | "acertou" | "errou" | "nao-respondeu";
+  resposta: Resposta | null;
+};
 
 export type GrupoDeResposta = { texto: string; quantos: number; certa: boolean; erro?: string };
 
@@ -98,7 +111,21 @@ export type EstadoDoProfessor = {
   roleta: (Roleta & { entregue: boolean }) | null;
   /** fase "usaram": quem usou power-up, na ordem em que as cenas tocam */
   usaram: QuemUsou[];
+  /**
+   * O "Sua vez!" na pergunta da vez: quem responde antes da turma, na ordem, e de quem é a vez
+   * agora (`atual` = fila.length: a vez da turma). Fila vazia: todos respondem juntos.
+   */
+  vez: { fila: NaVez[]; atual: number };
 };
+
+/** O que a turma sabe de quem já respondeu antes no "Sua vez!": errou, a resposta; acertou, só que respondeu. */
+export function reveladas(fila: NaVez[], atual: number): Revelada[] {
+  return fila.slice(0, atual).map((v): Revelada => {
+    if (v.como === "errou" && v.resposta) return { apelido: v.apelido, como: "errou", resposta: v.resposta };
+    if (v.como === "acertou") return { apelido: v.apelido, como: "respondeu" };
+    return { apelido: v.apelido, como: "nao-respondeu" };
+  });
+}
 
 /** Folga para a resposta que saiu no último segundo e demorou a chegar. */
 const FOLGA_MS = 1500;
@@ -123,6 +150,11 @@ export class SalaDoProfessor {
   /** a pergunta depois da qual a roleta já girou (não gira duas vezes) */
   private roletaDe = -1;
   private usaram: QuemUsou[] = [];
+  /** o "Sua vez!" da pergunta aberta: quem responde antes da turma e de quem é a vez */
+  private fila: NaVez[] = [];
+  private vez = 0;
+  /** os sorteados da cena (fase "usaram"), que viram a fila quando a pergunta abre */
+  private proximaFila: Omit<NaVez, "como" | "resposta">[] = [];
   private foto: EstadoDoProfessor;
 
   constructor(
@@ -155,7 +187,8 @@ export class SalaDoProfessor {
 
   private fotografar(): EstadoDoProfessor {
     const alunos = [...this.alunos.values()].map((a) => ({ ...a, respostas: [...a.respostas], caixas: [...a.caixas] }));
-    const participantes = alunos.filter((a) => a.respostas[this.indice]);
+    // durante a pergunta, quem foi sorteado no "Sua vez!" não conta na turma ("3 de 23 responderam")
+    const participantes = alunos.filter((a) => a.respostas[this.indice] && !(this.fase === "pergunta" && this.foiSorteado(a.id)));
     return {
       fase: this.fase,
       codigo: this.codigo,
@@ -170,6 +203,7 @@ export class SalaDoProfessor {
       resultado: this.resultado,
       roleta: this.roleta && { ...this.roleta },
       usaram: [...this.usaram],
+      vez: { fila: this.fila.map((v) => ({ ...v })), atual: this.vez },
     };
   }
 
@@ -206,6 +240,8 @@ export class SalaDoProfessor {
     if (aluno && ![...this.alunoDaConexao.values()].includes(aluno.id)) {
       aluno.conectado = false;
       this.mandarTurma();
+      // saiu na vez dela, no "Sua vez!": não dá para esperar, passa a vez
+      if (this.fase === "pergunta" && this.fila[this.vez]?.id === aluno.id) return this.passarVez();
       this.mudou();
     }
   }
@@ -269,8 +305,6 @@ export class SalaDoProfessor {
 
   private msgDaPergunta(aluno: AlunoNaSala): MsgProfessor {
     const restante = this.prazo === null ? 0 : Math.max(0, Math.ceil((this.prazo - this.agora()) / 1000));
-    // a Aqua bagunceira de outro aluno bagunça a tela deste (a dele mesmo, não)
-    const bagunceiro = [...this.alunos.values()].find((a) => a.id !== aluno.id && a.respostas[this.indice]?.poder === "bagunca");
     return {
       tipo: "pergunta",
       indice: this.indice,
@@ -280,8 +314,66 @@ export class SalaDoProfessor {
       tempo: this.tempoDa(this.indice),
       restante,
       poder: aluno.respostas[this.indice]?.poder ?? null,
-      bagunca: bagunceiro?.apelido ?? null,
+      vez: this.vezDe(aluno),
     };
+  }
+
+  /* ---------- O "Sua vez!" (decisão 24) ---------- */
+
+  private foiSorteado(id: string) {
+    return this.fila.some((v) => v.id === id);
+  }
+
+  /** É a vez de quem foi sorteado (e não da turma)? */
+  private naVezDeSorteado() {
+    return this.vez < this.fila.length;
+  }
+
+  private reveladas(): Revelada[] {
+    return reveladas(this.fila, this.vez);
+  }
+
+  /** De quem é a vez, do ponto de vista deste aluno (null: pergunta sem "Sua vez!"). */
+  private vezDe(aluno: AlunoNaSala): VezDoAluno | null {
+    if (this.fila.length === 0) return null;
+    const antes = this.reveladas();
+    const minha = this.fila.findIndex((v) => v.id === aluno.id);
+    if (this.naVezDeSorteado()) {
+      if (minha === this.vez) return { tipo: "sua", antes };
+      if (minha >= 0 && minha < this.vez) return { tipo: "feita" };
+      return { tipo: "esperando", de: this.fila[this.vez].apelido, antes };
+    }
+    return minha >= 0 ? { tipo: "feita" } : { tipo: "turma", antes };
+  }
+
+  /** Pode responder agora? Na vez de um sorteado, só ele; na vez da turma, todos menos os sorteados. */
+  private podeResponder(aluno: AlunoNaSala) {
+    return this.naVezDeSorteado() ? this.fila[this.vez].id === aluno.id : !this.foiSorteado(aluno.id);
+  }
+
+  /** Quantos da turma ainda não responderam (os sorteados não respondem de novo). */
+  private faltamNaTurma() {
+    return [...this.alunos.values()].filter((a) => a.conectado && a.respostas[this.indice]?.segundos === null && !this.foiSorteado(a.id)).length;
+  }
+
+  /**
+   * Acabou a vez de quem foi sorteado (respondeu, o tempo acabou ou saiu): vem o próximo sorteado
+   * ou a turma, com o tempo inteiro de novo. Os pontos contam a rapidez a partir do começo da vez.
+   */
+  private passarVez() {
+    const atual = this.fila[this.vez];
+    if (atual?.como === "respondendo") atual.como = "nao-respondeu";
+    this.vez++;
+    if (this.naVezDeSorteado()) this.fila[this.vez].como = "respondendo";
+    this.abriu = this.agora();
+    this.prazo = this.abriu + this.tempoDa(this.indice) * 1000;
+    const restante = this.tempoDa(this.indice);
+    for (const a of this.alunos.values()) {
+      if (a.respostas[this.indice]) this.enviar(a.id, { tipo: "vez", indice: this.indice, vez: this.vezDe(a)!, restante });
+    }
+    // a vez da turma, sem ninguém da turma na sala: não precisa esperar
+    if (!this.naVezDeSorteado() && this.faltamNaTurma() === 0) return this.fecharPergunta();
+    this.mudou();
   }
 
   /* ---------- O andamento do quiz ---------- */
@@ -319,6 +411,11 @@ export class SalaDoProfessor {
     this.roleta = null;
     this.usaram = [];
     const presentes = [...this.alunos.values()].filter((a) => a.conectado);
+    // o "Sua vez!": os sorteados na cena respondem primeiro, um de cada vez (quem saiu perde a vez)
+    this.fila = this.proximaFila.filter((v) => this.alunos.get(v.id)?.conectado).map((v) => ({ ...v, como: "esperando", resposta: null }));
+    this.proximaFila = [];
+    this.vez = 0;
+    if (this.fila.length > 0) this.fila[0].como = "respondendo";
     for (const a of presentes) {
       // o power-up separado sai do inventário e vale nesta pergunta
       const poder = a.escolhida === null ? null : (a.caixas.splice(a.escolhida, 1)[0] ?? null);
@@ -338,6 +435,7 @@ export class SalaDoProfessor {
     if (!aluno || this.fase !== "pergunta" || indice !== this.indice || this.prazo === null) return;
     const r = aluno.respostas[indice];
     if (!r || r.segundos !== null) return; // não estava na pergunta, ou já respondeu (não dá para mudar)
+    if (!this.podeResponder(aluno)) return; // no "Sua vez!", não é a vez dele
     if (this.agora() > this.prazo + FOLGA_MS) return;
     const tempo = this.tempoDa(indice);
     const segundos = Math.round(((this.agora() - (this.abriu ?? this.agora())) / 1000) * 10) / 10;
@@ -346,15 +444,20 @@ export class SalaDoProfessor {
     r.certo = corrigir(this.perguntaDe(indice), resposta);
     r.ganhou = pontosComPoder(r.certo, pontosDoAcerto(r.segundos, tempo), r.poder);
     this.enviar(aluno.id, { tipo: "recebida", indice, resposta });
+    if (this.naVezDeSorteado()) {
+      const v = this.fila[this.vez];
+      v.como = r.certo ? "acertou" : "errou";
+      v.resposta = resposta;
+      return this.passarVez();
+    }
     const f = this.fotografar();
     this.paraTodos((a) => (a.respostas[indice]?.segundos != null ? { tipo: "progresso", indice, responderam: f.responderam, de: f.participando } : null));
     // todo mundo que está na sala já respondeu: não precisa esperar o tempo acabar
-    const faltam = [...this.alunos.values()].filter((a) => a.conectado && a.respostas[indice] && a.respostas[indice]!.segundos === null);
-    if (faltam.length === 0) this.encerrar();
+    if (this.faltamNaTurma() === 0) this.fecharPergunta();
     else this.mudou();
   }
 
-  /** O relógio da tela chama de tempos em tempos: acabou a contagem, abre a pergunta; acabou o tempo, encerra. */
+  /** O relógio da tela chama de tempos em tempos: acabou a contagem, abre a pergunta; acabou o tempo, encerra (ou passa a vez). */
   tique() {
     if (this.fase === "contagem" && this.fimDaContagem !== null && this.agora() >= this.fimDaContagem) return this.abrirPergunta(this.indice);
     if (this.fase === "pergunta" && this.prazo !== null && this.agora() >= this.prazo) this.encerrar();
@@ -368,8 +471,18 @@ export class SalaDoProfessor {
     this.mudou();
   }
 
-  /** Encerra a pergunta (o tempo acabou, todos responderam ou o professor clicou em "Encerrar agora"). */
+  /**
+   * O tempo acabou ou o professor clicou em "Encerrar agora": na vez de quem foi sorteado no "Sua
+   * vez!", acaba só a vez dele; na vez da turma, a pergunta.
+   */
   encerrar() {
+    if (this.fase !== "pergunta") return;
+    if (this.naVezDeSorteado()) return this.passarVez();
+    this.fecharPergunta();
+  }
+
+  /** Fecha a pergunta e mostra o resultado. */
+  private fecharPergunta() {
     if (this.fase !== "pergunta") return;
     const indice = this.indice;
     this.fase = "resultado";
@@ -390,7 +503,7 @@ export class SalaDoProfessor {
   }
 
   /**
-   * O botão "Próxima" (e o fim das telas da roleta e da cena da titã). Depois do placar:
+   * O botão "Próxima" (e o fim das telas da roleta e da cena de quem usou). Depois do placar:
    * a cada N perguntas, a roleta (H1, H2) → se alguém usou power-up, a cena de quem usou (H3) →
    * a contagem da próxima pergunta.
    */
@@ -436,10 +549,26 @@ export class SalaDoProfessor {
   }
 
   private depoisDaRoleta() {
-    // quem separou um power-up: a cena da titã de cada um (H3), antes da contagem
+    // quem separou um power-up: a cena de cada um (H3), antes da contagem
     const usaram: QuemUsou[] = [];
+    const naSala = [...this.alunos.values()].filter((a) => a.conectado).map((a) => a.id);
+    this.proximaFila = [];
     for (const a of this.alunos.values()) {
-      if (a.conectado && a.escolhida !== null && a.caixas[a.escolhida]) usaram.push({ id: a.id, apelido: a.apelido, poder: a.caixas[a.escolhida] });
+      if (!a.conectado || a.escolhida === null || !a.caixas[a.escolhida]) continue;
+      const poder = a.caixas[a.escolhida];
+      if (poder !== "suavez") {
+        usaram.push({ id: a.id, apelido: a.apelido, poder });
+        continue;
+      }
+      // o "Sua vez!": sorteia agora, para a cena já mostrar quem vai ser empurrado (decisão 24)
+      const id = sortearVez(naSala, a.id, this.proximaFila.map((v) => v.id), this.aleatorio);
+      if (!id) {
+        a.escolhida = null; // ninguém para sortear: o power-up volta para a caixa
+        continue;
+      }
+      const sorteada = { id, apelido: this.alunos.get(id)!.apelido };
+      this.proximaFila.push({ ...sorteada, deQuem: a.apelido });
+      usaram.push({ id: a.id, apelido: a.apelido, poder, sorteada });
     }
     if (usaram.length === 0) return this.contar(this.indice + 1);
     this.fase = "usaram";
