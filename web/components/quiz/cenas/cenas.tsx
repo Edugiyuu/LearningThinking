@@ -27,6 +27,12 @@ export function roteiroDa(cena: Cena): Roteiro {
   }
 }
 
+/**
+ * O suspense (autor, 2026-12-02: "as animações ainda são curtas"): cada cena ganha ~2 s antes do
+ * golpe, com os laços que já existem (a guarda, a aura, a nervosa). Os desenhos não mudam.
+ */
+const SUSPENSE = 2;
+
 /** Seis lugares no chão, lado a lado (C2, C3); o último ainda tem espaço para o "Z" de quem dorme. */
 const lugar = (i: number) => 3 + i * 29;
 
@@ -36,8 +42,9 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 function chute(c: Extract<Cena, { tipo: "chute" }>): Roteiro {
   const partes = [c.nErraram && plural(c.nErraram, "errou", "erraram"), c.nDormindo && plural(c.nDormindo, "não respondeu", "não responderam")].filter(Boolean);
-  const r = new Roteiro(4.2, `Só ${c.quem.apelido} acertou!`, partes.join(" · "));
-  const v = r.ator("v", c.quem.apelido, 8, "chute_preparo");
+  const r = new Roteiro(4.2 + SUSPENSE, `Só ${c.quem.apelido} acertou!`, partes.join(" · "));
+  const E = SUSPENSE;
+  const v = r.ator("v", c.quem.apelido, -30, "anda");
   // quem errou fica perto (é chutado); quem dormiu fica no fim da fila
   const vitimas = c.erraram.map((x, i) => r.ator(`e${i}`, x.apelido, 46 + i * 27, "parada"));
   c.dormindo.forEach((x, i) => {
@@ -45,32 +52,39 @@ function chute(c: Extract<Cena, { tipo: "chute" }>): Roteiro {
     r.dormir(id, i * 13);
   });
   const alvo = vitimas.length ? 46 - 24 : 8;
-  vitimas.forEach((e, i) => r.animar(0.5 + i * 0.06, e, "susto")); // o susto, um depois do outro
-  r.animar(1.1, v, "chute_preparo"); // vai para trás e puxa a perna
-  r.mover(1.4, v, { x: alvo }, 0.25, "power2.in");
-  r.animar(1.4, v, "chute_corre", 1.65);
-  r.animar(1.65, v, "chute_chute"); // o chute, com o borrão da perna
-  r.tremer(1.65, 0.25);
-  r.som(1.65, "chute");
-  if (vitimas.length) r.som(1.75, "voando");
+  // quem acertou entra andando pela esquerda; quem errou leva o susto quando ela aparece e fica nervosa
+  r.animar(0, v, "anda", 1.1 + E - 0.1);
+  r.mover(0, v, { x: 8 }, 1.1 + E - 0.1, "none");
+  r.quadro(1.1 + E - 0.1, v, primeiroQuadro("chute_preparo"));
   vitimas.forEach((e, i) => {
-    r.animar(1.65, e, "chutada");
-    r.animar(1.75, e, "voando"); // voando de lado, se debatendo, até sair da tela
-    r.esconder(1.75, `${e}-nome`);
-    r.mover(1.75 + i * 0.05, e, { x: 190 + i * 10, y: -40 - i * 8 }, 0.8, "power1.in");
+    r.animar(0.9 + i * 0.06, e, "susto"); // o susto, um depois do outro
+    r.animar(0.9 + i * 0.06 + ANIMACOES.susto.sequencia.length / FPS, e, "nervosa", 1.65 + E, i * 7);
   });
-  r.texto(1.85, `Só ${c.quem.apelido} acertou!`, "…e chuta quem errou para fora da tela");
-  r.mover(2.7, v, { x: 68 }, 0.35, "power2.out");
-  r.texto(2.7, `+${c.quem.ganhou} para ${c.quem.apelido}`, "Ninguém mais acertou");
-  r.som(2.7, "vitoria");
-  r.animar(2.7, v, "comemora");
+  r.animar(1.1 + E, v, "chute_preparo"); // vai para trás e puxa a perna
+  r.mover(1.4 + E, v, { x: alvo }, 0.25, "power2.in");
+  r.animar(1.4 + E, v, "chute_corre", 1.65 + E);
+  r.animar(1.65 + E, v, "chute_chute"); // o chute, com o borrão da perna
+  r.tremer(1.65 + E, 0.25);
+  r.som(1.65 + E, "chute");
+  if (vitimas.length) r.som(1.75 + E, "voando");
+  vitimas.forEach((e, i) => {
+    r.animar(1.65 + E, e, "chutada");
+    r.animar(1.75 + E, e, "voando"); // voando de lado, se debatendo, até sair da tela
+    r.esconder(1.75 + E, `${e}-nome`);
+    r.mover(1.75 + E + i * 0.05, e, { x: 190 + i * 10, y: -40 - i * 8 }, 0.8, "power1.in");
+  });
+  r.texto(1.85 + E, `Só ${c.quem.apelido} acertou!`, "…e chuta quem errou para fora da tela");
+  r.mover(2.7 + E, v, { x: 68 }, 0.35, "power2.out");
+  r.texto(2.7 + E, `+${c.quem.ganhou} para ${c.quem.apelido}`, "Ninguém mais acertou");
+  r.som(2.7 + E, "vitoria");
+  r.animar(2.7 + E, v, "comemora");
   return r;
 }
 
 /* ---------- C2 · Todos acertaram: festa ---------- */
 
 function festa(c: Extract<Cena, { tipo: "festa" }>): Roteiro {
-  const r = new Roteiro(3, "Todo mundo acertou!", `${c.total} de ${c.total} · festa`);
+  const r = new Roteiro(3 + SUSPENSE, "Todo mundo acertou!", `${c.total} de ${c.total} · festa`);
   r.som(0, "festa");
   c.quem.forEach((x, i) => {
     const fase = (i * 11) % 32; // cada uma num ponto do pulo
@@ -83,13 +97,18 @@ function festa(c: Extract<Cena, { tipo: "festa" }>): Roteiro {
 /* ---------- C3 · Ninguém acertou: o buraco gigante ---------- */
 
 function buraco(c: Extract<Cena, { tipo: "buraco" }>): Roteiro {
-  const r = new Roteiro(3.2, "Ninguém acertou…", "O chão some e todo mundo cai junto");
+  const r = new Roteiro(3.2 + SUSPENSE, "Ninguém acertou…", "O chão some e todo mundo cai junto");
   const ids = c.quem.map((x, i) => r.ator(`b${i}`, x.apelido, lugar(i), "parada"));
   ids.forEach((id) => r.animar(0.6, id, "buraco_racha")); // o chão racha, ela olha para baixo e treme
   r.tremer(0.6, 0.3);
   r.som(0.6, "buraco_racha");
+  // o suspense: todo mundo com medo, e o chão racha mais uma vez
+  const racha = 0.6 + ANIMACOES.buraco_racha.sequencia.length / FPS;
+  ids.forEach((id, i) => r.animar(racha, id, "medo", 1.3 + SUSPENSE, i * 5));
+  r.tremer(0.6 + SUSPENSE / 2, 0.2);
+  r.som(0.6 + SUSPENSE / 2, "buraco_racha");
   // o buraco abre do meio para as pontas; cada uma cai quando ele chega embaixo dela
-  const abre = 1.3;
+  const abre = 1.3 + SUSPENSE;
   const abrindo = 0.3;
   r.buraco(abre, abrindo);
   r.som(abre, "buraco_queda");
@@ -105,15 +124,16 @@ function buraco(c: Extract<Cena, { tipo: "buraco" }>): Roteiro {
 /* ---------- C4 · A maioria acertou: quem errou escorrega ---------- */
 
 function escorregar(c: Extract<Cena, { tipo: "escorregar" }>): Roteiro {
-  const r = new Roteiro(3.4, `${c.nAcertaram} de ${c.total} acertaram`, "Quem errou escorrega");
+  const r = new Roteiro(3.4 + SUSPENSE, `${c.nAcertaram} de ${c.total} acertaram`, "Quem errou escorrega");
+  const E = SUSPENSE;
   c.acertaram.forEach((x, i) => {
     const fase = (i * 7) % 16;
     const id = r.ator(`a${i}`, x.apelido, lugar(i), "comemora", false, fase);
     r.animar(0, id, "comemora", r.duracao, fase);
   });
   if (c.erraram.some((x) => x.como !== "sem-resposta")) {
-    r.som(0.9, "escorrega"); // todas escorregam juntas: um som só
-    r.som(0.9 + 13 / FPS, "tombo");
+    r.som(0.9 + E, "escorrega"); // todas escorregam juntas: um som só
+    r.som(0.9 + E + 13 / FPS, "tombo");
   }
   c.erraram.forEach((x, j) => {
     const onde = lugar(c.acertaram.length + j);
@@ -122,7 +142,7 @@ function escorregar(c: Extract<Cena, { tipo: "escorregar" }>): Roteiro {
       const id = r.ator(`e${j}`, x.apelido, onde, "dormindo", false, j * 13);
       return r.dormir(id, j * 13);
     }
-    const id = r.ator(`e${j}`, x.apelido, onde, "anda");
+    const id = r.ator(`e${j}`, x.apelido, onde, "comemora", false, (j * 5) % 16);
     // a poça fica no chão (não anda com a Aqua)
     r.coisa({
       id: `poca-${j}`,
@@ -134,11 +154,13 @@ function escorregar(c: Extract<Cena, { tipo: "escorregar" }>): Roteiro {
         </g>
       ),
     });
-    r.mover(0, id, { x: onde + 4 }, 0.9, "none"); // anda até a poça
-    r.animar(0, id, "anda", 0.9);
-    r.animar(0.9, id, "escorrega"); // o pé desliza, pés para cima, cai
-    r.tremer(0.9 + 13 / FPS, 0.15); // o quadro em que bate no chão
-    r.animar(0.9 + 20 / FPS, id, "tonta"); // estrelinhas girando
+    // o suspense: comemora junto, achando que acertou; depois anda até a poça
+    r.animar(0, id, "comemora", E, (j * 5) % 16);
+    r.mover(E, id, { x: onde + 4 }, 0.9, "none");
+    r.animar(E, id, "anda", 0.9 + E);
+    r.animar(0.9 + E, id, "escorrega"); // o pé desliza, pés para cima, cai
+    r.tremer(0.9 + E + 13 / FPS, 0.15); // o quadro em que bate no chão
+    r.animar(0.9 + E + 20 / FPS, id, "tonta"); // estrelinhas girando
   });
   return r;
 }
@@ -148,10 +170,12 @@ function escorregar(c: Extract<Cena, { tipo: "escorregar" }>): Roteiro {
 function samurai(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   const { quem, passou, posicao } = c;
   const lugarDele = ordinal(posicao);
-  const r = new Roteiro(3, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} vai passar ${passou.apelido}…`);
+  const r = new Roteiro(3 + SUSPENSE, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} vai passar ${passou.apelido}…`);
+  const E = SUSPENSE;
   const a = r.ator("a", quem.apelido, 40, "samurai_guarda");
   const b = r.ator("b", passou.apelido, 110, "parada");
-  r.animar(0, a, "samurai_guarda", 0.9); // parada, firme; o brilho passa pela lâmina
+  r.animar(0, a, "samurai_guarda", 0.9 + E); // parada, firme; o brilho passa pela lâmina
+  r.animar(0.9, b, "nervosa", 0.9 + E); // quem vai ser passado percebe e fica olhando para os lados
   // a plaquinha de antes de cada um; quem leva o corte é a plaquinha, nunca a Aqua
   // plaquinhas grandes (pedido do autor: as posições estavam pequenas)
   r.coisa({ id: "placa-a", naAqua: a, desenho: <Plaquinha grande texto={ordinal(quem.antes ?? posicao)} cor={CINZA_PLAQUINHA} /> });
@@ -174,29 +198,30 @@ function samurai(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   });
 
   // o corte: a tela escurece, dele sobra o rastro e o risco cresce
-  r.palco(0.9, "escuro", true);
-  r.animar(0.9, a, "samurai_some"); // agacha, vira um borrão e some; fica o contorno
-  r.mostrar(0.9, "corte");
-  r.crescer(0.9, "corte", "200 56", 0.1); // o risco atravessa a tela
-  r.som(0.9, "corte");
-  r.tremer(0.95, 0.3);
-  r.texto(0.9, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} some e corta a plaquinha de ${passou.apelido}`);
+  r.palco(0.9 + E, "escuro", true);
+  r.quadro(0.9 + E, b, "parada:0");
+  r.animar(0.9 + E, a, "samurai_some"); // agacha, vira um borrão e some; fica o contorno
+  r.mostrar(0.9 + E, "corte");
+  r.crescer(0.9 + E, "corte", "200 56", 0.1); // o risco atravessa a tela
+  r.som(0.9 + E, "corte");
+  r.tremer(0.95 + E, 0.3);
+  r.texto(0.9 + E, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} some e corta a plaquinha de ${passou.apelido}`);
   // do outro lado, de costas, guardando a espada
-  r.palco(1.25, "escuro", false);
-  r.esconder(1.25, "corte");
-  r.mover(1.25, a, { x: 150 }, 0); // teleporte: muda de lugar de uma vez, sem caminho
-  r.animar(1.25, a, "samurai_volta"); // chega de costas e guarda a espada devagar
-  r.esconder(1.25, "placa-a");
-  r.mostrar(1.25, "placa-a-nova");
-  r.animar(1.25, b, "susto");
-  r.esconder(1.25, "placa-b");
-  r.mostrar(1.25, "meia-esq");
-  r.mostrar(1.25, "meia-dir");
-  r.mover(1.3, "meia-esq", { x: -9, y: 13, giro: -24 }, 0.5, "bounce.out");
-  r.mover(1.3, "meia-dir", { x: 9, y: 14, giro: 30 }, 0.5, "bounce.out");
-  r.texto(1.25, `${quem.apelido} passou na frente de ${passou.apelido}!`, `Agora o ${lugarDele} lugar é de ${quem.apelido}`);
-  r.mostrar(1.25 + 17 / FPS, "tchin"); // quando a espada entra toda na bainha
-  r.som(1.25 + 17 / FPS, "tchin");
+  r.palco(1.25 + E, "escuro", false);
+  r.esconder(1.25 + E, "corte");
+  r.mover(1.25 + E, a, { x: 150 }, 0); // teleporte: muda de lugar de uma vez, sem caminho
+  r.animar(1.25 + E, a, "samurai_volta"); // chega de costas e guarda a espada devagar
+  r.esconder(1.25 + E, "placa-a");
+  r.mostrar(1.25 + E, "placa-a-nova");
+  r.animar(1.25 + E, b, "susto");
+  r.esconder(1.25 + E, "placa-b");
+  r.mostrar(1.25 + E, "meia-esq");
+  r.mostrar(1.25 + E, "meia-dir");
+  r.mover(1.3 + E, "meia-esq", { x: -9, y: 13, giro: -24 }, 0.5, "bounce.out");
+  r.mover(1.3 + E, "meia-dir", { x: 9, y: 14, giro: 30 }, 0.5, "bounce.out");
+  r.texto(1.25 + E, `${quem.apelido} passou na frente de ${passou.apelido}!`, `Agora o ${lugarDele} lugar é de ${quem.apelido}`);
+  r.mostrar(1.25 + E + 17 / FPS, "tchin"); // quando a espada entra toda na bainha
+  r.som(1.25 + E + 17 / FPS, "tchin");
   return r;
 }
 
@@ -207,7 +232,8 @@ function samurai(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
 function akuma(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   const { quem, passou, posicao } = c;
   const lugarDele = ordinal(posicao);
-  const r = new Roteiro(3.4, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} vai passar ${passou.apelido}…`);
+  const r = new Roteiro(3.4 + SUSPENSE, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} vai passar ${passou.apelido}…`);
+  const E = SUSPENSE;
   const a = r.ator("a", quem.apelido, 40, "akuma_guarda");
   const b = r.ator("b", passou.apelido, 110, "parada");
   r.coisa({ id: "placa-a", naAqua: a, desenho: <Plaquinha grande texto={ordinal(quem.antes ?? posicao)} cor={CINZA_PLAQUINHA} /> });
@@ -215,23 +241,24 @@ function akuma(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   r.coisa({ id: "placa-b", naAqua: b, desenho: <Plaquinha grande texto={ordinal(passou.antes ?? posicao)} /> });
 
   // a aura sobe; depois ela desliza até a outra, sem mexer as pernas
-  r.animar(0, a, "akuma_guarda", 0.6);
-  r.animar(0.6, a, "akuma_desliza", 1.0);
-  r.mover(0.6, a, { x: 110 - 22 }, 0.4, "power1.inOut");
-  r.som(0.6, "akuma_desliza");
-  r.animar(0.65, b, "susto");
+  r.animar(0, a, "akuma_guarda", 0.6 + E);
+  r.animar(0.8, b, "nervosa", 0.65 + E); // quem vai ser passado sente a aura e olha para os lados
+  r.animar(0.6 + E, a, "akuma_desliza", 1.0 + E);
+  r.mover(0.6 + E, a, { x: 110 - 22 }, 0.4, "power1.inOut");
+  r.som(0.6 + E, "akuma_desliza");
+  r.animar(0.65 + E, b, "susto");
   // a tela apaga: só os golpes no escuro, em cima de quem vai ser passado
-  r.palco(1.0, "escuro", true);
-  r.esconder(1.0, a);
-  r.esconder(1.0, `${b}-nome`);
-  r.esconder(1.0, "placa-b");
-  r.animar(1.0, b, "akuma_golpe");
-  r.tremer(1.05, 0.2);
-  r.som(1.0, "akuma_golpes");
-  r.tremer(1.4, 0.2);
-  r.texto(1.0, `Duelo pelo ${lugarDele} lugar!`, "…");
+  r.palco(1.0 + E, "escuro", true);
+  r.esconder(1.0 + E, a);
+  r.esconder(1.0 + E, `${b}-nome`);
+  r.esconder(1.0 + E, "placa-b");
+  r.animar(1.0 + E, b, "akuma_golpe");
+  r.tremer(1.05 + E, 0.2);
+  r.som(1.0 + E, "akuma_golpes");
+  r.tremer(1.4 + E, 0.2);
+  r.texto(1.0 + E, `Duelo pelo ${lugarDele} lugar!`, "…");
   // a luz volta: quem passou está do outro lado, de costas, e o símbolo acende
-  const volta = 1.0 + 24 / FPS;
+  const volta = 1.0 + E + 24 / FPS;
   r.palco(volta, "escuro", false);
   r.mover(volta, a, { x: 140 }, 0);
   r.mostrar(volta, a);
@@ -257,12 +284,13 @@ const GOLPE_K = 86;
 function counter(c: Extract<Cena, { tipo: "counter" }>): Roteiro {
   const [l, k] = c.quem;
   const pos = ordinal(c.posicao);
-  const r = new Roteiro(3.2, `Empate no ${pos} lugar!`, `${l.apelido} e ${k.apelido}, com ${l.pontos} cada`);
+  const r = new Roteiro(3.2 + SUSPENSE, `Empate no ${pos} lugar!`, `${l.apelido} e ${k.apelido}, com ${l.pontos} cada`);
+  const E = SUSPENSE;
   const a = r.ator("l", l.apelido, 45, "boxe_guarda");
   const b = r.ator("k", k.apelido, 105, "boxe_guarda", true, 8);
-  // o gingado de boxe, cada uma no seu tempo
-  r.animar(0, a, "boxe_guarda", 0.8);
-  r.animar(0, b, "boxe_guarda", 0.8, 8);
+  // o gingado de boxe, cada uma no seu tempo, se encarando
+  r.animar(0, a, "boxe_guarda", 0.8 + E);
+  r.animar(0, b, "boxe_guarda", 0.8 + E, 8);
   r.coisa({ id: "placa-l", naAqua: a, desenho: <Plaquinha texto={pos} cor={CINZA_PLAQUINHA} /> });
   r.coisa({ id: "placa-k", naAqua: b, desenho: <Plaquinha texto={pos} cor={CINZA_PLAQUINHA} /> });
   // o X de luz atrás do golpe e as estrelinhas do impacto
@@ -302,40 +330,40 @@ function counter(c: Extract<Cena, { tipo: "counter" }>): Roteiro {
   });
 
   // correm uma para a outra
-  r.mover(0.8, a, { x: GOLPE_L }, 0.2, "power2.in");
-  r.mover(0.8, b, { x: GOLPE_K }, 0.2, "power2.in");
+  r.mover(0.8 + E, a, { x: GOLPE_L }, 0.2, "power2.in");
+  r.mover(0.8 + E, b, { x: GOLPE_K }, 0.2, "power2.in");
   for (const id of [a, b]) {
-    r.animar(0.8, id, "boxe_corre", 1.0 - 2 / FPS);
-    r.animar(1.0 - 2 / FPS, id, "boxe_soco"); // puxa o braço, o borrão do soco e o golpe (congela no zoom)
+    r.animar(0.8 + E, id, "boxe_corre", 1.0 + E - 2 / FPS);
+    r.animar(1.0 + E - 2 / FPS, id, "boxe_soco"); // puxa o braço, o borrão do soco e o golpe (congela no zoom)
   }
   // o golpe: quadro congelado com zoom, fundo escuro e o X de luz
-  r.esconder(1.0, "placa-l");
-  r.esconder(1.0, "placa-k");
-  r.esconder(1.0, `${a}-nome`); // no zoom os apelidos sairiam cortados embaixo
-  r.esconder(1.0, `${b}-nome`);
-  r.palco(1.0, "escuro", true);
-  r.palco(1.0, "zoom", true);
-  r.mostrar(1.0, "raios");
-  r.mostrar(1.0, "impacto");
-  r.tremer(1.0, 0.5);
-  r.som(1.0, "soco_cruzado");
-  r.texto(1.0, "Contra-ataque cruzado!", "Socam ao mesmo tempo");
+  r.esconder(1.0 + E, "placa-l");
+  r.esconder(1.0 + E, "placa-k");
+  r.esconder(1.0 + E, `${a}-nome`); // no zoom os apelidos sairiam cortados embaixo
+  r.esconder(1.0 + E, `${b}-nome`);
+  r.palco(1.0 + E, "escuro", true);
+  r.palco(1.0 + E, "zoom", true);
+  r.mostrar(1.0 + E, "raios");
+  r.mostrar(1.0 + E, "impacto");
+  r.tremer(1.0 + E, 0.5);
+  r.som(1.0 + E, "soco_cruzado");
+  r.texto(1.0 + E, "Contra-ataque cruzado!", "Socam ao mesmo tempo");
   // as duas tontas, sentadas, dividindo a posição
-  r.palco(1.6, "escuro", false);
-  r.palco(1.6, "zoom", false);
-  r.esconder(1.6, "raios");
-  r.esconder(1.6, "impacto");
-  r.mostrar(1.6, `${a}-nome`);
-  r.mostrar(1.6, `${b}-nome`);
+  r.palco(1.6 + E, "escuro", false);
+  r.palco(1.6 + E, "zoom", false);
+  r.esconder(1.6 + E, "raios");
+  r.esconder(1.6 + E, "impacto");
+  r.mostrar(1.6 + E, `${a}-nome`);
+  r.mostrar(1.6 + E, `${b}-nome`);
   for (const id of [a, b]) {
-    r.animar(1.6, id, "boxe_nocaute"); // vai para trás num pulinho e cai sentada
-    r.animar(1.6 + 9 / FPS, id, "boxe_tonta");
+    r.animar(1.6 + E, id, "boxe_nocaute"); // vai para trás num pulinho e cai sentada
+    r.animar(1.6 + E + 9 / FPS, id, "boxe_tonta");
   }
-  r.mover(1.6, a, { x: 52 }, 0.3, "power2.out");
-  r.mover(1.6, b, { x: 98 }, 0.3, "power2.out");
-  r.mostrar(1.75, "placa-empate");
-  r.som(1.6, "nocaute");
-  r.texto(1.6, "Continua empatado!", `${l.apelido} e ${k.apelido} dividem o ${pos} lugar`);
+  r.mover(1.6 + E, a, { x: 52 }, 0.3, "power2.out");
+  r.mover(1.6 + E, b, { x: 98 }, 0.3, "power2.out");
+  r.mostrar(1.75 + E, "placa-empate");
+  r.som(1.6 + E, "nocaute");
+  r.texto(1.6 + E, "Continua empatado!", `${l.apelido} e ${k.apelido} dividem o ${pos} lugar`);
   return r;
 }
 
@@ -350,35 +378,41 @@ const COLUNAS_COM_MEDO = [26, 131, 2, 153];
 const BATE = 23 / FPS;
 
 export function roteiroDaTita(quem: string, outros: string[]): Roteiro {
-  const r = new Roteiro(2.6, `${quem} usou o Dobro ou nada!`, `Na próxima pergunta: se acertar, 2× os pontos · se errar, −${PERDE_NO_DOBRO}`);
+  const r = new Roteiro(2.6 + SUSPENSE, `${quem} usou o Dobro ou nada!`, `Na próxima pergunta: se acertar, 2× os pontos · se errar, −${PERDE_NO_DOBRO}`);
   const atras = r.fundo("tita", quem, "titan_sobe_dobro_atras");
   r.fundo("muralha", "", "muralha");
   const frente = r.fundo("tita-frente", "", "titan_sobe_dobro_frente");
   const medrosas = outros.slice(0, COLUNAS_COM_MEDO.length).map((apelido, i) => r.ator(`o${i}`, apelido, COLUNAS_COM_MEDO[i], "parada", COLUNAS_COM_MEDO[i] > 91));
 
+  // o suspense: o chão treme algumas vezes e as outras olham para os lados, sem saber de onde vem
+  const E = SUSPENSE;
+  r.som(0, "powerup_usou");
+  for (const t of [0.3, 0.3 + E / 2, E - 0.1]) {
+    r.tremer(t, 0.3);
+    r.som(t, "tita_tremor");
+  }
   // a titã sobe de trás da muralha e bate as mãos nela; depois fica olhando (em laço)
-  const sobe = ANIMACOES.titan_sobe_dobro_atras.sequencia.length / FPS;
-  r.animar(0, atras, "titan_sobe_dobro_atras");
-  r.animar(0, frente, "titan_sobe_dobro_frente");
+  const sobe = E + ANIMACOES.titan_sobe_dobro_atras.sequencia.length / FPS;
+  r.animar(E, atras, "titan_sobe_dobro_atras");
+  r.animar(E, frente, "titan_sobe_dobro_frente");
   r.animar(sobe, atras, "titan_olha_dobro_atras");
   r.animar(sobe, frente, "titan_olha_dobro_frente");
-  r.tremer(0.1, 0.4); // o chão treme antes de ela aparecer
-  r.tremer(BATE, 0.25); // as mãos batem
-  r.som(0, "powerup_usou");
-  r.som(0.1, "tita_tremor");
-  r.som(BATE, "tita_batida");
+  r.tremer(E + 0.1, 0.4); // o chão treme quando ela aparece
+  r.tremer(E + BATE, 0.25); // as mãos batem
+  r.som(E + BATE, "tita_batida");
 
-  // as outras: olham para cima quando ela aparece, levam o susto na batida e ficam com medo
+  // as outras: olham para os lados no tremor, para cima quando ela aparece, levam o susto na batida e ficam com medo
   medrosas.forEach((m, i) => {
-    r.quadro(0.3 + i * 0.04, m, primeiroQuadro("olhando_cima"));
-    r.animar(BATE, m, "susto");
-    r.animar(BATE + ANIMACOES.susto.sequencia.length / FPS, m, "medo", undefined, i * 5);
+    r.animar(0.4 + i * 0.1, m, "nervosa", E + 0.3 + i * 0.04, i * 6);
+    r.quadro(E + 0.3 + i * 0.04, m, primeiroQuadro("olhando_cima"));
+    r.animar(E + BATE, m, "susto");
+    r.animar(E + BATE + ANIMACOES.susto.sequencia.length / FPS, m, "medo", undefined, i * 5);
   });
   return r;
 }
 
 /* ---------- H3c · "Sua vez!": quem usou empurra a sorteada para a frente (decisão 24) ---------- */
-// A sorteada está parada no meio do palco; quem usou entra correndo pela esquerda e empurra. A
+// A sorteada está parada no meio do palco e ouve alguém vindo; quem usou entra correndo de longe, pela esquerda, e empurra. A
 // sorteada sai tropeçando até debaixo do holofote, que acende quando ela freia, e fica nervosa,
 // olhando para os lados. Quem usou fica para trás, dando tchau.
 
@@ -388,20 +422,24 @@ const DEBAIXO_DO_HOLOFOTE = 105;
 const ENCOSTA = 4 / FPS;
 
 export function roteiroDoEmpurrao(quem: string, sorteada: string): Roteiro {
-  const r = new Roteiro(2.6, `${quem} usou o Sua vez!`, `${sorteada} responde a próxima pergunta primeiro, antes da turma`);
+  const r = new Roteiro(2.6 + SUSPENSE, `${quem} usou o Sua vez!`, `${sorteada} responde a próxima pergunta primeiro, antes da turma`);
   const luz = r.fundo("holofote", "", "holofote"); // atrás das Aquas
   const s = r.ator("s", sorteada, 62, "parada");
-  const q = r.ator("q", quem, -30, "chute_corre");
+  const q = r.ator("q", quem, -110, "chute_corre");
 
-  // quem usou chega correndo e para encostada atrás da sorteada
-  const chega = 0.6;
-  r.animar(0, q, "chute_corre", chega);
-  r.mover(0, q, { x: 39 }, chega, "none");
+  // o suspense: a sorteada parada, sem saber; ouve alguém vindo e olha para os lados
+  const sai = 0.8;
+  r.animar(0.5, s, "nervosa", 0.6 + SUSPENSE, 0);
+  // quem usou vem correndo de longe (fora da tela) e para encostada atrás da sorteada
+  const chega = 0.6 + SUSPENSE;
+  r.animar(sai, q, "chute_corre", chega);
+  r.mover(sai, q, { x: 39 }, chega - sai, "none");
   r.animar(chega, q, "empurra"); // antecipação, o empurrão fazendo força e comemora
   r.animar(chega + ANIMACOES.empurra.sequencia.length / FPS, q, "empurra_acena"); // fica dando tchau
 
   // a sorteada leva o empurrão, sai tropeçando para a frente e freia debaixo do holofote
   const empurrao = chega + ENCOSTA;
+  r.quadro(chega, s, "parada:0");
   r.tremer(empurrao, 0.15);
   r.som(0, "powerup_usou");
   r.som(empurrao, "empurrao");

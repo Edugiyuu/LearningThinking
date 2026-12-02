@@ -59,7 +59,8 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 25. **Sem música** (autor, 2026-12-02: "temos que tirar a música que toca, tanto no quiz quanto no final"). Sai o `quiz.mp3` (em loop nas perguntas) e o `results.mp3` (no pódio). Ficam só os **efeitos sonoros** das cenas e da roleta. Muda a decisão 13: os arquivos de música foram apagados.
 26. **Quem passa a cena é o professor** (autor, 2026-12-02: "quem pula é o host pra ir pra próxima, não é pra ir automático"). A cena toca **uma vez** e para no fim ("o samurai corta e fica no frame final, não fica se repetindo"); **só o idle continua** (quem terminou numa animação em laço, como a festa, a tontura ou o tchau, continua nela). Nada avança sozinho: as cenas de transição, as de quem usou power-up e a roleta esperam o "Próxima" (ou a barra de espaço). Muda a decisão 18: sem o limite de ~6 s e sem a versão curta, cada cena toca inteira.
 27. **As telas trocam por um branco** (autor, 2026-12-02: "um fade in pras telas antes de trocar, uma tela branca aos poucos ao invés de aparecer do nada as coisas"). No projetor e no aparelho do aluno.
-28. **Os efeitos sonoros são feitos pelo autor no ElevenLabs** (2026-12-02). A IA escreve o texto (*prompt*) de cada som e deixa o código pronto para tocar `web/public/sons/<nome>.mp3` no momento certo.
+28. **Os efeitos sonoros são feitos pelo autor no ElevenLabs** (2026-12-02). A IA escreve o texto (*prompt*) de cada som e deixa o código pronto para tocar `web/public/sons/<nome>.mp3` no momento certo. **Estilo** (autor, 2026-12-02): "mais no estilo Animal Crossing, meio nintendista": fofo, aconchegante, com marimba, xilofone, kalimba e apitos de desenho, sem impacto pesado. Os textos descrevem o estilo sem citar o jogo.
+29. **As cenas ficam ~2 s mais longas** (autor, 2026-12-02: "se for pra deixar uns 2 segundos mais longo, beleza"). Os desenhos não mudam: o tempo a mais é **suspense antes do golpe**, com os laços que já existem. O fim já não precisa de tempo, porque a cena fica parada esperando o professor (decisão 26).
 
 ## Proposta da IA (a alinhar)
 
@@ -451,34 +452,43 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **Os lugares dos sons** (`efeitos.ts`, passo `som` do roteiro): 22 efeitos. Cada um toca `web/public/sons/<nome>.mp3` no instante certo da timeline (o corte do samurai em 0,9 s, o "tchin" quando a espada entra na bainha…). Enquanto o arquivo não existe, fica mudo. Com movimento reduzido, a cena aparece parada e sem som. Os textos para o ElevenLabs estão na tabela abaixo.
 - **Conferido:** 166 testes (4 novos em `cenas-idle.test.ts`: o laço do idle e quem fica parado, o samurai sem idle, os desenhos do laço no palco e o laço continuando do último quadro da cena, os sons do samurai). `tsc` e `eslint` sem erros. **No navegador**, com a aba escondida e o relógio do GSAP andando à mão: o samurai parou no último quadro; o empurrão ficou com o tchau e a nervosa em laço; em "Duas seguidas", a Próxima passou pelo branco (véu 0 → 0,44 → 0) para a segunda cena. Numa sala de verdade (professor e um aluno): a sala de espera trocou pelo branco para a contagem; a cena do buraco parou esperando; o espaço levou ao placar; as telas do aluno trocaram pelo branco; a roleta ficou mais de 12 s parada em "Fica guardado com Theo" esperando a Próxima. **Não ouvido:** os sons, porque os arquivos ainda não existem.
 
-**Os efeitos sonoros para o ElevenLabs** (decisão 28). Salvar cada um como `web/public/sons/<arquivo>.mp3`. Os tempos são do roteiro da cena.
+**Etapa 6b (2026-12-02): as cenas mais longas** (decisão 29; `SUSPENSE = 2` em `cenas.tsx`). O que acontece nos 2 s a mais:
+- **chute:** quem acertou entra andando pela esquerda; quem errou leva o susto quando ela aparece e fica nervosa, olhando para os lados, até o chute.
+- **buraco:** depois da rachadura, todo mundo treme de medo; o chão racha mais uma vez antes de abrir.
+- **escorregar:** quem errou comemora junto, achando que acertou, e só depois anda até a poça.
+- **samurai, golpe com o símbolo e empate:** a guarda (o brilho na lâmina, a aura, o gingado de boxe) dura mais; quem vai ser passado fica nervosa.
+- **titã:** o chão treme três vezes e as outras olham para os lados antes de ela subir.
+- **empurrão:** a sorteada ouve alguém vindo e fica nervosa; quem usou vem correndo de mais longe.
+- **Conferido:** 166 testes, `tsc` e `eslint`. A composição de cada cena foi conferida desenhando o roteiro em 8 instantes (chute, empurrão, samurai e titã).
+
+**Os efeitos sonoros para o ElevenLabs** (decisões 28 e 29). Salvar cada um como `web/public/sons/<arquivo>.mp3`. Os tempos são do roteiro da cena.
 
 | Arquivo | Quando toca | Duração | Texto (*prompt*) |
 |---|---|---|---|
-| `roleta_tique` | cada vez que a luz da roleta pula | 0,1 s | Short dry 8-bit click tick, single blip, retro arcade game roulette wheel, no reverb |
-| `roleta_para` | a luz para em quem ganhou e no power-up | 0,8 s | Retro arcade ding when a roulette wheel stops on the winner, bright chiptune chime, two rising notes, short |
-| `powerup_usou` | começo das cenas de quem usou power-up | 1,2 s | 8-bit power-up activation sound, fast rising arpeggio with sparkle, retro video game item used, energetic |
-| `tita_tremor` | o chão treme antes da titã aparecer | 0,6 s | Low cartoon ground rumble, giant approaching from behind a wall, short deep earth shake, game sound effect |
-| `tita_batida` | as mãos da titã batem na muralha | 0,6 s | Heavy cartoon slam of two giant hands hitting a stone wall, deep thud with a little debris, video game impact |
-| `empurrao` | quem usou o "Sua vez!" empurra a sorteada | 0,5 s | Cartoon push sound, quick whoosh followed by a soft bouncy bump, playful retro game, comedic |
-| `holofote` | o holofote acende em cima da sorteada | 0,8 s | Theatrical spotlight switching on, heavy mechanical clack followed by a short electric hum, stage light |
-| `chute` | o chute que tira quem errou da tela | 0,4 s | Cartoon kick impact, punchy thwack with a short whoosh, retro 8-bit fighting game, comedic |
-| `voando` | quem levou o chute sai voando | 1 s | Cartoon character flying away off screen, descending whistle fading out, retro game, comedic |
-| `vitoria` | quem chutou comemora ("+880 para Mari") | 1,5 s | Short triumphant 8-bit victory jingle, three quick rising notes and a sparkle, retro arcade win |
-| `festa` | todo mundo acertou | 2,5 s | Cheerful party celebration, party horn toot and confetti pop with small crowd cheer, cartoon game, short |
-| `buraco_racha` | o chão racha | 0,7 s | Cartoon ground cracking, stone floor splitting with a low rumble, video game, short and dry |
-| `buraco_queda` | o buraco abre e todo mundo cai | 1,5 s | Group of cartoon characters falling down a deep hole, long descending slide whistle fading away, comedic retro game |
-| `escorrega` | quem errou escorrega na poça | 0,5 s | Cartoon slip on a wet puddle, quick squeaky slide whistle going up, comedic game sound |
-| `tombo` | bate no chão depois de escorregar | 0,4 s | Cartoon body falling flat on the floor, soft comedic thud with a small bounce, retro game |
-| `corte` | o risco do samurai atravessa a tela | 0,6 s | Fast katana slash, sharp blade whoosh cutting the air, anime samurai strike, crisp and clean |
-| `tchin` | a espada entra toda na bainha | 0,8 s | Katana sliding back into its sheath ending in a crisp metallic ring, anime samurai, satisfying |
-| `akuma_desliza` | a aura sobe e ela desliza até a outra | 0,5 s | Dark energy aura powering up then a fast gliding whoosh, fighting game special move, short |
-| `akuma_golpes` | os golpes no escuro | 0,8 s | Rapid flurry of hits in the dark, many fast punches and slashes blending together, retro fighting game combo |
-| `akuma_simbolo` | o símbolo acende nas costas | 1,2 s | Deep dramatic impact boom with a low resonant gong tail, fighting game finishing move, ominous |
-| `soco_cruzado` | as duas se socam ao mesmo tempo (quadro congelado) | 0,8 s | Powerful double punch impact, two heavy hits at the exact same time, dramatic freeze-frame boom, fighting game |
-| `nocaute` | as duas caem sentadas, tontas | 1 s | Cartoon knockout, two characters falling on their butts with a thud and dizzy birds tweeting, comedic |
+| `roleta_tique` | cada vez que a luz da roleta pula | 0,1 s | Tiny soft wooden marimba tick, single cute plucked note, cozy Japanese life-sim game UI sound, gentle and rounded, very short |
+| `roleta_para` | a luz para em quem ganhou e no power-up | 0,8 s | Cheerful cozy ta-da chime, two bright xylophone notes rising with a soft sparkle, cute Japanese life-sim game UI, warm and bubbly |
+| `powerup_usou` | começo das cenas de quem usou power-up | 1,2 s | Cute magical power-up sparkle, quick rising kalimba and glockenspiel arpeggio with twinkles, cozy Japanese life-sim game, happy and bouncy |
+| `tita_tremor` | o chão treme antes da titã aparecer | 0,6 s | Soft cartoon rumble, gentle wobbly low tuba notes and a playful thump of something big approaching, cute cozy game, not scary |
+| `tita_batida` | as mãos da titã batem na muralha | 0,6 s | Big cute bonk, giant soft hands slapping a wall with a bouncy low drum thud and a tiny wobble, cozy Japanese cartoon game, comedic |
+| `empurrao` | quem usou o "Sua vez!" empurra a sorteada | 0,5 s | Playful cartoon push, soft boop with a quick bouncy spring boing, cute cozy Japanese life-sim game, whimsical |
+| `holofote` | o holofote acende em cima da sorteada | 0,8 s | Cute spotlight turning on, soft toy-like click followed by a warm shimmering chime, cozy Japanese game, gentle reveal |
+| `chute` | o chute que tira quem errou da tela | 0,4 s | Cute cartoon kick, soft rubbery bonk with a tiny whoosh, cozy Japanese life-sim game, playful and harmless |
+| `voando` | quem levou o chute sai voando | 1 s | Cute character flying away, descending slide whistle with a little twinkle at the end, cozy Japanese cartoon game, comedic |
+| `vitoria` | quem chutou comemora ("+880 para Mari") | 1,5 s | Short happy victory jingle on marimba and toy piano, three bouncy rising notes and a sparkle, cozy Japanese life-sim game |
+| `festa` | todo mundo acertou | 2,5 s | Cute little party celebration, soft party popper, bubbly kazoo toot and tiny cheerful jingle bells, cozy Japanese life-sim game |
+| `buraco_racha` | o chão racha | 0,7 s | Cartoon ground cracking, light crunchy pops with a wobbly low marimba tremble, cute cozy game, uh-oh feeling, not scary |
+| `buraco_queda` | o buraco abre e todo mundo cai | 1,5 s | Cute characters falling into a hole, long gentle descending slide whistle with a soft distant plop, cozy Japanese cartoon game, comedic |
+| `escorrega` | quem errou escorrega na poça | 0,5 s | Cute slip on a puddle, squeaky rising slide whistle with a tiny water splash, cozy Japanese life-sim game, silly |
+| `tombo` | bate no chão depois de escorregar | 0,4 s | Soft cartoon fall on the ground, cushiony plop with a little bounce, cozy Japanese life-sim game, cute and harmless |
+| `corte` | o risco do samurai atravessa a tela | 0,6 s | Swift cute sword swish, airy whoosh ending in a bright sparkly chime, cozy Japanese adventure game, clean and magical |
+| `tchin` | a espada entra toda na bainha | 0,8 s | Little sword clicking back into its sheath, crisp tiny metallic ting with a soft twinkle, cute cozy Japanese game |
+| `akuma_desliza` | a aura sobe e ela desliza até a outra | 0,5 s | Cute magic charging up, soft rising hum with wobbly sparkles then a quick airy glide, cozy Japanese game, mysterious but friendly |
+| `akuma_golpes` | os golpes no escuro | 0,8 s | Fast flurry of cute cartoon bops, many soft rubbery pops in quick succession, cozy Japanese game, playful and silly |
+| `akuma_simbolo` | o símbolo acende nas costas | 1,2 s | Dramatic but cute reveal, low soft gong with a sparkling chime tail, cozy Japanese adventure game, magical |
+| `soco_cruzado` | as duas se socam ao mesmo tempo (quadro congelado) | 0,8 s | Two cartoon punches landing at the same time, double soft bouncy bonk with a short freeze sparkle, cute cozy Japanese game |
+| `nocaute` | as duas caem sentadas, tontas | 1 s | Cute knockout, two soft plops sitting down followed by little tweeting birds and a dizzy wobble, cozy Japanese cartoon game |
 
-Dica: no ElevenLabs (Sound Effects), escrever o texto em inglês, marcar a duração da tabela e gerar algumas versões de cada para escolher. Para os sons combinarem entre si, vale manter "retro game" em todos.
+Dica: no ElevenLabs (Sound Effects), escrever o texto em inglês, marcar a duração da tabela e gerar algumas versões de cada para escolher. Para os sons combinarem entre si, todos repetem "cozy Japanese … game".
 
 ## Nomes técnicos
 
