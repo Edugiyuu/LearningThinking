@@ -9,7 +9,7 @@ import { nomeAssunto, textoDaCerta, textoDaResposta, type Pergunta } from "@/lib
 import { nomeNeuronio } from "@/lib/quiz/rede-quiz";
 import { SalaDoProfessor, reveladas, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
 import { CONTAGEM_MS, NOME_TEMA, PONTOS, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
-import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora } from "./comum";
+import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora, useBarraDeEspaco } from "./comum";
 import { NOME_POWERUP, POWERUPS, type PowerUp } from "@/lib/quiz/powerups";
 import { CenasDaPergunta, SequenciaDeCenas } from "./cenas/CenasDaPergunta";
 import { roteiroDaTita, roteiroDoEmpurrao } from "./cenas/cenas";
@@ -17,14 +17,15 @@ import { COR_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta, textoDaRevelada } 
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
 import { RedeDesenho } from "./RedeDesenho";
-import { useTrilhaDoQuiz } from "./trilha";
+import { silenciar, tocar } from "./efeitos";
+import { TrocaDeTela } from "./TrocaDeTela";
 
 // Quiz ao vivo (ADR-0034): a aba do professor, ligada ao projetor (telas P1–P6 do Figma).
 // A sala vive na memória desta aba: fechou a aba, acabou a sala, e nada fica guardado.
 
 type Aberta = { prof: SalaDoProfessor; fechar: () => void };
 
-/** O botão de som mora na barra de cima das telas projetadas (ADR-0035, A5), longe dos botões do professor. */
+/** O botão de som (dos efeitos; não tem música) mora na barra de cima das telas projetadas (ADR-0035, A5), longe dos botões do professor. */
 const SomDaSala = createContext<{ mudo: boolean; alternar: () => void } | null>(null);
 
 export default function QuizProfessor({ onVoltar }: { onVoltar: () => void }) {
@@ -73,7 +74,7 @@ export default function QuizProfessor({ onVoltar }: { onVoltar: () => void }) {
 function SalaAberta({ prof, instavel, onFechar }: { prof: SalaDoProfessor; instavel: boolean; onFechar: () => void }) {
   const e = useSyncExternalStore(prof.assinar, prof.estado, prof.estado);
   const [mudo, setMudo] = useState(false);
-  useTrilhaDoQuiz(e.fase, mudo); // música de fundo nas perguntas, results.mp3 no fim
+  useEffect(() => silenciar(mudo), [mudo]); // os efeitos das cenas e da roleta (sem música de fundo)
 
   // as cenas de transição (ADR-0040): tocam uma vez por pergunta, antes do placar
   const [cenaVista, setCenaVista] = useState(-1); // a pergunta cuja cena já tocou (ou foi pulada)
@@ -111,6 +112,7 @@ function SalaAberta({ prof, instavel, onFechar }: { prof: SalaDoProfessor; insta
           A conexão com o serviço que apresenta os aparelhos caiu. Quem já está na sala continua; ninguém novo entra até voltar.
         </p>
       )}
+      <TrocaDeTela chave={`${e.fase}|${e.indice}|${e.fase === "resultado" && cenaVista === e.indice ? "placar" : ""}`}>
       {e.fase === "espera" && <Espera e={e} onComecar={() => prof.comecar()} onFechar={fechar} onTirar={(a) => window.confirm(`Tirar ${a.apelido} da sala? Esse apelido não vai poder entrar de novo.`) && prof.tirar(a.id)} />}
       {e.fase === "contagem" && <Contagem e={e} prof={prof} />}
       {e.fase === "pergunta" && <PerguntaAoVivo e={e} prof={prof} />}
@@ -125,6 +127,7 @@ function SalaAberta({ prof, instavel, onFechar }: { prof: SalaDoProfessor; insta
       {e.fase === "roleta" && e.roleta && <HoraDoPowerUp key={e.indice} e={e} prof={prof} />}
       {e.fase === "usaram" && <CenasDeQuemUsou key={e.indice} e={e} prof={prof} />}
       {e.fase === "fim" && <Fim e={e} prof={prof} onFechar={fechar} />}
+      </TrocaDeTela>
     </SomDaSala.Provider>
   );
 }
@@ -600,31 +603,35 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
     const ctx = gsap.context(() => {
       const tl = gsap.timeline();
       const quem = menos ? [{ t: 0, luz: alvo }] : passosDaRoleta(roleta.candidatos.length, alvo, 2, 0.12, 0.55);
-      for (const p of quem) tl.call(setLuz, [p.luz], p.t);
+      // cada passo da luz faz um tique; quando ela para, o som de parar
+      const passo = (luzes: { t: number; luz: number }[], acender: (i: number) => void, depois = 0) =>
+        luzes.forEach((p, i) =>
+          tl.call(
+            () => {
+              acender(p.luz);
+              tocar(i === luzes.length - 1 ? "roleta_para" : "roleta_tique");
+            },
+            [],
+            depois + p.t,
+          ),
+        );
+      passo(quem, setLuz);
       const depois = quem[quem.length - 1].t + 1.6;
       tl.call(setEtapa, ["qual"], depois);
       const qual = menos ? [{ t: 0, luz: alvoDoPoder }] : passosDaRoleta(POWERUPS.length, alvoDoPoder, 2, 0.15, 0.5);
-      for (const p of qual) tl.call(setLuzDoPoder, [p.luz], depois + 0.5 + p.t);
+      passo(qual, setLuzDoPoder, depois + 0.5);
       const parou = depois + 0.5 + qual[qual.length - 1].t + 0.3;
       tl.call(() => {
         prof.entregar();
         setEtapa("pronto");
       }, [], parou);
-      tl.call(() => prof.proxima(), [], parou + 3);
+      // e fica parada no "Fica guardado com…" até o professor clicar em "Próxima"
     });
     return () => ctx.revert();
   }, [prof, alvo, alvoDoPoder, roleta.candidatos.length]);
 
-  // a barra de espaço pula
-  useEffect(() => {
-    const tecla = (ev: KeyboardEvent) => {
-      if (ev.code !== "Space" || ev.repeat) return;
-      ev.preventDefault();
-      prof.proxima();
-    };
-    window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
-  }, [prof]);
+  const proxima = useCallback(() => prof.proxima(), [prof]);
+  useBarraDeEspaco(proxima);
 
   const n = roleta.candidatos.length;
   return (
@@ -700,8 +707,8 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
         </>
       )}
       <div className="mt-auto flex pt-8">
-        <button type="button" onClick={() => prof.proxima()} className="ml-auto px-5 py-2 text-base font-bold text-aqua-ink hover:underline">
-          Pular → (espaço)
+        <button type="button" onClick={proxima} className="ml-auto px-5 py-2 text-base font-bold text-aqua-ink hover:underline">
+          Próxima → (espaço)
         </button>
       </div>
     </div>
@@ -733,7 +740,7 @@ function CenasDeQuemUsou({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfes
     <SequenciaDeCenas
       roteiros={roteiros}
       topo={`Antes da pergunta ${e.indice + 2} de ${e.plano.length}`}
-      rodape="Só toca quando alguém usou um power-up (uma cena por aluno que usou). Depois vem a contagem 3, 2, 1."
+      rodape="Quando quiser, clique em Próxima para começar a contagem 3, 2, 1."
       onFim={seguir}
     />
   );

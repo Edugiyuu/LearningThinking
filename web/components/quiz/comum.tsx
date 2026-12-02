@@ -14,6 +14,19 @@ export function useAgora(ms = 250) {
   return agora;
 }
 
+/** A barra de espaço faz o mesmo que o botão "Próxima" das telas projetadas. */
+export function useBarraDeEspaco(acao: () => void) {
+  useEffect(() => {
+    const tecla = (ev: KeyboardEvent) => {
+      if (ev.code !== "Space" || ev.repeat) return;
+      ev.preventDefault();
+      acao();
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [acao]);
+}
+
 export const segundosAte = (prazo: number | null, agora: number) => (prazo === null ? 0 : Math.max(0, Math.ceil((prazo - agora) / 1000)));
 
 export function ChipAssunto({ assunto }: { assunto: Assunto }) {

@@ -1,8 +1,8 @@
 "use client";
 
 // Prévia das cenas de transição (ADR-0040): toca qualquer cena sem criar sala, para revisar as
-// animações. Não tem link no site; abre em /quiz/cenas-teste/?cena=festa. A cena repete sozinha
-// quando acaba; "Pular" (ou a barra de espaço) recomeça. A velocidade mais lenta ajuda a ver quadro a quadro.
+// animações. Não tem link no site; abre em /quiz/cenas-teste/?cena=festa. Como no quiz, a cena para
+// no fim (só o idle se mexe); "Próxima" (ou a barra de espaço) recomeça. A velocidade mais lenta ajuda a ver quadro a quadro.
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -48,7 +48,7 @@ const CENAS: Record<string, { nome: string; cenas: Cena[]; usou?: () => Roteiro 
   samurai: { nome: "Samurai", cenas: [{ tipo: "samurai", quem: aluno("Theo", "acertou", 1, 2), passou: aluno("Mari", "errou", 2, 1), posicao: 1 }] },
   akuma: { nome: "Golpe com o símbolo", cenas: [{ tipo: "akuma", quem: aluno("Theo", "acertou", 1, 2), passou: aluno("Mari", "errou", 2, 1), posicao: 1 }] },
   counter: { nome: "Empate", cenas: [{ tipo: "counter", quem: [aluno("Lu", "acertou", 3, 4), aluno("Kaká", "acertou", 3, 3)], posicao: 3 }] },
-  // o exemplo do autor: empate no 3º e alguém passou para o 1º → contra-ataque, depois samurai (a 1ª toca curta)
+  // o exemplo do autor: empate no 3º e alguém passou para o 1º → contra-ataque, depois samurai (o professor passa de uma para a outra)
   duas: {
     nome: "Duas seguidas",
     cenas: [
@@ -127,12 +127,12 @@ function Previa() {
         <SequenciaDeCenas
           key={`${qual}-${vez}`}
           roteiros={titas}
-          topo={`Prévia · ${CENAS[qual].nome} · repete sozinha`}
+          topo={`Prévia · ${CENAS[qual].nome} · Próxima recomeça`}
           rodape="Só toca quando alguém usou um power-up (uma cena por aluno que usou). Depois vem a contagem 3, 2, 1."
           onFim={deNovo}
         />
       ) : (
-        <CenasDaPergunta key={`${qual}-${vez}`} cenas={CENAS[qual].cenas} topo={`Prévia · ${CENAS[qual].nome} · repete sozinha`} onFim={deNovo} />
+        <CenasDaPergunta key={`${qual}-${vez}`} cenas={CENAS[qual].cenas} topo={`Prévia · ${CENAS[qual].nome} · Próxima recomeça`} onFim={deNovo} />
       )}
     </>
   );

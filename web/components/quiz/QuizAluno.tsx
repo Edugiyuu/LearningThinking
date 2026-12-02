@@ -13,6 +13,7 @@ import { BarraDeTempo, ChipAssunto, ordinal, segundosAte, useAgora } from "./com
 import { AquaDaAnimacao } from "./cenas/AquaDaAnimacao";
 import { CartaoDoPoder, Inventario, SeloDaVez, SeloDoDobro, textoDaRevelada } from "./PowerUps";
 import { Responder, oQueResponder, type Riscada } from "./Responder";
+import { TrocaDeTela } from "./TrocaDeTela";
 
 // Quiz ao vivo (ADR-0034): o aluno, no computador (telas D1–D6 do Figma). A pergunta fica no
 // projetor; aqui ele só responde, vendo onde a resposta entra.
@@ -188,8 +189,23 @@ function useSalaDoAluno(entrada: Entrada) {
 
 function NaSala({ entrada, onSair }: { entrada: Entrada; onSair: () => void }) {
   const { estado, problema, responder, usar, guardar } = useSalaDoAluno(entrada);
-  const e = estado;
+  // cada tela nova sai de um branco aos poucos, em vez de aparecer do nada
+  return (
+    <TrocaDeTela chave={problema && estado.fase !== "fim" ? `problema|${problema}` : estado.fase}>
+      <TelaDaSala e={estado} problema={problema} entrada={entrada} onSair={onSair} responder={responder} usar={usar} guardar={guardar} />
+    </TrocaDeTela>
+  );
+}
 
+function TelaDaSala({
+  e,
+  problema,
+  entrada,
+  onSair,
+  responder,
+  usar,
+  guardar,
+}: { e: EstadoDoAluno; entrada: Entrada; onSair: () => void } & Pick<ReturnType<typeof useSalaDoAluno>, "problema" | "responder" | "usar" | "guardar">) {
   if (problema && e.fase !== "fim")
     return (
       <Aviso

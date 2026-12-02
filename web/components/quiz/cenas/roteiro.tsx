@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import type { Celula } from "@/components/mascote";
 import { corDoApelido } from "../comum";
+import type { Efeito } from "../efeitos";
 import { ANIMACOES, FPS, type Animacao } from "./quadros";
 
 /** O palco do Figma: 1280 x 440, pixel da cena = 7, chão na linha 57. */
@@ -61,15 +62,20 @@ export type Passo =
   | { t: number; tipo: "tremer"; dur: number }
   | { t: number; tipo: "escuro" | "zoom"; ligado: boolean }
   | { t: number; tipo: "buraco"; dur: number }
-  | { t: number; tipo: "texto"; titulo: string; subtitulo: string };
+  | { t: number; tipo: "texto"; titulo: string; subtitulo: string }
+  | { t: number; tipo: "som"; efeito: Efeito };
+
+/** O que um ator faz depois que a cena acaba, enquanto espera o professor: a animação em laço continua daqui. */
+export type Idle = { anim: Animacao; k: number };
 
 /** Monta um roteiro com frases curtas: r.quadro(1.2, "mari", "chutar:2"). */
 export class Roteiro {
   atores: Ator[] = [];
   coisas: Coisa[] = [];
   passos: Passo[] = [];
-  /** a versão curta começa aqui (sem o tempo "em guarda"), para caber duas cenas em ~6 s */
-  curto = 0;
+  /** a última animação de cada ator (a de t maior); null: um quadro parado */
+  private ultima = new Map<string, { t: number; anim: Animacao; fim: number; fase: number } | null>();
+  private ultimaT = new Map<string, number>();
 
   constructor(
     public duracao: number,
@@ -102,6 +108,12 @@ export class Roteiro {
   }
   quadro(t: number, ator: string, q: Quadro) {
     this.passos.push({ t, tipo: "quadro", ator, q });
+    this.marcar(ator, t, null);
+  }
+  private marcar(ator: string, t: number, anim: { t: number; anim: Animacao; fim: number; fase: number } | null) {
+    if (t < (this.ultimaT.get(ator) ?? -1)) return;
+    this.ultimaT.set(ator, t);
+    this.ultima.set(ator, anim);
   }
   /** x em colunas do palco (absoluto); y em células (para cima é negativo); giro em graus */
   mover(t: number, alvo: string, para: { x?: number; y?: number; giro?: number }, dur: number, ease?: string) {
@@ -130,6 +142,10 @@ export class Roteiro {
   texto(t: number, titulo: string, subtitulo: string) {
     this.passos.push({ t, tipo: "texto", titulo, subtitulo });
   }
+  /** um efeito sonoro (o arquivo web/public/sons/<efeito>.mp3) */
+  som(t: number, efeito: Efeito) {
+    this.passos.push({ t, tipo: "som", efeito });
+  }
   /**
    * Toca uma animação de quadros.ts a 30 quadros por segundo, a partir de t. Em laço, repete até
    * "ate" (sem "ate", até o fim da cena); sem laço, toca uma vez e fica no último quadro.
@@ -141,9 +157,20 @@ export class Roteiro {
     let antes = -1;
     for (let k = 0; t + k / FPS < fim - 1e-6; k++) {
       const i = sequencia[(k + fase) % sequencia.length];
-      if (i !== antes) this.quadro(t + k / FPS, ator, `${anim}:${i}`);
+      if (i !== antes) this.passos.push({ t: t + k / FPS, tipo: "quadro", ator, q: `${anim}:${i}` });
       antes = i;
     }
+    this.marcar(ator, t, laco ? { t, anim, fim, fase } : null);
+  }
+  /**
+   * Depois do fim da cena a tela fica parada esperando o professor: quem terminou numa animação em
+   * laço (a festa, a tontura, o tchau) continua nela; quem terminou numa animação que toca uma vez fica
+   * no último quadro. Nada mais se repete (o corte, o tremor, o texto).
+   */
+  idle(ator: string): Idle | null {
+    const u = this.ultima.get(ator);
+    if (!u) return null;
+    return { anim: u.anim, k: Math.round((u.fim - u.t) * FPS) + u.fase };
   }
   /** a Aqua de quem não respondeu: dorme a cena toda (respira e solta os Z) */
   dormir(ator: string, fase = 0) {
@@ -154,7 +181,10 @@ export class Roteiro {
   quadrosDe(id: string): Quadro[] {
     const inicial = this.atores.find((a) => a.id === id)!.quadro;
     const usados = this.passos.filter((p): p is Extract<Passo, { tipo: "quadro" }> => p.tipo === "quadro" && p.ator === id).map((p) => p.q);
-    return [...new Set([inicial, ...usados])];
+    // o laço do idle pode passar por desenhos que a cena não chegou a mostrar
+    const idle = this.idle(id);
+    const doIdle = idle ? ANIMACOES[idle.anim].sequencia.map((i): Quadro => `${idle.anim}:${i}`) : [];
+    return [...new Set([inicial, ...usados, ...doIdle])];
   }
 }
 

@@ -56,6 +56,10 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
     - **Dois "Sua vez!" antes da mesma pergunta = duas pessoas sorteadas**, diferentes, uma depois da outra.
     - **A cena no projetor** (no lugar da titã, só para esse power-up): a Aqua de quem usou **empurra a Aqua sorteada para a frente**, para responder. O Dobro ou nada continua com a titã na muralha.
     - Isso também resolve a dúvida da bagunceira em pergunta de conta: o "Sua vez!" vale em qualquer tipo de pergunta (numa de conta, a turma vê o número errado).
+25. **Sem música** (autor, 2026-12-02: "temos que tirar a música que toca, tanto no quiz quanto no final"). Sai o `quiz.mp3` (em loop nas perguntas) e o `results.mp3` (no pódio). Ficam só os **efeitos sonoros** das cenas e da roleta. Muda a decisão 13: os arquivos de música foram apagados.
+26. **Quem passa a cena é o professor** (autor, 2026-12-02: "quem pula é o host pra ir pra próxima, não é pra ir automático"). A cena toca **uma vez** e para no fim ("o samurai corta e fica no frame final, não fica se repetindo"); **só o idle continua** (quem terminou numa animação em laço, como a festa, a tontura ou o tchau, continua nela). Nada avança sozinho: as cenas de transição, as de quem usou power-up e a roleta esperam o "Próxima" (ou a barra de espaço). Muda a decisão 18: sem o limite de ~6 s e sem a versão curta, cada cena toca inteira.
+27. **As telas trocam por um branco** (autor, 2026-12-02: "um fade in pras telas antes de trocar, uma tela branca aos poucos ao invés de aparecer do nada as coisas"). No projetor e no aparelho do aluno.
+28. **Os efeitos sonoros são feitos pelo autor no ElevenLabs** (2026-12-02). A IA escreve o texto (*prompt*) de cada som e deixa o código pronto para tocar `web/public/sons/<nome>.mp3` no momento certo.
 
 ## Proposta da IA (a alinhar)
 
@@ -439,6 +443,43 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **A cena do empurrão (H3c)** (`roteiroDoEmpurrao`, `cenas.tsx`): a sorteada parada no meio; quem usou entra correndo pela esquerda (0–0,6 s) e empurra (`empurra`); a sorteada leva o empurrão (a tela treme), sai tropeçando até debaixo do holofote (coluna 105, ease out) e o **holofote** acende piscando quando ela freia; depois ela fica nervosa e quem usou dá tchau. 2,6 s, como a titã. O apelido da sorteada sai maior (`destacarNome`). A titã ficou só para o Dobro ou nada (`roteiroDaTita(quem, outros)`), e o gerador não faz mais a titã da bagunceira. O `quadros.ts` foi gerado de novo.
 - **Conferido:** 162 testes (os 2 da bagunceira saíram; 5 novos em `powerups.test.ts`: o sorteio; a vez do sorteado com a turma esperando, o erro visto pela turma e ele sem responder de novo; o acerto que só diz "respondeu" e o tempo da vez acabando; sem ninguém para sortear, volta para a caixa; dois "Sua vez!" com duas pessoas sorteadas e a segunda vendo o erro da primeira). `tsc` e `eslint` sem erros. A composição da cena foi conferida desenhando o roteiro em 8 instantes (a aba do navegador estava escondida, e nela a animação não anda). **No navegador (2026-12-02)**, com o professor e dois alunos de verdade pelo PeerJS: a roleta deu o "Sua vez!" ao Theo, que guardou e usou na transição seguinte (a caixa virou "usado"); o projetor tocou a cena do empurrão ("Theo usou o Sua vez!", Mari sorteada) e ela seguiu sozinha para a contagem. Na pergunta 4, que era de conta: a Mari viu a SV1 e a dica; o Theo viu a SV2 sem campo; o projetor mostrou o selo com a Aqua nervosa e "Vez de Mari". A Mari errou (0,50) e viu a SV4. O Theo passou a ver "Mari respondeu 0,50 e errou · agora é a sua vez", com o 0,50 riscado e "✗ Mari" em cima do campo. O projetor mostrou "0 de 1 responderam" (sem a Mari), o relógio de volta em 60 s e "0,50 ✗ Mari" no rodapé. Quando o Theo respondeu, a pergunta fechou. Com a aba escondida, a animação da cena anda devagar; só a composição foi conferida, desenhando o roteiro.
 
+**Etapa 6 (2026-12-02): sem música, o professor passa as cenas, a troca pelo branco e os lugares dos sons** (decisões 25 a 28).
+- **Sem música:** `trilha.ts`, `quiz.mp3` e `results.mp3` foram apagados. O botão "Som: ligado/desligado" do topo continua, agora para os efeitos.
+- **A cena para no fim** (`Palco.tsx`, `roteiro.tsx`): a timeline toca uma vez e não chama mais nada no fim. O roteiro guarda a última animação de cada ator (`idle(ator)`). Quando a cena acaba, cada ator que terminou numa animação em laço ganha um laço só seu (`repeat: -1`, com `tl.call`, porque um `set` dentro de um `repeat` volta ao valor de antes a cada volta), que continua do quadro seguinte ao último da cena. Quem terminou numa animação que toca uma vez fica no último quadro. O corte, o tremor e os textos não se repetem.
+- **O professor passa** (`CenasDaPergunta.tsx`): o botão virou **"Próxima → (espaço)"**. Com duas cenas, a Próxima leva da primeira à segunda ("Cena 1 de 2") e, da última, ao placar ou à contagem. A versão curta (`curto`, `encurtar`) foi apagada. **A roleta** também para em "Fica guardado com…" (antes seguia sozinha em 3 s). A barra de espaço virou um hook em comum (`useBarraDeEspaco`).
+- **A troca pelo branco** (`TrocaDeTela.tsx`, *dip to white*): um véu branco do tamanho da janela, animado pelo GSAP. A tela velha some no branco (0,3 s), a nova entra e o branco some (0,45 s). A tela velha continua na frente até o branco cobrir tudo. Vale para as fases do projetor, as cenas seguidas e as fases do aluno. Com movimento reduzido, ou com a aba escondida (onde o GSAP não anda), a troca é direta.
+- **Os lugares dos sons** (`efeitos.ts`, passo `som` do roteiro): 22 efeitos. Cada um toca `web/public/sons/<nome>.mp3` no instante certo da timeline (o corte do samurai em 0,9 s, o "tchin" quando a espada entra na bainha…). Enquanto o arquivo não existe, fica mudo. Com movimento reduzido, a cena aparece parada e sem som. Os textos para o ElevenLabs estão na tabela abaixo.
+- **Conferido:** 166 testes (4 novos em `cenas-idle.test.ts`: o laço do idle e quem fica parado, o samurai sem idle, os desenhos do laço no palco e o laço continuando do último quadro da cena, os sons do samurai). `tsc` e `eslint` sem erros. **No navegador**, com a aba escondida e o relógio do GSAP andando à mão: o samurai parou no último quadro; o empurrão ficou com o tchau e a nervosa em laço; em "Duas seguidas", a Próxima passou pelo branco (véu 0 → 0,44 → 0) para a segunda cena. Numa sala de verdade (professor e um aluno): a sala de espera trocou pelo branco para a contagem; a cena do buraco parou esperando; o espaço levou ao placar; as telas do aluno trocaram pelo branco; a roleta ficou mais de 12 s parada em "Fica guardado com Theo" esperando a Próxima. **Não ouvido:** os sons, porque os arquivos ainda não existem.
+
+**Os efeitos sonoros para o ElevenLabs** (decisão 28). Salvar cada um como `web/public/sons/<arquivo>.mp3`. Os tempos são do roteiro da cena.
+
+| Arquivo | Quando toca | Duração | Texto (*prompt*) |
+|---|---|---|---|
+| `roleta_tique` | cada vez que a luz da roleta pula | 0,1 s | Short dry 8-bit click tick, single blip, retro arcade game roulette wheel, no reverb |
+| `roleta_para` | a luz para em quem ganhou e no power-up | 0,8 s | Retro arcade ding when a roulette wheel stops on the winner, bright chiptune chime, two rising notes, short |
+| `powerup_usou` | começo das cenas de quem usou power-up | 1,2 s | 8-bit power-up activation sound, fast rising arpeggio with sparkle, retro video game item used, energetic |
+| `tita_tremor` | o chão treme antes da titã aparecer | 0,6 s | Low cartoon ground rumble, giant approaching from behind a wall, short deep earth shake, game sound effect |
+| `tita_batida` | as mãos da titã batem na muralha | 0,6 s | Heavy cartoon slam of two giant hands hitting a stone wall, deep thud with a little debris, video game impact |
+| `empurrao` | quem usou o "Sua vez!" empurra a sorteada | 0,5 s | Cartoon push sound, quick whoosh followed by a soft bouncy bump, playful retro game, comedic |
+| `holofote` | o holofote acende em cima da sorteada | 0,8 s | Theatrical spotlight switching on, heavy mechanical clack followed by a short electric hum, stage light |
+| `chute` | o chute que tira quem errou da tela | 0,4 s | Cartoon kick impact, punchy thwack with a short whoosh, retro 8-bit fighting game, comedic |
+| `voando` | quem levou o chute sai voando | 1 s | Cartoon character flying away off screen, descending whistle fading out, retro game, comedic |
+| `vitoria` | quem chutou comemora ("+880 para Mari") | 1,5 s | Short triumphant 8-bit victory jingle, three quick rising notes and a sparkle, retro arcade win |
+| `festa` | todo mundo acertou | 2,5 s | Cheerful party celebration, party horn toot and confetti pop with small crowd cheer, cartoon game, short |
+| `buraco_racha` | o chão racha | 0,7 s | Cartoon ground cracking, stone floor splitting with a low rumble, video game, short and dry |
+| `buraco_queda` | o buraco abre e todo mundo cai | 1,5 s | Group of cartoon characters falling down a deep hole, long descending slide whistle fading away, comedic retro game |
+| `escorrega` | quem errou escorrega na poça | 0,5 s | Cartoon slip on a wet puddle, quick squeaky slide whistle going up, comedic game sound |
+| `tombo` | bate no chão depois de escorregar | 0,4 s | Cartoon body falling flat on the floor, soft comedic thud with a small bounce, retro game |
+| `corte` | o risco do samurai atravessa a tela | 0,6 s | Fast katana slash, sharp blade whoosh cutting the air, anime samurai strike, crisp and clean |
+| `tchin` | a espada entra toda na bainha | 0,8 s | Katana sliding back into its sheath ending in a crisp metallic ring, anime samurai, satisfying |
+| `akuma_desliza` | a aura sobe e ela desliza até a outra | 0,5 s | Dark energy aura powering up then a fast gliding whoosh, fighting game special move, short |
+| `akuma_golpes` | os golpes no escuro | 0,8 s | Rapid flurry of hits in the dark, many fast punches and slashes blending together, retro fighting game combo |
+| `akuma_simbolo` | o símbolo acende nas costas | 1,2 s | Deep dramatic impact boom with a low resonant gong tail, fighting game finishing move, ominous |
+| `soco_cruzado` | as duas se socam ao mesmo tempo (quadro congelado) | 0,8 s | Powerful double punch impact, two heavy hits at the exact same time, dramatic freeze-frame boom, fighting game |
+| `nocaute` | as duas caem sentadas, tontas | 1 s | Cartoon knockout, two characters falling on their butts with a thud and dizzy birds tweeting, comedic |
+
+Dica: no ElevenLabs (Sound Effects), escrever o texto em inglês, marcar a duração da tabela e gerar algumas versões de cada para escolher. Para os sons combinarem entre si, vale manter "retro game" em todos.
+
 ## Nomes técnicos
 
 | Nome | O que é |
@@ -460,6 +501,9 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 | **Fonte da verdade** (*source of truth*) | o único lugar com a versão oficial de uma informação; as outras telas mostram uma cópia. Aqui, a aba do professor |
 | **Servidor autoritativo** (*authoritative server*) | o computador que decide o que vale; os outros só pedem. "Nunca confie no cliente": o que roda no computador do aluno ele pode mudar no DevTools |
 | **Mecânica de recuperação** (*catch-up mechanic*, *rubber banding*) | regra que ajuda quem está atrás a alcançar quem está na frente, para o jogo não acabar cedo |
+| **Estado ocioso** (*idle*) | a animação de quem está parado esperando (respirar, balançar, acenar), em laço; no fim das cenas, só ela se mexe |
+| **Troca pelo branco** (*dip to white*, um tipo de *fade*) | a tela velha some num branco e a nova sai dele, em vez de trocar de uma vez (*hard cut*) |
+| **Texto de pedido** (*prompt*) | a frase que se escreve para uma IA gerar algo; aqui, o som no ElevenLabs |
 | **Movimento reduzido** (*prefers-reduced-motion*) | opção do sistema para quem passa mal com animação; o site troca a animação por algo parado |
 
 ## Consequências

@@ -3,10 +3,13 @@
 // O palco das cenas (ADR-0040): desenha as Aquas e as coisas do roteiro e monta a timeline do GSAP.
 // O GSAP é só o relógio: troca qual quadro aparece, muda as Aquas de lugar, liga o fundo escuro,
 // o zoom e o tremor. O desenho em si muda quadro a quadro (todos os quadros de cada Aqua ficam no
-// SVG e só um aparece por vez).
+// SVG e só um aparece por vez). A cena toca uma vez e para no fim: quem terminou numa animação em
+// laço fica nela (o idle), até o professor clicar em "Próxima".
 
 import { memo, useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
+import { tocar } from "../efeitos";
+import { ANIMACOES, FPS } from "./quadros";
 import { ALT, CHAO, LARG, TOPO_DO_QUADRO, U, celulasDo, type Roteiro } from "./roteiro";
 
 const ESCONDIDO = { visibility: "hidden", opacity: 0 } as const;
@@ -17,18 +20,13 @@ const NOME_ESCURO = "#FFFFFF";
 
 export const Palco = memo(function Palco({
   roteiro,
-  inicio = 0,
   parado = false,
   onTexto,
-  onFim,
 }: {
   roteiro: Roteiro;
-  /** de onde começa (a versão curta pula o tempo "em guarda") */
-  inicio?: number;
-  /** movimento reduzido: mostra o fim da cena parado */
+  /** movimento reduzido: mostra o fim da cena parado (sem som) */
   parado?: boolean;
   onTexto: (titulo: string, subtitulo: string) => void;
-  onFim: () => void;
 }) {
   const raiz = useRef<SVGSVGElement>(null);
 
@@ -102,20 +100,42 @@ export const Palco = memo(function Palco({
           case "texto":
             tl.call(onTexto, [p.titulo, p.subtitulo], p.t);
             break;
+          case "som":
+            if (!parado) tl.call(tocar, [p.efeito], p.t);
+            break;
         }
       }
       tl.set({}, {}, roteiro.duracao); // a cena dura isso, mesmo que o último passo venha antes
 
       if (parado) {
         tl.progress(1, false); // os textos do roteiro passam todos, e fica o do fim
-        gsap.delayedCall(2.5, onFim);
-      } else {
-        tl.eventCallback("onComplete", onFim);
-        tl.seek(inicio, false).play();
+        return;
       }
+      // o idle: um laço por ator (cada um no seu tamanho), que começa quando a cena acaba e só para
+      // quando a tela troca. Com tl.call, como na AquaDaAnimacao: um set dentro de um repeat voltaria
+      // ao valor de antes a cada volta.
+      const idles = roteiro.atores.flatMap((a) => {
+        const ocioso = roteiro.idle(a.id);
+        if (!ocioso) return [];
+        const { sequencia } = ANIMACOES[ocioso.anim];
+        const desenho = (q: string) => um(`[data-quadro="${a.id}|${q}"]`);
+        let atual = aparecendo.get(a.id)!;
+        const trocar = (q: string) => {
+          if (q === atual) return;
+          gsap.set(desenho(atual), { autoAlpha: 0 });
+          gsap.set(desenho(q), { autoAlpha: 1 });
+          atual = q;
+        };
+        const laco = gsap.timeline({ paused: true, repeat: -1 });
+        sequencia.forEach((_, k) => laco.call(trocar, [`${ocioso.anim}:${sequencia[(ocioso.k + k) % sequencia.length]}`], k / FPS));
+        laco.to({}, { duration: 1 / FPS }, (sequencia.length - 1) / FPS); // o último desenho também dura 1/30 s
+        return [laco];
+      });
+      tl.eventCallback("onComplete", () => idles.forEach((l) => l.play()));
+      tl.play();
     }, svg);
     return () => ctx.revert();
-  }, [roteiro, inicio, parado, onTexto, onFim]);
+  }, [roteiro, parado, onTexto]);
 
   const naAqua = (id: string) => roteiro.coisas.filter((c) => c.naAqua === id);
   const daCamada = (camada: "atras" | "frente") => roteiro.coisas.filter((c) => !c.naAqua && (c.camada ?? "frente") === camada);
