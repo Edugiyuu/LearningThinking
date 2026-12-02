@@ -59,7 +59,7 @@ O quiz ao vivo ([ADR-0034](0034-quiz-ao-vivo.md)) funciona, mas ainda parece uma
 25. **Sem música** (autor, 2026-12-02: "temos que tirar a música que toca, tanto no quiz quanto no final"). Sai o `quiz.mp3` (em loop nas perguntas) e o `results.mp3` (no pódio). Ficam só os **efeitos sonoros** das cenas e da roleta. Muda a decisão 13: os arquivos de música foram apagados.
 26. **Quem passa a cena é o professor** (autor, 2026-12-02: "quem pula é o host pra ir pra próxima, não é pra ir automático"). A cena toca **uma vez** e para no fim ("o samurai corta e fica no frame final, não fica se repetindo"); **só o idle continua** (quem terminou numa animação em laço, como a festa, a tontura ou o tchau, continua nela). Nada avança sozinho: as cenas de transição, as de quem usou power-up e a roleta esperam o "Próxima" (ou a barra de espaço). Muda a decisão 18: sem o limite de ~6 s e sem a versão curta, cada cena toca inteira.
 27. **As telas trocam por um branco** (autor, 2026-12-02: "um fade in pras telas antes de trocar, uma tela branca aos poucos ao invés de aparecer do nada as coisas"). No projetor e no aparelho do aluno.
-28. **Os efeitos sonoros são feitos pelo autor no ElevenLabs** (2026-12-02). A IA escreve o texto (*prompt*) de cada som e deixa o código pronto para tocar `web/public/sons/<nome>.mp3` no momento certo. **Estilo** (autor, 2026-12-02): "mais no estilo Animal Crossing, meio nintendista": fofo, aconchegante, com marimba, xilofone, kalimba e apitos de desenho, sem impacto pesado. Os textos descrevem o estilo sem citar o jogo. **Depois de ouvir** (autor, 2026-12-02): ficaram bons só 6 (`roleta_tique`, `roleta_para`, `tita_tremor`, `tita_batida`, `chute`, `akuma_desliza`); no resto, "o cute tá estragando muito, sons muito family friendly". Os textos dos outros 16 passaram a pedir **golpe com peso e acabamento de jogo de console japonês** (*punchy*, *crisp*), sem "cute", "cozy" nem "harmless".
+28. **Os efeitos sonoros são feitos pelo autor no ElevenLabs** (2026-12-02). A IA escreve o texto (*prompt*) de cada som e deixa o código pronto para tocar `web/public/sons/<nome>.mp3` no momento certo. **Estilo** (autor, 2026-12-02): "mais no estilo Animal Crossing, meio nintendista": fofo, aconchegante, com marimba, xilofone, kalimba e apitos de desenho, sem impacto pesado. Os textos descrevem o estilo sem citar o jogo. **Depois de ouvir** (autor, 2026-12-02): ficaram bons só 6 (`roleta_tique`, `roleta_para`, `tita_tremor`, `tita_batida`, `chute`, `akuma_desliza`); no resto, "o cute tá estragando muito, sons muito family friendly". Os textos dos outros 16 passaram a pedir **golpe com peso e acabamento de jogo de console japonês** (*punchy*, *crisp*), sem "cute", "cozy" nem "harmless". **Segunda rodada:** ficaram bons mais 8 (`akuma_golpes`, `tchin`, `corte`, `buraco_racha`, `vitoria`, `voando`, `empurrao`, `akuma_simbolo`). O soco e o nocaute saíram "muito realistas": os textos agora pedem impacto de fliperama, exagerado, de desenho (*cartoon, not realistic*).
 29. **As cenas ficam ~2 s mais longas** (autor, 2026-12-02: "se for pra deixar uns 2 segundos mais longo, beleza"). Os desenhos não mudam: o tempo a mais é **suspense antes do golpe**, com os laços que já existem. O fim já não precisa de tempo, porque a cena fica parada esperando o professor (decisão 26).
 
 ## Proposta da IA (a alinhar)
@@ -467,26 +467,26 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 |---|---|---|---|
 | `roleta_tique` | cada vez que a luz da roleta pula | 0,1 s | ✓ pronto (arquivo do autor, 2026-12-02) |
 | `roleta_para` | a luz para em quem ganhou e no power-up | 0,8 s | ✓ pronto (arquivo do autor, 2026-12-02) |
-| `powerup_usou` | começo das cenas de quem usou power-up | 1,2 s | Power-up activation, fast rising synth arpeggio into a bright metallic shimmer, polished Japanese console platformer sound effect, punchy and energetic |
+| `powerup_usou` | começo das cenas de quem usou power-up | 1,2 s | Power-up activated, quick rising chime arpeggio with a magical whoosh and a sparkle burst, stylized Japanese console game item use, bright and punchy |
 | `tita_tremor` | o chão treme antes da titã aparecer | 0,6 s | ✓ pronto (arquivo do autor, 2026-12-02) |
 | `tita_batida` | as mãos da titã batem na muralha | 0,6 s | ✓ pronto (arquivo do autor, 2026-12-02) |
-| `empurrao` | quem usou o "Sua vez!" empurra a sorteada | 0,5 s | Strong shove, quick body whoosh and a solid springy impact thud, stylized Japanese console action game sound effect, punchy |
-| `holofote` | o holofote acende em cima da sorteada | 0,8 s | Heavy stage spotlight slamming on, deep mechanical clunk with an electric buzz swelling in, dramatic reveal, console game sound effect |
+| `empurrao` | quem usou o "Sua vez!" empurra a sorteada | 0,5 s | ✓ pronto (arquivo do autor, 2026-12-02) |
+| `holofote` | o holofote acende em cima da sorteada | 0,8 s | Stage spotlight switching on, one loud clack of a big light switch followed by a short bright shimmering hum, stylized console game reveal moment |
 | `chute` | o chute que tira quem errou da tela | 0,4 s | ✓ pronto (arquivo do autor, 2026-12-02) |
-| `voando` | quem levou o chute sai voando | 1 s | Character launched into the air and flying off screen, fast whoosh with a descending whistle fading away, stylized Japanese console game, punchy |
-| `vitoria` | quem chutou comemora ("+880 para Mari") | 1,5 s | Short victory fanfare, brass and synth stab with three rising notes and a final cymbal sparkle, Japanese console game level clear, triumphant |
-| `festa` | todo mundo acertou | 2,5 s | Celebration burst, confetti cannon pop, brass fanfare hit and crowd cheer, Japanese console party game, loud and energetic |
-| `buraco_racha` | o chão racha | 0,7 s | Ground splitting open, sharp rock crack with debris crumble and a low rumble, stylized console action game, tense |
-| `buraco_queda` | o buraco abre e todo mundo cai | 1,5 s | Group falling into a deep pit, long descending whistle with rushing wind and a distant heavy thud, Japanese console platformer, dramatic |
-| `escorrega` | quem errou escorrega na poça | 0,5 s | Slipping on a wet floor, fast squeaky skid with a quick water splash, stylized Japanese console game, snappy |
-| `tombo` | bate no chão depois de escorregar | 0,4 s | Body slamming flat on the ground, heavy thud with a short bounce and a dust puff, stylized console action game, punchy |
-| `corte` | o risco do samurai atravessa a tela | 0,6 s | Lightning-fast katana slash, sharp blade swish cutting the air with a steel ring, anime action game, crisp and powerful |
-| `tchin` | a espada entra toda na bainha | 0,8 s | Katana sliding slowly into its scabbard ending in a sharp metallic click, anime samurai finishing moment, tense and satisfying |
+| `voando` | quem levou o chute sai voando | 1 s | ✓ pronto (arquivo do autor, 2026-12-02) |
+| `vitoria` | quem chutou comemora ("+880 para Mari") | 1,5 s | ✓ pronto (arquivo do autor, 2026-12-02) |
+| `festa` | todo mundo acertou | 2,5 s | Party celebration, two confetti poppers bursting with a short upbeat brass fanfare and whistles, stylized Japanese console party game, energetic |
+| `buraco_racha` | o chão racha | 0,7 s | ✓ pronto (arquivo do autor, 2026-12-02) |
+| `buraco_queda` | o buraco abre e todo mundo cai | 1,5 s | Everyone falls into a pit, long cartoon descending whistle fading into the distance, ending in a faint thud far below, stylized console platformer |
+| `escorrega` | quem errou escorrega na poça | 0,5 s | Slipping on a wet puddle, quick cartoon skid squeak sliding upward in pitch, stylized Japanese console game, snappy |
+| `tombo` | bate no chão depois de escorregar | 0,4 s | Landing flat on the floor after a slip, short exaggerated cartoon thud with a little bounce, stylized console action game |
+| `corte` | o risco do samurai atravessa a tela | 0,6 s | ✓ pronto (arquivo do autor, 2026-12-02) |
+| `tchin` | a espada entra toda na bainha | 0,8 s | ✓ pronto (arquivo do autor, 2026-12-02) |
 | `akuma_desliza` | a aura sobe e ela desliza até a outra | 0,5 s | ✓ pronto (arquivo do autor, 2026-12-02) |
-| `akuma_golpes` | os golpes no escuro | 0,8 s | Rapid barrage of heavy hits in the dark, fast punches and kicks blending into one combo, Japanese fighting game, aggressive and punchy |
-| `akuma_simbolo` | o símbolo acende nas costas | 1,2 s | Finishing move impact, deep boom with a resonant low gong and a dark energy swell, Japanese fighting game, ominous and epic |
-| `soco_cruzado` | as duas se socam ao mesmo tempo (quadro congelado) | 0,8 s | Two heavy punches landing at the exact same time, massive double impact with a freeze-frame boom, Japanese fighting game counter hit |
-| `nocaute` | as duas caem sentadas, tontas | 1 s | Knockout, two bodies dropping hard to the floor, heavy thud followed by a dizzy ringing tone, Japanese fighting game KO |
+| `akuma_golpes` | os golpes no escuro | 0,8 s | ✓ pronto (arquivo do autor, 2026-12-02) |
+| `akuma_simbolo` | o símbolo acende nas costas | 1,2 s | ✓ pronto (arquivo do autor, 2026-12-02) |
+| `soco_cruzado` | as duas se socam ao mesmo tempo (quadro congelado) | 0,8 s | Double counter hit, two exaggerated arcade punch impacts at the same time with a bright flash sound and a freeze boom, stylized Japanese arcade fighting game, cartoon, not realistic |
+| `nocaute` | as duas caem sentadas, tontas | 1 s | Arcade knockout, two characters dropping with an exaggerated cartoon thud and a dizzy spinning-stars jingle, stylized Japanese fighting game, cartoon, not realistic |
 
 Dica: no ElevenLabs (Sound Effects), escrever o texto em inglês, marcar a duração da tabela e gerar algumas versões de cada para escolher. Para os sons combinarem entre si, os textos repetem "Japanese console … game".
 
