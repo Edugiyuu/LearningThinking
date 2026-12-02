@@ -2,7 +2,8 @@
 
 // Prévia das cenas de transição (ADR-0040): toca qualquer cena sem criar sala, para revisar as
 // animações. Não tem link no site; abre em /quiz/cenas-teste/?cena=festa. Como no quiz, a cena para
-// no fim (só o idle se mexe); "Próxima" (ou a barra de espaço) recomeça. A velocidade mais lenta ajuda a ver quadro a quadro.
+// no fim (só o idle se mexe); "Próxima" (ou a barra de espaço) recomeça. A primeira cena espera um
+// clique: o navegador só deixa a página tocar som depois que a pessoa clica nela (autoplay policy). A velocidade mais lenta ajuda a ver quadro a quadro.
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -75,6 +76,8 @@ function Previa() {
   const [qual, setQual] = useState(daUrl in CENAS ? daUrl : "chute");
   const [vez, setVez] = useState(0);
   const [velocidade, setVelocidade] = useState(1);
+  // sem um clique antes, os efeitos sonoros da cena ficariam mudos
+  const [clicou, setClicou] = useState(false);
 
   // a velocidade vale para todas as timelines do GSAP da página
   useEffect(() => {
@@ -90,6 +93,7 @@ function Previa() {
   const titas = useMemo(() => (usou ? [usou()] : undefined), [qual, vez]);
 
   const escolher = (c: string) => {
+    setClicou(true);
     setQual(c);
     setVez((v) => v + 1);
     history.replaceState(null, "", `?cena=${c}`);
@@ -123,7 +127,14 @@ function Previa() {
           </button>
         ))}
       </div>
-      {titas ? (
+      {!clicou ? (
+        <div className="mx-auto flex min-h-[60dvh] w-full max-w-[1440px] flex-col items-center justify-center gap-3 px-4">
+          <button type="button" onClick={() => setClicou(true)} className="rounded-full bg-text px-8 py-4 text-xl font-bold text-white hover:opacity-90">
+            ▶ Tocar {CENAS[qual].nome} com som
+          </button>
+          <p className="text-sm text-text-muted">O navegador só toca som depois de um clique na página.</p>
+        </div>
+      ) : titas ? (
         <SequenciaDeCenas
           key={`${qual}-${vez}`}
           roteiros={titas}
