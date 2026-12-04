@@ -48,4 +48,12 @@ describe("o idle no fim da cena", () => {
     const corrida = passos(empate, "passo_corrida");
     expect(new Set(corrida).size).toBe(corrida.length);
   });
+
+  it("quem comemora faz o barulho do pulo quando sai do chão", () => {
+    const festa = roteiroDa({ tipo: "festa", quem: [aluno("Mari")], total: 1 });
+    const pulos = festa.passos.filter((p) => p.tipo === "som" && p.efeito === "pulo").map((p) => p.t);
+    // dois pulos a cada 32 quadros; o primeiro sai do chão no quadro 2
+    expect(pulos[0]).toBeCloseTo(2 / 30);
+    expect(pulos[1] - pulos[0]).toBeCloseTo(16 / 30);
+  });
 });

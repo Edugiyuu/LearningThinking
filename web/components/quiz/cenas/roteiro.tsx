@@ -84,17 +84,21 @@ export type Passo =
 export type Idle = { anim: Animacao; k: number };
 
 /**
- * Os passos (autor, 2026-12-04: "faltou os sons dos passos quando anda"): em que posições da
- * sequência o pé encosta no chão. Toca sozinho em toda cena que usa a animação.
+ * Os sons do corpo (autor, 2026-12-04: "faltou os sons dos passos quando anda", "os efeitos deles
+ * pulando"): em que posições da sequência o pé encosta no chão ou sai dele. Toca sozinho em toda
+ * cena que usa a animação.
  * - anda: o pé que estava no ar desce (desenho 1 → 0 e 3 → 2), dois passos por volta;
  * - corridas: o corpo desce (desenhos 0 e 3);
- * - empurrada: os passos do tropeço (o corpo desce nos desenhos 1 e 3).
+ * - empurrada: os passos do tropeço (o corpo desce nos desenhos 1 e 3);
+ * - comemora e festa: o quadro em que ela sai do chão (o pulo; a festa tem dois pulos por volta).
  */
 const PASSOS: Partial<Record<Animacao, { efeito: Efeito; nos: number[] }>> = {
   anda: { efeito: "passo", nos: [3, 7] },
   chute_corre: { efeito: "passo_corrida", nos: [0, 3] },
   boxe_corre: { efeito: "passo_corrida", nos: [0, 3] },
   empurrada: { efeito: "passo_corrida", nos: [2, 4, 6, 8, 10, 12] },
+  comemora: { efeito: "pulo", nos: [2] },
+  festa: { efeito: "pulo", nos: [2, 18] },
 };
 
 /** Monta um roteiro com frases curtas: r.quadro(1.2, "mari", "chutar:2"). */

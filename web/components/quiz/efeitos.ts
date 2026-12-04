@@ -28,11 +28,12 @@ export type Efeito =
   | "soco_cruzado"
   | "nocaute"
   | "passo"
-  | "passo_corrida";
+  | "passo_corrida"
+  | "pulo";
 
 const VOLUME = 0.8;
-/** Os passos tocam muitas vezes seguidas: mais baixo, para não cobrir os golpes. */
-const VOLUME_DE: Partial<Record<Efeito, number>> = { passo: 0.45, passo_corrida: 0.5 };
+/** Os passos e os pulos tocam muitas vezes seguidas: mais baixo, para não cobrir os golpes. */
+const VOLUME_DE: Partial<Record<Efeito, number>> = { passo: 0.45, passo_corrida: 0.5, pulo: 0.35 };
 let mudo = false;
 const arquivos = new Map<Efeito, HTMLAudioElement>();
 const faltando = new Set<Efeito>();
