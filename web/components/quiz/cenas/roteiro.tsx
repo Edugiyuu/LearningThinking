@@ -68,6 +68,20 @@ export type Passo =
 /** O que um ator faz depois que a cena acaba, enquanto espera o professor: a animação em laço continua daqui. */
 export type Idle = { anim: Animacao; k: number };
 
+/**
+ * Os passos (autor, 2026-12-04: "faltou os sons dos passos quando anda"): em que posições da
+ * sequência o pé encosta no chão. Toca sozinho em toda cena que usa a animação.
+ * - anda: o pé que estava no ar desce (desenho 1 → 0 e 3 → 2), dois passos por volta;
+ * - corridas: o corpo desce (desenhos 0 e 3);
+ * - empurrada: os passos do tropeço (o corpo desce nos desenhos 1 e 3).
+ */
+const PASSOS: Partial<Record<Animacao, { efeito: Efeito; nos: number[] }>> = {
+  anda: { efeito: "passo", nos: [3, 7] },
+  chute_corre: { efeito: "passo_corrida", nos: [0, 3] },
+  boxe_corre: { efeito: "passo_corrida", nos: [0, 3] },
+  empurrada: { efeito: "passo_corrida", nos: [2, 4, 6, 8, 10, 12] },
+};
+
 /** Monta um roteiro com frases curtas: r.quadro(1.2, "mari", "chutar:2"). */
 export class Roteiro {
   atores: Ator[] = [];
@@ -154,13 +168,21 @@ export class Roteiro {
   animar(t: number, ator: string, anim: Animacao, ate?: number, fase = 0) {
     const { laco, sequencia } = ANIMACOES[anim];
     const fim = laco ? (ate ?? this.duracao) : t + sequencia.length / FPS;
+    const pe = PASSOS[anim];
     let antes = -1;
     for (let k = 0; t + k / FPS < fim - 1e-6; k++) {
-      const i = sequencia[(k + fase) % sequencia.length];
+      const n = (k + fase) % sequencia.length;
+      const i = sequencia[n];
       if (i !== antes) this.passos.push({ t: t + k / FPS, tipo: "quadro", ator, q: `${anim}:${i}` });
       antes = i;
+      if (pe?.nos.includes(n)) this.somUmaVez(t + k / FPS, pe.efeito);
     }
     this.marcar(ator, t, laco ? { t, anim, fim, fase } : null);
+  }
+  /** o passo de duas Aquas que andam juntas toca uma vez só */
+  private somUmaVez(t: number, efeito: Efeito) {
+    if (this.passos.some((p) => p.tipo === "som" && p.efeito === efeito && Math.abs(p.t - t) < 1e-6)) return;
+    this.som(t, efeito);
   }
   /**
    * Depois do fim da cena a tela fica parada esperando o professor: quem terminou numa animação em

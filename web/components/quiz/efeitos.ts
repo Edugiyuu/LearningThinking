@@ -26,9 +26,13 @@ export type Efeito =
   | "akuma_golpes"
   | "akuma_simbolo"
   | "soco_cruzado"
-  | "nocaute";
+  | "nocaute"
+  | "passo"
+  | "passo_corrida";
 
 const VOLUME = 0.8;
+/** Os passos tocam muitas vezes seguidas: mais baixo, para não cobrir os golpes. */
+const VOLUME_DE: Partial<Record<Efeito, number>> = { passo: 0.45, passo_corrida: 0.5 };
 let mudo = false;
 const arquivos = new Map<Efeito, HTMLAudioElement>();
 const faltando = new Set<Efeito>();
@@ -49,6 +53,6 @@ export function tocar(efeito: Efeito) {
     arquivos.set(efeito, a);
   }
   const copia = a.cloneNode() as HTMLAudioElement;
-  copia.volume = VOLUME;
+  copia.volume = VOLUME_DE[efeito] ?? VOLUME;
   copia.play().catch(() => {});
 }

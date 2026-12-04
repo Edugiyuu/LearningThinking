@@ -461,6 +461,8 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 - **empurrão:** a sorteada ouve alguém vindo e fica nervosa; quem usou vem correndo de mais longe.
 - **Conferido:** 166 testes, `tsc` e `eslint`. A composição de cada cena foi conferida desenhando o roteiro em 8 instantes (chute, empurrão, samurai e titã).
 
+**Os passos (2026-12-04).** O autor: "faltou os sons dos passos quando anda". Os passos não são marcados cena por cena: ficam presos às animações de andar e correr (`PASSOS` em `roteiro.tsx`), no quadro em que o pé encosta no chão. Em `anda` são dois passos por volta (o pé que estava no ar desce, desenhos 1→0 e 3→2); em `chute_corre` e `boxe_corre`, quando o corpo desce (desenhos 0 e 3); na `empurrada`, os passos do tropeço. Quando duas Aquas andam juntas (o escorregar, o empate), o passo do mesmo instante toca uma vez só. Os passos tocam mais baixo que os golpes. Conferido com um teste novo (o intervalo dos passos e nada repetido), `tsc` e `eslint`.
+
 **Os efeitos sonoros para o ElevenLabs** (decisões 28 e 29). Salvar cada um como `web/public/sons/<arquivo>.mp3`. Os tempos são do roteiro da cena.
 
 | Arquivo | Quando toca | Duração | Texto (*prompt*) |
@@ -487,6 +489,8 @@ Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem mis
 | `akuma_simbolo` | o símbolo acende nas costas | 1,2 s | ✓ pronto (arquivo do autor, 2026-12-02) |
 | `soco_cruzado` | as duas se socam ao mesmo tempo (quadro congelado) | 0,8 s | ✓ pronto (arquivo do autor, 2026-12-02) |
 | `nocaute` | as duas caem sentadas, tontas | 1 s | ✓ pronto (arquivo do autor, 2026-12-02) |
+| `passo` | cada passo de quem anda (o chute, o escorregar); toca a cada 4 quadros, mais baixo (volume 0,45) | 0,5 s | Single tiny footstep of a small round video game character, one soft dry pat on the floor with an instant attack, then silence, stylized Japanese console game, crisp, not realistic, no echo |
+| `passo_corrida` | cada passo de quem corre (o chute, o empate, o empurrão) e os passos do tropeço da sorteada; a cada 3 quadros, volume 0,5 | 0,5 s | Single quick running footstep of a small video game character, one short snappy tap with a tiny whoosh of speed, instant attack then silence, stylized Japanese console game, punchy, cartoon, not realistic |
 
 Dica: no ElevenLabs (Sound Effects), escrever o texto em inglês, marcar a duração da tabela e gerar algumas versões de cada para escolher. Para os sons combinarem entre si, os textos repetem "Japanese console … game".
 

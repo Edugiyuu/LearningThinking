@@ -34,4 +34,18 @@ describe("o idle no fim da cena", () => {
     const sons = r.passos.flatMap((p) => (p.tipo === "som" ? [p.efeito] : []));
     expect(sons).toEqual(["corte", "tchin"]);
   });
+
+  it("quem anda ou corre faz barulho de passo quando o pé encosta no chão", () => {
+    const passos = (r: ReturnType<typeof roteiroDa>, efeito: string) => r.passos.filter((p) => p.tipo === "som" && p.efeito === efeito).map((p) => p.t);
+    // o chute: entra andando (dois passos a cada 8 quadros) e depois corre
+    const chute = roteiroDa({ tipo: "chute", quem: aluno("Theo"), erraram: [aluno("Mari")], dormindo: [], nErraram: 1, nDormindo: 0 });
+    const andando = passos(chute, "passo");
+    expect(andando.length).toBeGreaterThan(10);
+    expect(andando[1] - andando[0]).toBeCloseTo(4 / 30);
+    expect(passos(chute, "passo_corrida").length).toBeGreaterThan(0);
+    // o empate: as duas correm juntas, e cada passo toca uma vez só
+    const empate = roteiroDa({ tipo: "counter", quem: [aluno("Theo"), aluno("Mari")], posicao: 1 });
+    const corrida = passos(empate, "passo_corrida");
+    expect(new Set(corrida).size).toBe(corrida.length);
+  });
 });
