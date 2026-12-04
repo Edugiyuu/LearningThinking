@@ -29,7 +29,16 @@ export type Efeito =
   | "nocaute"
   | "passo"
   | "passo_corrida"
-  | "pulo";
+  | "pulo"
+  | "buraco_desaba"
+  | "final_suspense"
+  | "final_corte"
+  | "final_quadro"
+  | "final_lento"
+  | "final_brilho"
+  | "final_soco"
+  | "final_quebra"
+  | "final_vencedor";
 
 const VOLUME = 0.8;
 /** Os passos e os pulos tocam muitas vezes seguidas: mais baixo, para não cobrir os golpes. */

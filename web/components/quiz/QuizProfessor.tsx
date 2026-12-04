@@ -8,11 +8,12 @@ import { abrirSala } from "@/lib/quiz/conexao";
 import { nomeAssunto, textoDaCerta, textoDaResposta, type Pergunta } from "@/lib/quiz/perguntas";
 import { nomeNeuronio } from "@/lib/quiz/rede-quiz";
 import { SalaDoProfessor, reveladas, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
-import { CONTAGEM_MS, NOME_TEMA, PONTOS, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
+import { CONTAGEM_MS, NOME_TEMA, PONTOS, classificar, finalDisputada, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
 import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora, useBarraDeEspaco } from "./comum";
 import { NOME_POWERUP, POWERUPS, type PowerUp } from "@/lib/quiz/powerups";
 import { CenasDaPergunta, SequenciaDeCenas } from "./cenas/CenasDaPergunta";
-import { roteiroDaTita, roteiroDoEmpurrao } from "./cenas/cenas";
+import { CutsceneDaFinal } from "./cenas/CutsceneDaFinal";
+import { roteiroDaFinal, roteiroDaTita, roteiroDoEmpurrao } from "./cenas/cenas";
 import { COR_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta, textoDaRevelada } from "./PowerUps";
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
@@ -750,6 +751,13 @@ function CenasDeQuemUsou({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfes
 
 function Fim({ e, prof, onFechar }: { e: EstadoDoProfessor; prof: SalaDoProfessor; onFechar: () => void }) {
   const [aba, setAba] = useState<"podio" | "turma">("podio");
+  // a final disputada (decisão 31): antes do pódio, a cutscene; decidida uma vez só, quando o quiz acaba
+  const [final] = useState(() => {
+    const d = finalDisputada(e.alunos);
+    return d ? roteiroDaFinal(d.primeiro, d.segundo) : null;
+  });
+  const [viuAFinal, setViuAFinal] = useState(false);
+  if (final && !viuAFinal) return <CutsceneDaFinal roteiro={final} onFim={() => setViuAFinal(true)} />;
   return (
     <div className="flex min-h-dvh flex-col">
       <Topo direita={<button type="button" onClick={onFechar} className="rounded-full border border-black/15 px-5 py-2 text-sm font-medium hover:bg-black/[.03]">Fechar sala</button>}>

@@ -133,6 +133,20 @@ export function classificar<T extends Pontuado>(lista: T[]): (T & { posicao: num
   return ordenada.map((x) => ({ ...x, posicao: 1 + ordenada.filter((o) => o.pontos > x.pontos).length }));
 }
 
+/** A final disputada (ADR-0040, decisão 31): até quantos pontos de diferença entre o 1º e o 2º (uma pergunta). */
+export const DIFERENCA_DA_FINAL_DISPUTADA = 1000;
+
+/**
+ * O 1º e o 2º, quando a final foi disputada: cada um sozinho na sua posição e com até 1000 pontos de
+ * diferença. Empate no 1º ou no 2º (não dá para dizer quem ganhou de quem) e menos de dois alunos: null.
+ */
+export function finalDisputada<T extends Pontuado>(lista: T[]): { primeiro: T; segundo: T } | null {
+  const [primeiro, segundo, terceiro] = classificar(lista);
+  if (!primeiro || !segundo || segundo.posicao !== 2 || terceiro?.posicao === 2) return null;
+  if (primeiro.pontos - segundo.pontos > DIFERENCA_DA_FINAL_DISPUTADA) return null;
+  return { primeiro, segundo };
+}
+
 export type Movimento = { id: string; apelido: string; antes: number; depois: number; pontos: number; ganhou: number };
 
 /**

@@ -17,14 +17,14 @@ describe("o buraco de cima, meio de lado", () => {
     expect(clarear("#5ED3DB")).toBe("#A6E6EB");
   });
 
-  it("o chão racha, some, a poeira sobe no fundo e no fim fica o fundo do buraco girando as estrelinhas", () => {
+  it("o chão racha, desaba, some, a poeira sobe no fundo e no fim fica o fundo do buraco girando as estrelinhas", () => {
     const r = buraco("Mari", "Theo", "Lia");
     expect(r.idle("chao")?.anim).toBe("buraco34_fundo");
     const sons = r.passos
       .filter((p) => p.tipo === "som")
       .sort((a, b) => a.t - b.t)
       .map((p) => ("efeito" in p ? p.efeito : ""));
-    expect(sons).toEqual(["buraco_racha", "buraco_racha", "buraco_queda", "tombo"]);
+    expect(sons).toEqual(["buraco_racha", "buraco_racha", "buraco_desaba", "buraco_queda", "tombo"]);
   });
 
   it("cada uma cai do lugar dela e termina na pilha, sem apelido na queda", () => {
