@@ -5,7 +5,7 @@
 #
 # Uso: python web/scripts/animar-aqua-quiz.py web/components/quiz/cenas/quadros.ts   (o código)
 #      python web/scripts/animar-aqua-quiz.py saida.json                              (as tiras para o Figma)
-import importlib.util, json, math, os, sys
+import importlib.util, json, math, os, random, sys
 
 aqui = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("poses", os.path.join(aqui, "gerar-quadros-aqua-quiz.py"))
@@ -19,6 +19,7 @@ AMARELO, VERMELHO, POCA, LAMINA, BRANCO = p.AMARELO, p.VERMELHO, p.POCA, p.LAMIN
 OX, OY = p.OX, p.OY
 FPS = 30
 PERNAS = ((4, 10), (14, 10))
+PALCO = (183, 63)  # as animações que desenham o palco inteiro (a titã, o buraco), não a grade 30 x 24
 
 
 def r(v):
@@ -81,13 +82,6 @@ def estrelas_girando(k, n, cx, cy, rx=7, ry=2, quantas=3):
         cel = estrela(cx + r(rx * math.cos(a)) - 1, cy + r(ry * math.sin(a)) - 1)
         (frente if math.sin(a) >= 0 else atras).extend(cel)
     return atras, frente
-
-
-def rachaduras(alcance):
-    """O chão racha do meio para fora (alcance em colunas, a partir da coluna 15)."""
-    zigue = [(15, 22), (14, 23), (16, 23), (13, 22), (17, 22), (12, 23), (18, 23), (11, 22), (19, 22), (10, 23), (20, 22), (9, 23),
-             (21, 23), (8, 22), (22, 22), (7, 23), (23, 23), (6, 22), (24, 22), (5, 23), (25, 23), (4, 22), (26, 22), (3, 23), (27, 23), (2, 22), (28, 22)]
-    return p.pts([(x, y) for x, y in zigue if abs(x - 15) <= alcance], PRETO)
 
 
 def linhas_de_velocidade(x, comprimentos, linhas=(4, 7, 11), cor=CLARO):
@@ -238,37 +232,248 @@ anim("voando", [voando(k) for k in range(6)], laco=True, cena="chute")
 SEMENTES = [(2, 0.0), (6, 0.55), (10, 0.2), (14, 0.8), (18, 0.35), (22, 0.65), (26, 0.1), (28, 0.45), (4, 0.9), (24, 0.3)]
 anim("festa", [pulo(k, "feliz" if k < 16 else "festa", alto=5) + confete_caindo(k, 32, SEMENTES) for k in range(32)], laco=True, cena="festa")
 
-# ---------- C3 · buraco ----------
+# ---------- C3 · buraco: vista de três quartos (decisão 30) ----------
+# O buraco é visto de cima, meio de lado (a vista dos RPGs em pixel). Estas animações desenham o palco
+# inteiro (183 x 63, pixel 7), como a titã: o chão é uma camada e cada Aqua é outra, já no lugar dela.
+# A queda vira profundidade: a Aqua fica menor (mesmo pixel, desenho menor) e vai para o meio do buraco.
+# Os quadros-chave são os aprovados no Figma (seção "ADR-0040 · Buraco v3"): K1 a K7.
+
+B_PAREDE, B_RODAPE, B_PISO, B_SOMBRA = "#E5E5EA", "#C7C7CC", "#F2F2F5", "#D1D1D6"
+B_ESC, B_CAMADA, B_CAMADA2, B_POEIRA = "#2C2C2E", "#3A3A3C", "#48484A", "#8E8E93"
+AQUA_TOPO = "#A6E6EB"  # o topo da Aqua (a cor dela 45% mais clara); no código vira o topo da cor de cada aluno
+B_LINHA_PAREDE = 9  # onde a parede de trás encontra o piso
+# onde cada uma fica no piso (canto de cima à esquerda do corpo): 3 atrás, 3 na frente, desencontradas
+B_LUGARES = [(30, 18), (82, 16), (134, 19), (52, 38), (106, 40), (156, 37)]
+# a pilha no fundo do buraco (K7), de baixo para cima; a primeira é a do meio
+B_PILHA = [(83, 39), (60, 38), (106, 38), (71, 27), (95, 28), (83, 17)]
+BX0, BX1, BY0, BY1 = 14, 172, 13, 58  # o buraco
+B_CX, B_CY = (BX0 + BX1) // 2, (BY0 + BY1) // 2 + 4  # o fundo, lá longe
 
 
-def racha(k):
-    # o chão racha do meio para fora; ela olha para baixo, treme, e depois olha para quem assiste
-    olho = "baixo" if k < 12 else "cima"
-    tremendo = 1 if 2 <= k < 10 and k % 2 else 0
-    c = aqua(olho, 5 if k >= 12 else 4, 5 if k >= 12 else 4, amassa=1 if 4 <= k < 12 else 0, dx=tremendo)
-    return rachaduras(r(ease_out(min(1, k / 12)) * 13)) + c
+def clarear(c, f=0.45):
+    rr, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02X%02X%02X" % tuple(int(v + (255 - v) * f) for v in (rr, g, b))
 
 
-anim("buraco_racha", [racha(k) for k in range(18)], cena="buraco")
+assert clarear(AQUA) == AQUA_TOPO
 
 
-def cai(k):
-    # o chão some: um instante parada no ar (de desenho animado), estica e cai acelerando no buraco;
-    # no fim só os bracinhos ficam para fora, acenando
-    BORDA = 20  # a linha de cima do buraco, na grade do quadro
-    if k < 4: return aqua("cima" if k != 2 else "baixo", 4, 4, pernas=())
-    if k < 6: return aqua("cima", -1, -1, amassa=-1, pernas=())
-    t = min(1, (k - 6) / 10)
-    dy = r(ease_in(t) * 11)
-    corpo = aqua("cima", -3, -3, amassa=-1 if t < 1 else 0, dy=dy, pernas=())
-    if t >= 1:  # tchau: os bracinhos sobem e descem
-        sobe = 1 if (k // 4) % 2 else 0
-        corpo = aqua("cima", -3 - sobe, -3 + sobe - 1, dy=11, pernas=())
-    return cortar(corpo, BORDA)
+def sala():
+    """A parede de trás (em cima) e o piso liso."""
+    return [(0, 0, 183, B_LINHA_PAREDE, B_PAREDE), (0, B_LINHA_PAREDE - 1, 183, 1, B_RODAPE), (0, B_LINHA_PAREDE, 183, 63 - B_LINHA_PAREDE, B_PISO)]
 
 
-anim("buraco_cai", [cai(k) for k in range(16)], cena="buraco")
-anim("buraco_tchau", [cai(16 + k) for k in range(8)], laco=True, cena="buraco")
+def aqua34(x, y, olho="normal", bracos="lado", tam=3, sombra=True, troca=False):
+    """A Aqua vista de cima meio de lado: o topo (mais claro) e a frente com os olhos. (x, y) = canto de
+    cima à esquerda do corpo. tam 3 = normal (16 de largura); 2, 1 e 0 = mais longe, dentro do buraco.
+    troca: os bracinhos para cima trocam de altura (se debatendo)."""
+    c = []
+    if tam == 3:
+        w, ht, hf = 16, 3, 9
+        if sombra: c.append((x - 1, y + ht + hf, w + 2, 2, B_SOMBRA))
+        c += [(x, y, w, ht, AQUA_TOPO), (x, y + ht, w, hf, AQUA)]
+        e, d, oy = x + 4, x + 10, y + ht + 2
+        if olho == "normal": c += [(e, oy, 2, 3, OLHO), (d, oy, 2, 3, OLHO)]
+        elif olho == "baixo": c += [(e, oy + 2, 2, 2, OLHO), (d, oy + 2, 2, 2, OLHO)]
+        elif olho == "cima": c += [(e, oy - 1, 2, 2, OLHO), (d, oy - 1, 2, 2, OLHO)]
+        elif olho == "xis":
+            for ox in (e - 1, d - 1):
+                c += [(ox, oy, 1, 1, OLHO), (ox + 2, oy, 1, 1, OLHO), (ox + 1, oy + 1, 1, 1, OLHO), (ox, oy + 2, 1, 1, OLHO), (ox + 2, oy + 2, 1, 1, OLHO)]
+        by = {"lado": y + ht + 3, "cima": y - 2, "medo": y + ht + 1}[bracos]
+        be, bd = (by + 1, by) if troca else (by, by + (1 if bracos == "medo" else 0))
+        c += [(x - 2, be, 2, 2, PORTA), (x + w, bd, 2, 2, PORTA)]
+        if bracos == "lado": c += [(x + 3, y + ht + hf, 2, 1, AQUA), (x + 11, y + ht + hf, 2, 1, AQUA)]  # os pezinhos
+        return c
+    if tam == 2:
+        w = 10
+        oy = y + 3 if olho != "cima" else y + 2
+        c += [(x, y, w, 2, AQUA_TOPO), (x, y + 2, w, 6, AQUA), (x + 2, oy, 2, 2, OLHO), (x + 6, oy, 2, 2, OLHO)]
+        e, d = (-2, -1) if bracos == "cima" else (-1, -1)
+        if troca: e, d = d, e
+        return c + [(x - 2, y + e, 2, 2, PORTA), (x + w, y + d, 2, 2, PORTA)]
+    if tam == 1:
+        return [(x, y, 6, 1, AQUA_TOPO), (x, y + 1, 6, 4, AQUA), (x + 1, y + 2, 1, 1, OLHO), (x + 4, y + 2, 1, 1, OLHO)]
+    return [(x, y, 3, 1, AQUA_TOPO), (x, y + 1, 3, 1, AQUA)]
+
+
+def degraus(n, seed, passo=(5, 9)):
+    """Um deslocamento de -1, 0 ou 1 que só muda a cada 5 a 9 pixels: a linha anda em degraus, sem pontilhado."""
+    rnd = random.Random(seed)
+    out, v = [], 0
+    while len(out) < n:
+        out += [v] * rnd.randint(*passo)
+        v = max(-1, min(1, v + rnd.choice([-1, 1])))
+    return out[:n]
+
+
+def chanfro(v, sinal, canto=(5, 3, 2, 1, 1)):
+    """Os cantos chanfrados: a rachadura faz curva em vez de canto reto."""
+    v = list(v)
+    for i, d in enumerate(canto):
+        v[i] += sinal * d; v[-1 - i] += sinal * d
+    return v
+
+
+B_TOPO = chanfro(degraus(BX1 - BX0, 11), 1)
+B_BAIXO = chanfro(degraus(BX1 - BX0, 12), -1)
+B_ESQ = chanfro(degraus(BY1 - BY0, 13, (3, 6)), 1)
+B_DIR = chanfro(degraus(BY1 - BY0, 14, (3, 6)), -1)
+
+
+def contorno():
+    """O caminho da rachadura em volta do buraco, pixel a pixel e sem falhas na linha: começa no meio da
+    borda da frente e dá a volta pelos dois lados (para crescer do meio para as pontas)."""
+    def linha(pts):
+        out = [pts[0]]
+        for x, y in pts[1:]:
+            px, py = out[-1]
+            while abs(x - px) > 1 or abs(y - py) > 1:  # liga os degraus com pixels no meio
+                px += (x > px) - (x < px); py += (y > py) - (y < py)
+                out.append((px, py))
+            out.append((x, y))
+        return out
+    cima = [(BX0 + i, BY0 + d) for i, d in enumerate(B_TOPO)]
+    baixo = [(BX0 + i, BY1 + d) for i, d in enumerate(B_BAIXO)]
+    esq = [(BX0 + d, BY0 + j) for j, d in enumerate(B_ESQ)]
+    dire = [(BX1 + d, BY0 + j) for j, d in enumerate(B_DIR)]
+    meio = len(baixo) // 2
+    a = linha(baixo[meio::-1] + esq[::-1] + cima[:len(cima) // 2])
+    b = linha(baixo[meio:] + dire[::-1] + cima[:len(cima) // 2 - 1:-1])
+    return a, b
+
+
+def galhos(seed=21):
+    """Rachadinhas curtas que saem da rachadura grande (em diagonal, 3 a 5 pixels)."""
+    rnd = random.Random(seed)
+    cel = []
+    for lado in contorno():
+        for k in range(12, len(lado) - 12, 23):
+            x, y = lado[k]
+            dx, dy = rnd.choice([-1, 1]), rnd.choice([-1, 1])
+            for j in range(1, rnd.randint(3, 5)):
+                cel.append((x + dx * j, y + dy * ((j + 1) // 2), 1, 1, PRETO))
+    return cel
+
+
+def rachadura(alcance, com_galhos=False):
+    """A rachadura no formato do buraco que vai abrir: nasce no meio da frente e corre pelos dois lados
+    até se fechar atrás (alcance de 0 a 1)."""
+    c = [(x, y, 1, 1, PRETO) for lado in contorno() for x, y in lado[: int(len(lado) * alcance)]]
+    c += galhos() if com_galhos else []
+    return sorted(set(c), key=lambda v: (v[1], v[0]))
+
+
+def boca(cor=None):
+    """O buraco, com o mesmo contorno da rachadura: preto por dentro; a parede de dentro do lado de lá
+    aparece em cima, em camadas. cor: o piso afundando (tudo de uma cor só, antes de virar buraco)."""
+    c = []
+    for j in range(BY0 - 1, BY1 + 2):
+        for i, x in enumerate(range(BX0, BX1 + 1)):
+            k = min(i, len(B_TOPO) - 1)
+            if j < BY0 + B_TOPO[k] or j > BY1 + B_BAIXO[k]: continue
+            jj = min(max(j - BY0, 0), len(B_ESQ) - 1)
+            if x < BX0 + B_ESQ[jj] or x > BX1 + B_DIR[jj]: continue
+            fundo = j - BY0 - B_TOPO[k]
+            c.append((x, j, 1, 1, cor or ([B_CAMADA2, B_CAMADA, B_CAMADA2, B_CAMADA, B_ESC, B_ESC][fundo] if fundo < 6 else PRETO)))
+    return juntar(c)
+
+
+def juntar(cel):
+    """Junta os pixels vizinhos da mesma cor na mesma linha (menos retângulos; o desenho é o mesmo)."""
+    out = []
+    for x, y, w, h, c in cel:
+        if out and h == 1 and out[-1][1] == y and out[-1][3] == 1 and out[-1][4] == c and out[-1][0] + out[-1][2] == x:
+            out[-1] = (out[-1][0], y, out[-1][2] + w, 1, c)
+        else:
+            out.append((x, y, w, h, c))
+    return out
+
+
+def pedacos(t, seed=3):
+    """Pedaços do piso caindo dentro do buraco: encolhem e vão para o meio."""
+    rnd = random.Random(seed)
+    cel = []
+    for _ in range(8):
+        x, y = rnd.randrange(BX0 + 4, BX1 - 4), rnd.choice([BY0 + 7, BY1 - 4])
+        x2, y2 = int(x + (B_CX - x) * t), int(y + (B_CY - y) * t)
+        tam = max(1, int(4 * (1 - t)))
+        cel += [(x2, y2, tam, max(1, tam // 2), B_PISO), (x2, y2 + max(1, tam // 2), tam, 1, B_RODAPE)]
+    return cel
+
+
+def puf(k):
+    """O puf de poeira quando elas chegam no fundo (K6), abrindo para os lados e sumindo."""
+    if k > 8: return []
+    a = k // 3
+    return [(B_CX - 19 - a, B_CY + 6, 2, 1, B_POEIRA), (B_CX + 16 + a, B_CY + 6, 2, 1, B_POEIRA),
+            (B_CX - 21 - a, B_CY + 4 - (a + 1) // 2, 1, 1, B_POEIRA), (B_CX + 19 + a, B_CY + 4 - (a + 1) // 2, 1, 1, B_POEIRA)]
+
+
+def fundo_do_buraco(k, n=24):
+    """K7, o corte para perto: o fundo do buraco; a luz lá de cima faz um quadrado claro no chão, e três
+    estrelinhas giram em cima da pilha (a de trás passa por trás das outras)."""
+    rnd = random.Random(4)
+    c = [(0, 0, 183, 63, B_ESC)]
+    for _ in range(40):
+        c.append((rnd.randrange(183), rnd.randrange(63), rnd.choice([2, 3, 4]), 1, rnd.choice([B_CAMADA, B_CAMADA2])))
+    c += [(46, 6, 91, 54, B_CAMADA), (50, 9, 83, 48, B_CAMADA2), (56, 13, 71, 40, "#55555A")]
+    for j in range(3):
+        a = 2 * math.pi * (k / n + j / 3)
+        c += estrela(89 + r(19 * math.cos(a)) - 1, 8 + r(3 * math.sin(a)) - 1)
+    c += [(52, 52, 3, 1, B_POEIRA), (128, 52, 3, 1, B_POEIRA), (50, 50, 1, 1, B_POEIRA), (132, 50, 1, 1, B_POEIRA)]
+    return c
+
+
+# o chão: parado (K1), racha (K2), afunda e vira buraco (K3), o puf no fundo (K6) e o corte (K7)
+CHAO_ABRE = 2  # quadros do piso afundando antes de virar buraco
+anim("buraco34_chao", [sala()], cena="buraco", grade=PALCO)
+anim("buraco34_racha", [sala() + rachadura(ease_out((k + 1) / 16)) for k in range(16)], cena="buraco", grade=PALCO)
+anim("buraco34_rachado", [sala() + rachadura(1, com_galhos=True)], cena="buraco", grade=PALCO)
+anim("buraco34_abre", [sala() + boca(cor) for cor in ("#C7C7CC", B_POEIRA)] + [sala() + boca() + pedacos(0.15 + 0.05 * k) for k in range(7)] + [sala() + boca()],
+     cena="buraco", grade=PALCO)
+anim("buraco34_pouso", [sala() + boca() + puf(k) for k in range(10)], cena="buraco", grade=PALCO)
+anim("buraco34_fundo", [fundo_do_buraco(k) for k in range(24)], laco=True, cena="buraco", grade=PALCO)
+
+# Quando cada pose aparece, em quadros desde que o chão some (3,3 s): K3 no ar, K4 caindo, K5 bem longe, K6 no fundo.
+NO_AR, K4, K5, K6 = 6, 18, 40, 51
+
+
+def onde_cai(s, k):
+    """Onde a Aqua do lugar s está (canto de cima à esquerda) e de que tamanho, k quadros depois que o chão some."""
+    x, y = B_LUGARES[s]
+    t4 = 0.45 + 0.05 * (s % 3)
+    p3 = (x, y - 2)
+    p4 = (int(x + (B_CX - 8 - x) * t4), int(y + (B_CY - 6 - y) * t4))
+    p5 = (B_CX - 14 + s * 5 + (s % 2), B_CY - 3 + (s % 3) * 2)
+    p6 = (B_CX - 15 + s * 5, B_CY + 2 - (1 if s in (1, 4) else 0))
+    longe = 1 if s % 3 else 0  # em K5, umas já estão mais longe que as outras
+    if k <= NO_AR: return p3, 3
+    if k >= K6: return p6, 1
+    for (k0, a, ta), (k1, b, tb), muda in (((NO_AR, p3, 3), (K4, p4, 2), 0.25), ((K4, p4, 2), (K5, p5, longe), 0.45), ((K5, p5, longe), (K6, p6, 1), 1)):
+        if k0 <= k <= k1:
+            u = (k - k0) / (k1 - k0)
+            uu = ease_in(u) if k0 == NO_AR else u  # sai do lugar devagar e vai acelerando
+            pos = (r(a[0] + (b[0] - a[0]) * uu), r(a[1] + (b[1] - a[1]) * uu))
+            tam = ta if u < muda else tb
+            if k0 == K4 and tam == 0 and u < 0.8: tam = 1  # quem vai mais longe passa pelo 1 antes do 0
+            return pos, tam
+
+
+def cai34(s, k):
+    (x, y), tam = onde_cai(s, k)
+    if k < NO_AR: return aqua34(x, y, "cima", "cima", sombra=False)  # K3: um instante parada no ar
+    if k >= K6: return aqua34(x, y, tam=1)  # K6: chegou no fundo
+    return aqua34(x, y, "cima", "cima", tam=tam, sombra=False, troca=(k // 3) % 2 == 1)
+
+
+for s, (x, y) in enumerate(B_LUGARES):
+    anim(f"buraco34_parada{s}", [aqua34(x, y)], cena="buraco", grade=PALCO)
+    # K2: olham para baixo com medo, tremendo 1 pixel (cada lugar num ponto do tremor)
+    anim(f"buraco34_medo{s}", [aqua34(x + (1 if (k // 2 + s) % 2 else 0), y, "baixo", "medo") for k in range(4)], laco=True, cena="buraco", grade=PALCO)
+    anim(f"buraco34_cai{s}", [cai34(s, k) for k in range(K6 + 1)], cena="buraco", grade=PALCO)
+for j, (x, y) in enumerate(B_PILHA):
+    # K7: amontoadas e tontas (olhos em X); só as de baixo têm sombra
+    anim(f"buraco34_pilha{j}", [aqua34(x, y, "xis", "lado", sombra=j < 3)], cena="buraco", grade=PALCO)
 
 # ---------- C4 · escorregar ----------
 
@@ -521,7 +726,6 @@ anim("caida", [caida(k) for k in range(24)], laco=True, cena="akuma")
 # A cabeça quase sai pelo alto da tela; da muralha para baixo ela fica escondida.
 # Estas animações desenham o palco inteiro (183 x 63, pixel 7), não a grade 30 x 24.
 
-PALCO = (183, 63)
 G = 4                       # o pixel da titã, em células do palco
 TOPO_MURO = 33              # a primeira linha da muralha (as ameias ficam em 31 e 32)
 CHAO_PALCO = 57
@@ -804,12 +1008,16 @@ def ts():
     linhas = [
         "// Gerado por web/scripts/animar-aqua-quiz.py. Não edite à mão: mude o script e rode de novo.",
         "// As animações da Aqua nas cenas do quiz (ADR-0040), a 30 quadros por segundo, na grade 30 x 24",
-        "// de aqua-animada.tsx. A cor da Aqua (#5ED3DB) vira a cor de cada aluno na hora de desenhar.",
+        "// de aqua-animada.tsx. A cor da Aqua (#5ED3DB) vira a cor de cada aluno na hora de desenhar, e o topo",
+        "// da Aqua vista de cima (#A6E6EB, no buraco) vira a cor do aluno mais clara.",
         "",
         'import type { Celula } from "@/components/mascote";',
         "",
         "/** Quadros por segundo de todas as animações. */",
         f"export const FPS = {FPS};",
+        "",
+        "/** O buraco (C3): onde cada Aqua fica no piso, em células do palco (canto de cima à esquerda do corpo, 16 de largura). */",
+        f"export const LUGARES_DO_BURACO = {json.dumps(B_LUGARES)} as const;",
         "",
         f"export type Animacao = {' | '.join(json.dumps(k) for k, a in A.items() if a['codigo'])};",
         "",
@@ -865,8 +1073,6 @@ def tira(cena, u=4, por_linha=16, so=None):
             partes.append(f'<rect x="{gx}" y="{gy + chao * u}" width="{lw}" height="{u}" fill="#C7C7CC"/>')
             if n == "akuma_golpe":
                 partes.append(f'<rect x="{gx}" y="{gy}" width="{lw}" height="{lh}" rx="6" fill="#1D1D1F"/>')
-            if "buraco_cai" in n or "buraco_tchau" in n:
-                partes.append(f'<rect x="{gx}" y="{gy + 20 * u}" width="{lw}" height="{4 * u}" fill="#1D1D1F"/>')
             if n in ("anda", "escorrega"):
                 partes.append(f'<rect x="{gx + 21 * u}" y="{gy + 21 * u}" width="{7 * u}" height="{u}" fill="{POCA}"/><rect x="{gx + 22 * u}" y="{gy + 20 * u}" width="{5 * u}" height="{u}" fill="{POCA}"/>')
             for x, yy, w, h, c in q:  # recorta no quadro (o que sai da grade não aparece na tira)

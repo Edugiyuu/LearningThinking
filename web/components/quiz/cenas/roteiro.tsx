@@ -21,9 +21,23 @@ export const CINZA_PLAQUINHA = "#E5E5EA";
 /** Um desenho: a animação e o número do desenho (do 0), como em quadros.ts. */
 export type Quadro = `${Animacao}:${number}`;
 
+/** O topo da Aqua vista de cima (o buraco): a cor dela 45% mais clara, como em animar-aqua-quiz.py. */
+const AQUA_TOPO = "#A6E6EB";
+export function clarear(cor: string, f = 0.45): string {
+  const canal = (i: number) => {
+    const v = parseInt(cor.slice(i, i + 2), 16);
+    return Math.trunc(v + (255 - v) * f)
+      .toString(16)
+      .toUpperCase()
+      .padStart(2, "0");
+  };
+  return `#${canal(1)}${canal(3)}${canal(5)}`;
+}
+
 export function celulasDo(q: Quadro, cor: string, espelhado = false): Celula[] {
   const [anim, i] = q.split(":") as [Animacao, string];
-  return ANIMACOES[anim].desenhos[Number(i)].map(([x, y, w, h, c]) => [espelhado ? 30 - x - w : x, y, w, h, c === "#5ED3DB" ? cor : c]);
+  const topo = clarear(cor);
+  return ANIMACOES[anim].desenhos[Number(i)].map(([x, y, w, h, c]) => [espelhado ? 30 - x - w : x, y, w, h, c === "#5ED3DB" ? cor : c === AQUA_TOPO ? topo : c]);
 }
 
 export type Ator = {
@@ -40,6 +54,8 @@ export type Ator = {
   semNome?: boolean;
   /** o apelido maior (a sorteada do "Sua vez!", debaixo do holofote) */
   nomeGrande?: boolean;
+  /** onde fica o apelido de uma camada do palco (em px do palco): cada Aqua do buraco tem o seu lugar no piso */
+  nome?: { x: number; y: number };
 };
 
 /** O que não é Aqua: plaquinhas, estrelas, o risco do samurai, o X de luz. */
@@ -61,7 +77,6 @@ export type Passo =
   | { t: number; tipo: "crescer"; alvo: string; origem: string; dur: number }
   | { t: number; tipo: "tremer"; dur: number }
   | { t: number; tipo: "escuro" | "zoom"; ligado: boolean }
-  | { t: number; tipo: "buraco"; dur: number }
   | { t: number; tipo: "texto"; titulo: string; subtitulo: string }
   | { t: number; tipo: "som"; efeito: Efeito };
 
@@ -104,12 +119,13 @@ export class Roteiro {
     return id;
   }
   /**
-   * Uma camada do tamanho do palco (a titã da muralha): os desenhos já vêm nas coordenadas do palco.
-   * Quem entra antes fica atrás. `apelido` vazio: sem nome embaixo.
+   * Uma camada do tamanho do palco (a titã da muralha, o chão e as Aquas do buraco): os desenhos já vêm
+   * nas coordenadas do palco. Quem entra antes fica atrás. `apelido` vazio: sem nome embaixo.
+   * `nome`: onde fica o apelido (sem ele, no meio do palco, como o da titã).
    */
-  fundo(id: string, apelido: string, inicio: Animacao | Quadro) {
+  fundo(id: string, apelido: string, inicio: Animacao | Quadro, nome?: { x: number; y: number }) {
     const quadro = inicio.includes(":") ? (inicio as Quadro) : primeiroQuadro(inicio as Animacao);
-    this.atores.push({ id, apelido, cor: corDoApelido(apelido), x: 0, quadro, palco: true, semNome: !apelido });
+    this.atores.push({ id, apelido, cor: corDoApelido(apelido), x: 0, quadro, palco: true, semNome: !apelido, nome });
     return id;
   }
   /** o apelido desse ator sai maior */
@@ -148,10 +164,6 @@ export class Roteiro {
   }
   palco(t: number, tipo: "escuro" | "zoom", ligado: boolean) {
     this.passos.push({ t, tipo, ligado });
-  }
-  /** o chão abre do meio para as pontas, em dur segundos */
-  buraco(t: number, dur: number) {
-    this.passos.push({ t, tipo: "buraco", dur });
   }
   texto(t: number, titulo: string, subtitulo: string) {
     this.passos.push({ t, tipo: "texto", titulo, subtitulo });

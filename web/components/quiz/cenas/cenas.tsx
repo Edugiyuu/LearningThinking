@@ -5,8 +5,8 @@
 import type { Cena } from "@/lib/quiz/cenas";
 import { PERDE_NO_DOBRO } from "@/lib/quiz/powerups";
 import { ordinal } from "../comum";
-import { ANIMACOES, FPS } from "./quadros";
-import { CINZA_PLAQUINHA, Estrela, LARG, MeiaPlaquinha, Plaquinha, Roteiro, TOPO_DO_QUADRO, U, primeiroQuadro } from "./roteiro";
+import { ANIMACOES, FPS, LUGARES_DO_BURACO, type Animacao } from "./quadros";
+import { CINZA_PLAQUINHA, Estrela, MeiaPlaquinha, Plaquinha, Roteiro, TOPO_DO_QUADRO, U, primeiroQuadro } from "./roteiro";
 
 export function roteiroDa(cena: Cena): Roteiro {
   switch (cena.tipo) {
@@ -95,29 +95,52 @@ function festa(c: Extract<Cena, { tipo: "festa" }>): Roteiro {
 }
 
 /* ---------- C3 · Ninguém acertou: o buraco gigante ---------- */
+// Vista de cima, meio de lado (decisão 30; quadros-chave K1 a K7 no Figma). O chão e cada Aqua são
+// camadas do palco inteiro: a queda é desenhada quadro a quadro (a Aqua diminui e vai para o meio do buraco).
+
+/** Em que lugar do piso fica cada uma, pela ordem da fila: as primeiras no meio, para o palco não ficar torto. */
+const LUGAR_NO_BURACO = [1, 4, 3, 5, 0, 2];
+const BURACO = {
+  racha: 0.6, // o chão racha (K2) e todo mundo olha para baixo, com medo
+  rachaDeNovo: 0.6 + SUSPENSE / 2, // racha mais um pouco (as rachadinhas)
+  abre: 3.3, // o chão some (K3) e elas caem (K4, K5)
+  fundo: 5.0, // chegam no fundo (K6): poeira e tremor
+  corte: 5.3, // o corte para perto (K7): amontoadas e tontas, até o professor clicar em "Próxima"
+};
 
 function buraco(c: Extract<Cena, { tipo: "buraco" }>): Roteiro {
-  const r = new Roteiro(3.2 + SUSPENSE, "Ninguém acertou…", "O chão some e todo mundo cai junto");
-  const ids = c.quem.map((x, i) => r.ator(`b${i}`, x.apelido, lugar(i), "parada"));
-  ids.forEach((id) => r.animar(0.6, id, "buraco_racha")); // o chão racha, ela olha para baixo e treme
-  r.tremer(0.6, 0.3);
-  r.som(0.6, "buraco_racha");
-  // o suspense: todo mundo com medo, e o chão racha mais uma vez
-  const racha = 0.6 + ANIMACOES.buraco_racha.sequencia.length / FPS;
-  ids.forEach((id, i) => r.animar(racha, id, "medo", 1.3 + SUSPENSE, i * 5));
-  r.tremer(0.6 + SUSPENSE / 2, 0.2);
-  r.som(0.6 + SUSPENSE / 2, "buraco_racha");
-  // o buraco abre do meio para as pontas; cada uma cai quando ele chega embaixo dela
-  const abre = 1.3 + SUSPENSE;
-  const abrindo = 0.3;
-  r.buraco(abre, abrindo);
-  r.som(abre, "buraco_queda");
-  ids.forEach((id, i) => {
-    const meio = (lugar(i) + 15) * U;
-    const cai = abre + (abrindo * Math.abs(meio - LARG / 2)) / (LARG / 2) + 1 / FPS;
-    r.animar(cai, id, "buraco_cai"); // um instante no ar, estica e cai
-    r.animar(cai + 16 / FPS, id, "buraco_tchau"); // só os bracinhos para fora, acenando
+  const r = new Roteiro(BURACO.corte + 1, "Ninguém acertou…", "O chão some e todo mundo cai junto");
+  const chao = r.fundo("chao", "", "buraco34_chao");
+  const aquas = c.quem.map((x, k) => {
+    const s = LUGAR_NO_BURACO[k];
+    const [lx, ly] = LUGARES_DO_BURACO[s];
+    const id = r.fundo(`b${k}`, x.apelido, `buraco34_parada${s}` as Animacao, { x: (lx + 8) * U, y: (ly + 14) * U + 18 });
+    return { id, s, k };
   });
+
+  r.animar(BURACO.racha, chao, "buraco34_racha");
+  r.tremer(BURACO.racha, 0.3);
+  r.som(BURACO.racha, "buraco_racha");
+  aquas.forEach(({ id, s }) => r.animar(BURACO.racha, id, `buraco34_medo${s}` as Animacao, BURACO.abre));
+  r.quadro(BURACO.rachaDeNovo, chao, primeiroQuadro("buraco34_rachado"));
+  r.tremer(BURACO.rachaDeNovo, 0.2);
+  r.som(BURACO.rachaDeNovo, "buraco_racha");
+
+  // o piso afunda por 2 quadros e vira buraco exatamente quando elas ficam no ar
+  r.animar(BURACO.abre - 2 / FPS, chao, "buraco34_abre");
+  r.tremer(BURACO.abre, 0.2);
+  r.som(BURACO.abre, "buraco_queda");
+  aquas.forEach(({ id, s }) => {
+    r.animar(BURACO.abre, id, `buraco34_cai${s}` as Animacao);
+    r.esconder(BURACO.abre, `${id}-nome`); // os apelidos não aparecem na queda
+  });
+
+  r.animar(BURACO.fundo, chao, "buraco34_pouso");
+  r.tremer(BURACO.fundo, 0.25);
+  r.som(BURACO.fundo, "tombo");
+
+  r.animar(BURACO.corte, chao, "buraco34_fundo"); // as estrelinhas girando ficam no idle
+  aquas.forEach(({ id, k }) => r.quadro(BURACO.corte, id, primeiroQuadro(`buraco34_pilha${k}` as Animacao)));
   return r;
 }
 

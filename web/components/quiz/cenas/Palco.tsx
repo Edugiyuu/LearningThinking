@@ -85,15 +85,6 @@ export const Palco = memo(function Palco({
             tl.set(todos("[data-escuro]"), { autoAlpha: p.ligado ? 1 : 0 }, p.t);
             tl.set(svg, { "--nome": p.ligado ? NOME_ESCURO : NOME_CLARO }, p.t);
             break;
-          case "buraco": {
-            // o buraco abre do meio para as pontas, aos pulinhos (steps), como o resto em pixel
-            const buraco = um("[data-buraco]");
-            tl.set(buraco, { autoAlpha: 1, scaleX: 0, svgOrigin: `${LARG / 2} 0` }, p.t);
-            tl.to(buraco, { scaleX: 1, duration: p.dur, ease: `steps(${Math.max(1, Math.round(p.dur * 30))})` }, p.t);
-            tl.set(svg, { "--nome": NOME_ESCURO }, p.t + p.dur / 2);
-            tl.set(um("[data-chao]"), { autoAlpha: 0 }, p.t + p.dur);
-            break;
-          }
           case "zoom":
             tl.set(camera, { scale: p.ligado ? 2 : 1, svgOrigin: CENTRO_DO_ZOOM }, p.t);
             break;
@@ -165,9 +156,8 @@ export const Palco = memo(function Palco({
         <rect data-escuro width={LARG} height={ALT} fill="#1D1D1F" style={ESCONDIDO} />
         <g data-tremor>
           <g data-camera>
-            <rect data-chao x={0} y={CHAO * U} width={LARG} height={U} fill="#C7C7CC" />
+            <rect x={0} y={CHAO * U} width={LARG} height={U} fill="#C7C7CC" />
             <rect data-escuro x={0} y={CHAO * U} width={LARG} height={U} fill="#3A3A3C" style={ESCONDIDO} />
-            <rect data-buraco x={0} y={(CHAO - 2) * U} width={LARG} height={ALT - (CHAO - 2) * U} fill="#1D1D1F" style={ESCONDIDO} />
             {daCamada("atras").map(coisa)}
             {roteiro.atores.map((a) => (
               <g key={a.id} data-alvo={a.id} transform={`translate(${a.x * U} ${a.palco ? 0 : TOPO_DO_QUADRO})`}>
@@ -185,14 +175,15 @@ export const Palco = memo(function Palco({
                 </g>
                 {!a.semNome && (
                   // a titã (palco inteiro) tem o nome no meio, um pouco maior, na mesma linha dos outros;
-                  // a sorteada do "Sua vez!" também tem o nome maior, debaixo do holofote
+                  // a sorteada do "Sua vez!" também tem o nome maior, debaixo do holofote; as Aquas do
+                  // buraco (palco inteiro, vistas de cima) têm o nome embaixo de cada uma, no piso
                   <text
                     data-alvo={`${a.id}-nome`}
-                    x={a.palco ? LARG / 2 : 15 * U}
-                    y={(a.palco ? TOPO_DO_QUADRO : 0) + Math.min(25 * U + 14, ALT - 10 - TOPO_DO_QUADRO)}
+                    x={a.nome ? a.nome.x : a.palco ? LARG / 2 : 15 * U}
+                    y={a.nome ? a.nome.y : (a.palco ? TOPO_DO_QUADRO : 0) + Math.min(25 * U + 14, ALT - 10 - TOPO_DO_QUADRO)}
                     textAnchor="middle"
                     fontWeight={700}
-                    fontSize={a.palco || a.nomeGrande ? 24 : 18}
+                    fontSize={(a.palco && !a.nome) || a.nomeGrande ? 24 : 18}
                     style={{ fill: "var(--nome)" }}
                   >
                     {a.apelido}
