@@ -11,8 +11,7 @@ import gsap from "gsap";
 import type { Cena } from "@/lib/quiz/cenas";
 import type { NaFila } from "@/lib/quiz/quiz";
 import { CenasDaPergunta, SequenciaDeCenas } from "@/components/quiz/cenas/CenasDaPergunta";
-import { CutsceneDaFinal } from "@/components/quiz/cenas/CutsceneDaFinal";
-import { roteiroDaFinal, roteiroDaTita, roteiroDoEmpurrao } from "@/components/quiz/cenas/cenas";
+import { roteiroDaTita, roteiroDoEmpurrao } from "@/components/quiz/cenas/cenas";
 import type { Roteiro } from "@/components/quiz/cenas/roteiro";
 
 /** Um aluno de mentira na fila do placar. */
@@ -60,7 +59,6 @@ const CENAS: Record<string, { nome: string; cenas: Cena[]; usou?: () => Roteiro 
   },
   titaDobro: { nome: "Titã · Dobro ou nada", cenas: [], usou: () => roteiroDaTita("Mari", ["Duda", "Lu", "Kaká", "Theo"]) },
   empurrao: { nome: "Sua vez! · empurrão", cenas: [], usou: () => roteiroDoEmpurrao("Mari", "Theo") },
-  final: { nome: "Final disputada", cenas: [], usou: () => roteiroDaFinal({ apelido: "Mari", pontos: 12400 }, { apelido: "Theo", pontos: 11800 }) },
 };
 const VELOCIDADES = [1, 0.5, 0.25];
 
@@ -136,9 +134,6 @@ function Previa() {
           </button>
           <p className="text-sm text-text-muted">O navegador só toca som depois de um clique na página.</p>
         </div>
-      ) : qual === "final" && titas ? (
-        // a cutscene da final ocupa a tela toda; quando acaba (ou Pular), recomeça
-        <CutsceneDaFinal key={`${qual}-${vez}`} roteiro={titas[0]} onFim={deNovo} />
       ) : titas ? (
         <SequenciaDeCenas
           key={`${qual}-${vez}`}

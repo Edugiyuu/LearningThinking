@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { Celula } from "@/components/mascote";
 import { corDoApelido } from "../comum";
 import type { Efeito } from "../efeitos";
-import { ANIMACOES, APAGADAS, FPS, type Animacao } from "./quadros";
+import { ANIMACOES, FPS, type Animacao } from "./quadros";
 
 /** O palco do Figma: 1280 x 440, pixel da cena = 7, chão na linha 57. */
 export const U = 7;
@@ -34,23 +34,10 @@ export function clarear(cor: string, f = 0.45): string {
   return `#${canal(1)}${canal(3)}${canal(5)}`;
 }
 
-/** A cor misturada com o fundo escuro da cena (#1D1D1F) nessa fração, como `misturar` em animar-aqua-quiz.py. */
-export function apagar(cor: string, f: number): string {
-  const canal = (i: number) =>
-    Math.round(parseInt(cor.slice(i, i + 2), 16) * f + parseInt(ESCURO.slice(i, i + 2), 16) * (1 - f))
-      .toString(16)
-      .toUpperCase()
-      .padStart(2, "0");
-  return `#${canal(1)}${canal(3)}${canal(5)}`;
-}
-const ESCURO = "#1D1D1F";
-
 export function celulasDo(q: Quadro, cor: string, espelhado = false): Celula[] {
   const [anim, i] = q.split(":") as [Animacao, string];
   const topo = clarear(cor);
-  // a cor da Aqua, o topo dela (o buraco) e as cópias apagadas do 2º (a final disputada) viram a cor do aluno
-  const daCor = (c: string) => (c === "#5ED3DB" ? cor : c === AQUA_TOPO ? topo : c in APAGADAS ? apagar(cor, APAGADAS[c]) : c);
-  return ANIMACOES[anim].desenhos[Number(i)].map(([x, y, w, h, c]) => [espelhado ? 30 - x - w : x, y, w, h, daCor(c)]);
+  return ANIMACOES[anim].desenhos[Number(i)].map(([x, y, w, h, c]) => [espelhado ? 30 - x - w : x, y, w, h, c === "#5ED3DB" ? cor : c === AQUA_TOPO ? topo : c]);
 }
 
 export type Ator = {
@@ -138,12 +125,11 @@ export class Roteiro {
   /**
    * Uma camada do tamanho do palco (a titã da muralha, o chão e as Aquas do buraco): os desenhos já vêm
    * nas coordenadas do palco. Quem entra antes fica atrás. `apelido` vazio: sem nome embaixo.
-   * `nome`: onde fica o apelido (sem ele, no meio do palco, como o da titã; false: com a cor do aluno,
-   * mas sem o apelido, como as Aquas da final disputada).
+   * `nome`: onde fica o apelido (sem ele, no meio do palco, como o da titã).
    */
-  fundo(id: string, apelido: string, inicio: Animacao | Quadro, nome?: { x: number; y: number } | false) {
+  fundo(id: string, apelido: string, inicio: Animacao | Quadro, nome?: { x: number; y: number }) {
     const quadro = inicio.includes(":") ? (inicio as Quadro) : primeiroQuadro(inicio as Animacao);
-    this.atores.push({ id, apelido, cor: corDoApelido(apelido), x: 0, quadro, palco: true, semNome: !apelido || nome === false, nome: nome || undefined });
+    this.atores.push({ id, apelido, cor: corDoApelido(apelido), x: 0, quadro, palco: true, semNome: !apelido, nome });
     return id;
   }
   /** o apelido desse ator sai maior */

@@ -21,14 +21,11 @@ const NOME_ESCURO = "#FFFFFF";
 export const Palco = memo(function Palco({
   roteiro,
   parado = false,
-  arredondado = true,
   onTexto,
 }: {
   roteiro: Roteiro;
   /** movimento reduzido: mostra o fim da cena parado (sem som) */
   parado?: boolean;
-  /** os cantos arredondados do palco (a cutscene da final, em tela cheia, não tem) */
-  arredondado?: boolean;
   onTexto: (titulo: string, subtitulo: string) => void;
 }) {
   const raiz = useRef<SVGSVGElement>(null);
@@ -151,7 +148,7 @@ export const Palco = memo(function Palco({
     >
       <defs>
         <clipPath id="palco-recorte">
-          <rect width={LARG} height={ALT} rx={arredondado ? 24 : 0} />
+          <rect width={LARG} height={ALT} rx={24} />
         </clipPath>
       </defs>
       <g clipPath="url(#palco-recorte)">
