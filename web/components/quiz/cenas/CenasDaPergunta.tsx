@@ -18,11 +18,11 @@ const pedeMenosMovimento = () => typeof window !== "undefined" && window.matchMe
 
 export function CenasDaPergunta({ cenas, topo, onFim }: { cenas: Cena[]; topo: string; onFim: () => void }) {
   const roteiros = useMemo(() => cenas.map(roteiroDa), [cenas]);
-  return <SequenciaDeCenas roteiros={roteiros} topo={topo} rodape="Quando quiser, clique em Próxima para ver o placar." onFim={onFim} />;
+  return <SequenciaDeCenas roteiros={roteiros} topo={topo} onFim={onFim} />;
 }
 
 /** Toca os roteiros um de cada vez; o professor passa de um para o outro. */
-export function SequenciaDeCenas({ roteiros, topo, rodape, onFim }: { roteiros: Roteiro[]; topo: string; rodape: string; onFim: () => void }) {
+export function SequenciaDeCenas({ roteiros, topo, onFim }: { roteiros: Roteiro[]; topo: string; onFim: () => void }) {
   const [vez, setVez] = useState(0);
   const roteiro = roteiros[vez];
   const [parado] = useState(pedeMenosMovimento);
@@ -36,7 +36,7 @@ export function SequenciaDeCenas({ roteiros, topo, rodape, onFim }: { roteiros: 
   if (!roteiro) return null;
   return (
     <TrocaDeTela chave={String(vez)}>
-      <UmaCena key={vez} roteiro={roteiro} parado={parado} topo={topo} rodape={roteiros.length === 1 ? rodape : `Cena ${vez + 1} de ${roteiros.length} · ${vez + 1 < roteiros.length ? "Quando quiser, clique em Próxima para ver a próxima cena." : rodape}`} onProxima={proxima} />
+      <UmaCena key={vez} roteiro={roteiro} parado={parado} topo={topo} rodape={roteiros.length === 1 ? "" : `Cena ${vez + 1} de ${roteiros.length}`} onProxima={proxima} />
     </TrocaDeTela>
   );
 }

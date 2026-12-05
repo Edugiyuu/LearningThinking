@@ -44,7 +44,7 @@ export function VisualDaPergunta({ p, projetado = false }: { p: Pergunta; projet
 export function oQueResponder(p: Pergunta): string {
   const f = p.forma;
   if (f.tipo === "linha") return `A linha ${nomeLinha(f.linha)} deve…`;
-  if (f.tipo === "alternativas") return `Escolha ${LETRAS.slice(0, f.opcoes.length - 1).join(", ")} ou ${LETRAS[f.opcoes.length - 1]}: as mesmas letras do projetor.`;
+  if (f.tipo === "alternativas") return ""; // as letras dos botões já dizem tudo
   const r = f.rotulo.startsWith("Soma") ? `a ${f.rotulo.toLowerCase()}` : f.rotulo.charAt(0).toLowerCase() + f.rotulo.slice(1);
   return `Digite ${r}`;
 }
@@ -118,7 +118,7 @@ export function Responder({
             </button>
           );
         })}
-        <p className="text-sm text-text-muted">{dica ?? "Clique numa resposta. Não dá para mudar depois."}</p>
+        {dica && <p className="text-sm text-text-muted">{dica}</p>}
       </div>
     );
 
@@ -173,7 +173,8 @@ export function Responder({
       )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="flex flex-1 flex-col gap-1.5 text-sm font-semibold text-text-muted">
-          {f.rotulo}
+          {/* o título da tela já diz o que digitar: o rótulo fica só para o leitor de tela */}
+          <span className="sr-only">{f.rotulo}</span>
           <input
             ref={campo}
             inputMode="decimal"
@@ -198,7 +199,6 @@ export function Responder({
           Enviar
         </button>
       </div>
-      <p className="text-[15px] text-text-muted">Use vírgula e arredonde em 2 casas (0,36); pode ser negativo (−). Enter também envia.</p>
       {dica && <p className="text-sm text-text-muted">{dica}</p>}
       {aviso && <p className="text-sm font-semibold text-[#B84040]">{aviso}</p>}
     </div>

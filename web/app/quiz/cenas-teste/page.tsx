@@ -139,7 +139,6 @@ function Previa() {
           key={`${qual}-${vez}`}
           roteiros={titas}
           topo={`Prévia · ${CENAS[qual].nome} · Próxima recomeça`}
-          rodape="Só toca quando alguém usou um power-up (uma cena por aluno que usou). Depois vem a contagem 3, 2, 1."
           onFim={deNovo}
         />
       ) : (

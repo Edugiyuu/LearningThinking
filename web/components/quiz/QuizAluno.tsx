@@ -6,7 +6,7 @@ import { AquaAnimada } from "@/components/aqua-animada";
 import { Aqua } from "@/components/mascote";
 import { SalaDoAluno, type EstadoDoAluno } from "@/lib/quiz/aluno";
 import { entrarNaSala, type LigacaoDoAluno } from "@/lib/quiz/conexao";
-import { textoDaCerta, textoDaResposta, type Resposta } from "@/lib/quiz/perguntas";
+import type { Resposta } from "@/lib/quiz/perguntas";
 import { TAMANHO_DO_CODIGO, codigoValido, juntarNomes, normalizarCodigo } from "@/lib/quiz/quiz";
 import { APELIDO_MAX, limparApelido } from "@/lib/quiz/sala";
 import { BarraDeTempo, ChipAssunto, ordinal, segundosAte, useAgora } from "./comum";
@@ -259,7 +259,6 @@ function Espera({ e }: { e: EstadoDoAluno }) {
         <div className="mt-10 w-full border-t border-black/[.08] pt-6 text-left">
           <p className="flex flex-wrap items-baseline gap-x-3">
             <span className="text-xl font-semibold">{e.turma.length} na sala</span>
-            <span className="text-sm text-text-subtle">os colegas aparecem aqui quando entram</span>
           </p>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <li className="truncate rounded-full border border-aqua bg-aqua-50 px-5 py-2.5 text-[15px] font-semibold text-aqua-on">{e.apelido} · você</li>
@@ -271,7 +270,6 @@ function Espera({ e }: { e: EstadoDoAluno }) {
             {resto > 0 && <li className="rounded-full border border-dashed border-black/20 px-5 py-2.5 text-[15px] text-text-muted">+{resto} alunos</li>}
           </ul>
         </div>
-        <p className="mt-12 text-sm text-text-subtle">As perguntas aparecem no projetor e você responde por aqui.</p>
       </div>
     </Moldura>
   );
@@ -291,9 +289,9 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
   const riscadas: Riscada[] = antes.flatMap((x) => (x.como === "errou" ? [{ resposta: x.resposta, apelido: x.apelido }] : []));
   const seloDaVez =
     vez?.tipo === "sua"
-      ? [...antes.map((x) => textoDaRevelada(p, x)), "! Sua vez · você responde primeiro, antes da turma"].join(" · ")
+      ? [...antes.map((x) => textoDaRevelada(p, x)), "! Sua vez: você responde primeiro"].join(" · ")
       : vez?.tipo === "esperando"
-        ? [...antes.map((x) => textoDaRevelada(p, x)), `${vez.de} responde primeiro · espere a sua vez`].join(" · ")
+        ? [...antes.map((x) => textoDaRevelada(p, x)), `Vez de ${vez.de}`].join(" · ")
         : vez?.tipo === "turma"
           ? `${antes.map((x) => textoDaRevelada(p, x)).join(" · ")} · agora é a sua vez`
           : null;
@@ -325,18 +323,12 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
           <AquaAnimada momento="pensando" unidade={8} rotulo="A Aqua pensando" />
           <h1 className="text-3xl font-bold">{foiAVez && !e.resposta ? "O tempo da sua vez acabou" : "Resposta enviada ✓"}</h1>
           {/* a resposta não aparece aqui: o colega do lado não copia (ADR-0040, seção 2) */}
-          <p className="mt-4 text-text-muted">{foiAVez ? "Agora a turma responde…" : "Esperando o tempo acabar…"}</p>
-          {foiAVez && (
-            <p className="text-sm text-text-subtle">
-              {e.resposta ? "Os seus pontos saem dessa resposta; você não responde de novo." : "Você não respondeu na sua vez e não responde de novo."}
-            </p>
-          )}
+          {foiAVez && <p className="mt-4 text-text-muted">Agora a turma responde…</p>}
           {e.progresso && (
             <p className="text-sm text-text-subtle">
               {e.progresso.responderam} de {e.progresso.de} já responderam
             </p>
           )}
-          <p className="mt-4 max-w-[600px] text-[15px] text-text-subtle">A sua resposta não aparece aqui, para ninguém ver do lado. Ela volta quando o tempo acabar.</p>
         </main>
       </div>
     );
@@ -346,8 +338,7 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
       {topo}
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
         <div>
-          <p className="text-[15px] font-semibold text-aqua-ink">A pergunta está no projetor. Aqui você responde.</p>
-          <h1 className="mt-1 text-[28px] leading-snug font-semibold">{oQueResponder(p)}</h1>
+          {oQueResponder(p) && <h1 className="text-[28px] leading-snug font-semibold">{oQueResponder(p)}</h1>}
           {(pt.poder === "dobro" || seloDaVez) && (
             <div className="mt-3 flex flex-col gap-2">
               {pt.poder === "dobro" && <SeloDoDobro />}
@@ -360,19 +351,15 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
           <div className="flex flex-col items-center gap-3 py-10 text-center">
             <AquaDaAnimacao anim="nervosa" apelido={vez.de} unidade={5} rotulo={`A Aqua de ${vez.de}, nervosa`} />
             <span className="text-2xl font-bold">{vez.de}</span>
-            <p className="mt-6 text-[15px] text-text-muted">
-              Se {vez.de} errar, você vê a resposta antes de responder. Se acertar, você só fica sabendo que respondeu.
-            </p>
           </div>
         ) : (
           <>
-            {acabou && <p className="rounded-xl bg-[#FFF4E8] px-4 py-3 font-semibold text-[#CE6A1F]">O tempo acabou. Espere o resultado.</p>}
+            {acabou && <p className="rounded-xl bg-[#FFF4E8] px-4 py-3 font-semibold text-[#CE6A1F]">O tempo acabou.</p>}
             <Responder
               p={p}
               desligado={acabou}
               onResponder={onResponder}
               riscadas={riscadas}
-              dica={vez?.tipo === "sua" ? "A turma espera a sua resposta. Se errar, todo mundo vê o que você escolheu; se acertar, ninguém fica sabendo." : undefined}
             />
           </>
         )}
@@ -386,10 +373,8 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
 function Resultado({ e, onUsar }: { e: EstadoDoAluno; onUsar: (caixa: number) => void }) {
   const r = e.resultado!;
   const dobro = r.poder === "dobro";
-  // a resposta do aluno volta aqui: o tempo já acabou, não dá mais para copiar (ADR-0040, seção 2)
-  const p = e.pergunta?.indice === r.indice ? e.pergunta.pergunta : null;
-  const sua = p && e.resposta ? textoDaResposta(p, e.resposta) : null;
-  const segundos = r.segundos === null ? null : `${Math.round(r.segundos)} s`;
+  // só o essencial (autor, 2026-12-04: "tem muito texto"): certo ou não, os pontos e a posição;
+  // a resposta certa e a conta ficam no projetor (decisão 10)
   return (
     <Moldura apelido={e.apelido} contador={`${r.indice + 1} de ${r.perguntas}`}>
       <div className={`flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center ${r.certo ? "bg-[#EAF7F0]" : ""}`}>
@@ -399,19 +384,9 @@ function Resultado({ e, onUsar }: { e: EstadoDoAluno; onUsar: (caixa: number) =>
           {r.certo ? `+${r.ganhou}` : r.ganhou < 0 ? `−${-r.ganhou}` : "0 pontos"}
           {dobro && <span className="ml-2 text-lg text-[#CE6A1F]">{r.certo ? "×2 Dobro ou nada" : "Dobro ou nada"}</span>}
         </p>
-        {p && (
-          <p className={`max-w-[700px] text-lg ${r.certo ? "text-[#1E7A47]" : "text-[#B84040]"}`}>
-            {r.certo
-              ? `Você respondeu ${sua}${segundos ? ` em ${segundos}` : ""} · quanto mais rápido, mais pontos`
-              : sua
-                ? `Você respondeu: ${sua} · a certa era: ${textoDaCerta(p)}`
-                : `Você não respondeu · a certa era: ${textoDaCerta(p)}`}
-          </p>
-        )}
         <p className="text-lg text-text-muted">
-          Total {r.pontos} · {ordinal(r.posicao)} lugar{r.empatados > 0 ? `, empate com mais ${r.empatados}` : ""}
+          {ordinal(r.posicao)} lugar{r.empatados > 0 ? " (empate)" : ""} · {r.pontos} pontos
         </p>
-        <p className="mt-6 text-sm text-text-subtle">Olhe o projetor para ver a conta.</p>
       </div>
       <Inventario poderes={e.poderes} onUsar={onUsar} />
     </Moldura>
@@ -427,9 +402,10 @@ function GanhouPoder({ e, onUsar, onGuardar }: { e: EstadoDoAluno; onUsar: (caix
   const caixa = e.poderes.caixas.lastIndexOf(poder);
   return (
     <Moldura apelido={e.apelido} contador={r ? `${r.indice + 1} de ${r.perguntas} · resultado` : undefined}>
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-10 text-center">
-        <AquaAnimada momento="certa" unidade={10} rotulo="A Aqua comemorando" />
-        <h1 className="text-[40px] font-bold tracking-[-0.02em]">Você ganhou um power-up!</h1>
+      {/* cabe sem rolar num notebook pequeno (982 × 682): os botões ficam à vista */}
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-6 text-center">
+        <AquaAnimada momento="certa" unidade={7} rotulo="A Aqua comemorando" />
+        <h1 className="text-[32px] font-bold tracking-[-0.02em]">Você ganhou um power-up!</h1>
         <CartaoDoPoder poder={poder} />
         <div className="flex gap-4">
           <button type="button" onClick={onGuardar} className="h-16 w-[228px] rounded-full border border-black/15 bg-white font-bold hover:bg-black/[.03]">
@@ -444,7 +420,6 @@ function GanhouPoder({ e, onUsar, onGuardar }: { e: EstadoDoAluno; onUsar: (caix
             Usar na próxima pergunta
           </button>
         </div>
-        <p className="text-[15px] font-bold text-aqua-on">Dá para usar agora ou guardar para depois. Durante a pergunta, não dá.</p>
       </div>
     </Moldura>
   );

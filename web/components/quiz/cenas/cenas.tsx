@@ -73,9 +73,9 @@ function chute(c: Extract<Cena, { tipo: "chute" }>): Roteiro {
     r.esconder(1.75 + E, `${e}-nome`);
     r.mover(1.75 + E + i * 0.05, e, { x: 190 + i * 10, y: -40 - i * 8 }, 0.8, "power1.in");
   });
-  r.texto(1.85 + E, `Só ${c.quem.apelido} acertou!`, "…e chuta quem errou para fora da tela");
+  r.texto(1.85 + E, `Só ${c.quem.apelido} acertou!`, partes.join(" · "));
   r.mover(2.7 + E, v, { x: 68 }, 0.35, "power2.out");
-  r.texto(2.7 + E, `+${c.quem.ganhou} para ${c.quem.apelido}`, "Ninguém mais acertou");
+  r.texto(2.7 + E, `+${c.quem.ganhou} para ${c.quem.apelido}`, "");
   r.som(2.7 + E, "vitoria");
   r.animar(2.7 + E, v, "comemora");
   return r;
@@ -84,7 +84,7 @@ function chute(c: Extract<Cena, { tipo: "chute" }>): Roteiro {
 /* ---------- C2 · Todos acertaram: festa ---------- */
 
 function festa(c: Extract<Cena, { tipo: "festa" }>): Roteiro {
-  const r = new Roteiro(3 + SUSPENSE, "Todo mundo acertou!", `${c.total} de ${c.total} · festa`);
+  const r = new Roteiro(3 + SUSPENSE, "Todo mundo acertou!", "");
   r.som(0, "festa");
   c.quem.forEach((x, i) => {
     const fase = (i * 11) % 32; // cada uma num ponto do pulo
@@ -109,7 +109,7 @@ const BURACO = {
 };
 
 function buraco(c: Extract<Cena, { tipo: "buraco" }>): Roteiro {
-  const r = new Roteiro(BURACO.corte + 1, "Ninguém acertou…", "O chão some e todo mundo cai junto");
+  const r = new Roteiro(BURACO.corte + 1, "Ninguém acertou…", "");
   const chao = r.fundo("chao", "", "buraco34_chao");
   const aquas = c.quem.map((x, k) => {
     const s = LUGAR_NO_BURACO[k];
@@ -148,7 +148,7 @@ function buraco(c: Extract<Cena, { tipo: "buraco" }>): Roteiro {
 /* ---------- C4 · A maioria acertou: quem errou escorrega ---------- */
 
 function escorregar(c: Extract<Cena, { tipo: "escorregar" }>): Roteiro {
-  const r = new Roteiro(3.4 + SUSPENSE, `${c.nAcertaram} de ${c.total} acertaram`, "Quem errou escorrega");
+  const r = new Roteiro(3.4 + SUSPENSE, `${c.nAcertaram} de ${c.total} acertaram`, "");
   const E = SUSPENSE;
   c.acertaram.forEach((x, i) => {
     const fase = (i * 7) % 16;
@@ -194,7 +194,7 @@ function escorregar(c: Extract<Cena, { tipo: "escorregar" }>): Roteiro {
 function samurai(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   const { quem, passou, posicao } = c;
   const lugarDele = ordinal(posicao);
-  const r = new Roteiro(3 + SUSPENSE, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} vai passar ${passou.apelido}…`);
+  const r = new Roteiro(3 + SUSPENSE, `Duelo pelo ${lugarDele} lugar!`, "");
   const E = SUSPENSE;
   const a = r.ator("a", quem.apelido, 40, "samurai_guarda");
   const b = r.ator("b", passou.apelido, 110, "parada");
@@ -229,7 +229,7 @@ function samurai(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   r.crescer(0.9 + E, "corte", "200 56", 0.1); // o risco atravessa a tela
   r.som(0.9 + E, "corte");
   r.tremer(0.95 + E, 0.3);
-  r.texto(0.9 + E, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} some e corta a plaquinha de ${passou.apelido}`);
+  r.texto(0.9 + E, `Duelo pelo ${lugarDele} lugar!`, "");
   // do outro lado, de costas, guardando a espada
   r.palco(1.25 + E, "escuro", false);
   r.esconder(1.25 + E, "corte");
@@ -243,7 +243,7 @@ function samurai(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   r.mostrar(1.25 + E, "meia-dir");
   r.mover(1.3 + E, "meia-esq", { x: -9, y: 13, giro: -24 }, 0.5, "bounce.out");
   r.mover(1.3 + E, "meia-dir", { x: 9, y: 14, giro: 30 }, 0.5, "bounce.out");
-  r.texto(1.25 + E, `${quem.apelido} passou na frente de ${passou.apelido}!`, `Agora o ${lugarDele} lugar é de ${quem.apelido}`);
+  r.texto(1.25 + E, `${quem.apelido} passou na frente de ${passou.apelido}!`, "");
   r.mostrar(1.25 + E + 17 / FPS, "tchin"); // quando a espada entra toda na bainha
   r.som(1.25 + E + 17 / FPS, "tchin");
   return r;
@@ -256,7 +256,7 @@ function samurai(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
 function akuma(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   const { quem, passou, posicao } = c;
   const lugarDele = ordinal(posicao);
-  const r = new Roteiro(3.4 + SUSPENSE, `Duelo pelo ${lugarDele} lugar!`, `${quem.apelido} vai passar ${passou.apelido}…`);
+  const r = new Roteiro(3.4 + SUSPENSE, `Duelo pelo ${lugarDele} lugar!`, "");
   const E = SUSPENSE;
   const a = r.ator("a", quem.apelido, 40, "akuma_guarda");
   const b = r.ator("b", passou.apelido, 110, "parada");
@@ -280,7 +280,7 @@ function akuma(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   r.tremer(1.05 + E, 0.2);
   r.som(1.0 + E, "akuma_golpes");
   r.tremer(1.4 + E, 0.2);
-  r.texto(1.0 + E, `Duelo pelo ${lugarDele} lugar!`, "…");
+  r.texto(1.0 + E, `Duelo pelo ${lugarDele} lugar!`, "");
   // a luz volta: quem passou está do outro lado, de costas, e o símbolo acende
   const volta = 1.0 + E + 24 / FPS;
   r.palco(volta, "escuro", false);
@@ -295,7 +295,7 @@ function akuma(c: Extract<Cena, { tipo: "samurai" | "akuma" }>): Roteiro {
   r.mostrar(volta, `${b}-nome`);
   r.mostrar(volta, "placa-b");
   r.mover(volta + 0.1, "placa-b", { x: -17, y: 13, giro: -14 }, 0.5, "bounce.out"); // a plaquinha cai no chão, ao lado dela
-  r.texto(volta, `${quem.apelido} passou na frente de ${passou.apelido}!`, `Agora o ${lugarDele} lugar é de ${quem.apelido}`);
+  r.texto(volta, `${quem.apelido} passou na frente de ${passou.apelido}!`, "");
   return r;
 }
 
@@ -371,7 +371,7 @@ function counter(c: Extract<Cena, { tipo: "counter" }>): Roteiro {
   r.mostrar(1.0 + E, "impacto");
   r.tremer(1.0 + E, 0.5);
   r.som(1.0 + E, "soco_cruzado");
-  r.texto(1.0 + E, "Contra-ataque cruzado!", "Socam ao mesmo tempo");
+  r.texto(1.0 + E, "Contra-ataque cruzado!", "");
   // as duas tontas, sentadas, dividindo a posição
   r.palco(1.6 + E, "escuro", false);
   r.palco(1.6 + E, "zoom", false);
@@ -402,7 +402,7 @@ const COLUNAS_COM_MEDO = [26, 131, 2, 153];
 const BATE = 23 / FPS;
 
 export function roteiroDaTita(quem: string, outros: string[]): Roteiro {
-  const r = new Roteiro(2.6 + SUSPENSE, `${quem} usou o Dobro ou nada!`, `Na próxima pergunta: se acertar, 2× os pontos · se errar, −${PERDE_NO_DOBRO}`);
+  const r = new Roteiro(2.6 + SUSPENSE, `${quem} usou o Dobro ou nada!`, `Acertou ×2 · errou −${PERDE_NO_DOBRO}`);
   const atras = r.fundo("tita", quem, "titan_sobe_dobro_atras");
   r.fundo("muralha", "", "muralha");
   const frente = r.fundo("tita-frente", "", "titan_sobe_dobro_frente");
@@ -446,7 +446,7 @@ const DEBAIXO_DO_HOLOFOTE = 105;
 const ENCOSTA = 4 / FPS;
 
 export function roteiroDoEmpurrao(quem: string, sorteada: string): Roteiro {
-  const r = new Roteiro(2.6 + SUSPENSE, `${quem} usou o Sua vez!`, `${sorteada} responde a próxima pergunta primeiro, antes da turma`);
+  const r = new Roteiro(2.6 + SUSPENSE, `${quem} usou o Sua vez!`, `${sorteada} responde primeiro`);
   const luz = r.fundo("holofote", "", "holofote"); // atrás das Aquas
   const s = r.ator("s", sorteada, 62, "parada");
   const q = r.ator("q", quem, -110, "chute_corre");

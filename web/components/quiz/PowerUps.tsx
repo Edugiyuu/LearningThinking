@@ -16,8 +16,8 @@ export const COR_DO_PODER: Record<PowerUp, { fundo: string; borda: string; simbo
 };
 
 export const EFEITO_DO_PODER: Record<PowerUp, string> = {
-  dobro: `Acertou: 2× os pontos. Errou: −${PERDE_NO_DOBRO}.`,
-  suavez: "Outro aluno, sorteado, responde a próxima pergunta antes da turma. Se errar, todo mundo vê a resposta.",
+  dobro: `acertou ×2 · errou −${PERDE_NO_DOBRO}`,
+  suavez: "um colega sorteado responde antes da turma",
 };
 
 /** O cartão grande do power-up (PU1). */
@@ -29,7 +29,7 @@ export function CartaoDoPoder({ poder }: { poder: PowerUp }) {
         {c.simbolo}
       </span>
       <span className="mt-2 text-[28px] font-bold">{NOME_POWERUP[poder]}</span>
-      <span className="text-lg text-text-muted">{EFEITO_DO_PODER[poder]} Fica guardado: use numa transição e ele vale para a pergunta seguinte.</span>
+      <span className="text-lg text-text-muted">{EFEITO_DO_PODER[poder]}</span>
     </div>
   );
 }
@@ -42,12 +42,11 @@ export function CartaoDoPoder({ poder }: { poder: PowerUp }) {
 export function Inventario({ poderes, onUsar }: { poderes: Poderes; onUsar: (caixa: number) => void }) {
   const { caixas, escolhida, podeUsar } = poderes;
   if (caixas.length === 0 && escolhida === null) return null;
-  const dica =
-    escolhida !== null ? "Vale na próxima pergunta" : podeUsar ? "Clique num para usar na próxima pergunta" : "Só dá para usar entre as perguntas";
+  const dica = escolhida !== null ? "Vale na próxima pergunta" : podeUsar ? null : "Só entre as perguntas";
   return (
     <section aria-label="Seus power-ups" className="mx-auto mt-6 w-fit sm:fixed sm:right-20 sm:bottom-12 sm:mt-0">
       <h2 className="text-[15px] font-bold">Seus power-ups</h2>
-      <p className="mt-0.5 text-[13px] text-text-muted">{dica}</p>
+      {dica && <p className="mt-0.5 text-[13px] text-text-muted">{dica}</p>}
       <div className="mt-4 flex items-center gap-4">
         {Array.from({ length: CAIXAS }, (_, i) => {
           const poder = caixas[i];
@@ -84,7 +83,7 @@ export function Inventario({ poderes, onUsar }: { poderes: Poderes; onUsar: (cai
 export function SeloDoDobro() {
   return (
     <p className="w-fit rounded border border-[#CE6A1F] bg-[#FFF4E8] px-4 py-1.5 text-[15px] font-bold text-[#CE6A1F]">
-      ×2 Dobro ou nada ativo · acertou: 2× · errou: −{PERDE_NO_DOBRO}
+      ×2 Dobro ou nada · acertou ×2 · errou −{PERDE_NO_DOBRO}
     </p>
   );
 }

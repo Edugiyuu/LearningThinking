@@ -8,12 +8,12 @@ import { abrirSala } from "@/lib/quiz/conexao";
 import { nomeAssunto, textoDaCerta, textoDaResposta, type Pergunta } from "@/lib/quiz/perguntas";
 import { nomeNeuronio } from "@/lib/quiz/rede-quiz";
 import { SalaDoProfessor, reveladas, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
-import { CONTAGEM_MS, NOME_TEMA, PONTOS, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
+import { CONTAGEM_MS, NOME_TEMA, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
 import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora, useBarraDeEspaco } from "./comum";
-import { NOME_POWERUP, POWERUPS, type PowerUp } from "@/lib/quiz/powerups";
+import { NOME_POWERUP, POWERUPS } from "@/lib/quiz/powerups";
 import { CenasDaPergunta, SequenciaDeCenas } from "./cenas/CenasDaPergunta";
 import { roteiroDaTita, roteiroDoEmpurrao } from "./cenas/cenas";
-import { COR_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta, textoDaRevelada } from "./PowerUps";
+import { COR_DO_PODER, EFEITO_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta, textoDaRevelada } from "./PowerUps";
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
 import { RedeDesenho } from "./RedeDesenho";
@@ -203,7 +203,6 @@ function Espera({ e, onComecar, onFechar, onTirar }: { e: EstadoDoProfessor; onC
         <div className="mt-10 border-t border-black/[.08] pt-8">
           <p className="flex flex-wrap items-baseline gap-x-4">
             <span className="text-2xl font-semibold">{presentes.length} na sala</span>
-            <span className="text-[15px] text-text-subtle">os apelidos aparecem aqui quando cada um entra</span>
           </p>
           <ul ref={lista} className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {presentes.map((a) => (
@@ -353,7 +352,7 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
       <footer className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-3 px-4 pb-8 sm:px-6">
         <span className="rounded-full bg-aqua-50 px-6 py-3 text-xl font-semibold text-aqua-on">
           {daVez ? (
-            `Só ${daVez.apelido} responde agora. Depois é a vez da turma.`
+            `Vez de ${daVez.apelido}`
           ) : (
             <>
               Responda no seu computador: <b>{oQueFazer(p, riscadas)}</b>
@@ -436,9 +435,8 @@ function Contagem({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) 
         </div>
         <h1 className="mt-14 text-[44px] font-bold">Prepare-se!</h1>
         <p className="mt-2 text-2xl text-text-muted">
-          {tipo} · {tempoDoModelo(item.modelo, e.config)} s · quanto mais rápido, mais pontos
+          {tipo} · {tempoDoModelo(item.modelo, e.config)} s
         </p>
-        <p className="mt-8 text-xl font-bold text-text-subtle/60">3 · 2 · 1 · já!</p>
       </main>
     </div>
   );
@@ -497,8 +495,7 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
         </div>
       </main>
       <footer className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 pb-8 sm:flex-row sm:items-center sm:px-6">
-        <p className="flex-1 text-sm text-text-subtle">No computador, cada aluno vê só se acertou e os pontos. A explicação fica aqui, igual para a turma toda.</p>
-        <button type="button" onClick={() => prof.proxima()} className="rounded-full bg-text px-8 py-3.5 font-semibold text-white hover:opacity-90">
+        <button type="button" onClick={() => prof.proxima()} className="ml-auto rounded-full bg-text px-8 py-3.5 font-semibold text-white hover:opacity-90">
           {ultima ? "Ver o resultado final →" : "Próxima pergunta →"}
         </button>
       </footer>
@@ -530,17 +527,14 @@ function PlacarDaPergunta({ fila, indice }: { fila: NaFila[]; indice: number }) 
   return (
     <section ref={raiz} className="rounded-[24px] border border-black/[.08] bg-white p-5">
       <h2 className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs font-semibold tracking-[0.1em] text-text-muted">
-        PLACAR · OS {Math.min(NO_PLACAR, fila.length)} PRIMEIROS
-        <span className="text-[13px] font-normal tracking-normal text-text-subtle">+ pontos desta pergunta · ▲ subiu · ▼ desceu</span>
+        PLACAR
       </h2>
       <ol className="mt-4 grid grid-flow-col grid-rows-5 gap-x-5 gap-y-2.5 max-lg:grid-flow-row max-lg:grid-rows-none">
         {primeiros.map((x) => (
           <LinhaDoPlacar key={x.id} x={x} />
         ))}
       </ol>
-      <p className="mt-4 px-1 text-[13px] text-text-subtle">
-        {resto > 0 && `+${resto} ${resto === 1 ? "aluno" : "alunos"} abaixo. `}Acertar vale de {PONTOS.minimo} a {PONTOS.maximo}: quanto mais rápido, mais pontos.
-      </p>
+      {resto > 0 && <p className="mt-4 px-1 text-[13px] text-text-subtle">+{resto} {resto === 1 ? "aluno" : "alunos"} abaixo</p>}
     </section>
   );
 }
@@ -577,11 +571,6 @@ function passosDaRoleta(quantos: number, alvo: number, voltas: number, rapido: n
     return passo;
   }).concat([{ t, luz: alvo }]);
 }
-
-const DESCRICAO_NA_ROLETA: Record<PowerUp, string> = {
-  dobro: "Acertou: 2× os pontos · Errou: −500",
-  suavez: "Outro aluno, sorteado, responde antes da turma",
-};
 
 /**
  * H1 → H2 (decisões 8 e 15): uma luz passa pelos cartões do 1º, 2º e 3º, cada vez mais devagar,
@@ -693,7 +682,7 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
                       {c.simbolo}
                     </span>
                     <span className={`text-[28px] font-bold ${acesa ? "" : "text-[#C7C7CC]"}`}>{NOME_POWERUP[poder]}</span>
-                    <span className={`text-base ${acesa ? "text-text-muted" : "text-[#C7C7CC]"}`}>{DESCRICAO_NA_ROLETA[poder]}</span>
+                    <span className={`text-base ${acesa ? "text-text-muted" : "text-[#C7C7CC]"}`}>{EFEITO_DO_PODER[poder]}</span>
                   </div>
                 </div>
               );
@@ -701,7 +690,7 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
           </div>
           {etapa === "pronto" && (
             <p className="mx-auto mt-12 w-full max-w-[920px] rounded-full bg-text px-8 py-5 text-center text-xl font-bold text-white">
-              Fica guardado com {ganhador.apelido}, que usa quando quiser, numa transição
+              Guardado com {ganhador.apelido}
             </p>
           )}
         </>
@@ -740,7 +729,6 @@ function CenasDeQuemUsou({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfes
     <SequenciaDeCenas
       roteiros={roteiros}
       topo={`Antes da pergunta ${e.indice + 2} de ${e.plano.length}`}
-      rodape="Quando quiser, clique em Próxima para começar a contagem 3, 2, 1."
       onFim={seguir}
     />
   );
