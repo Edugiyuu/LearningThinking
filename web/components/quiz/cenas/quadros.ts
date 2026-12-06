@@ -11,7 +11,7 @@ export const FPS = 30;
 /** O buraco (C3): onde cada Aqua fica no piso, em células do palco (canto de cima à esquerda do corpo, 16 de largura). */
 export const LUGARES_DO_BURACO = [[30, 18], [82, 16], [134, 19], [52, 38], [106, 40], [156, 37]] as const;
 
-export type Animacao = "parada" | "dormindo" | "comemora" | "susto" | "chute_preparo" | "chute_corre" | "chute_chute" | "chutada" | "voando" | "festa" | "buraco34_chao" | "buraco34_racha" | "buraco34_rachado" | "buraco34_abre" | "buraco34_pouso" | "buraco34_fundo" | "buraco34_parada0" | "buraco34_medo0" | "buraco34_cai0" | "buraco34_parada1" | "buraco34_medo1" | "buraco34_cai1" | "buraco34_parada2" | "buraco34_medo2" | "buraco34_cai2" | "buraco34_parada3" | "buraco34_medo3" | "buraco34_cai3" | "buraco34_parada4" | "buraco34_medo4" | "buraco34_cai4" | "buraco34_parada5" | "buraco34_medo5" | "buraco34_cai5" | "buraco34_pilha0" | "buraco34_pilha1" | "buraco34_pilha2" | "buraco34_pilha3" | "buraco34_pilha4" | "buraco34_pilha5" | "anda" | "escorrega" | "tonta" | "samurai_guarda" | "samurai_some" | "samurai_volta" | "boxe_guarda" | "boxe_corre" | "boxe_soco" | "boxe_nocaute" | "boxe_tonta" | "akuma_guarda" | "akuma_desliza" | "akuma_golpe" | "akuma_costas" | "akuma_simbolo" | "caida" | "muralha" | "titan_sobe_dobro_atras" | "titan_sobe_dobro_frente" | "titan_olha_dobro_atras" | "titan_olha_dobro_frente" | "olhando_cima" | "medo" | "empurra" | "empurra_acena" | "empurrada" | "nervosa" | "holofote";
+export type Animacao = "parada" | "dormindo" | "comemora" | "susto" | "chute_preparo" | "chute_corre" | "chute_chute" | "chutada" | "voando" | "festa" | "buraco34_chao" | "buraco34_racha" | "buraco34_rachado" | "buraco34_abre" | "buraco34_pouso" | "buraco34_fundo" | "buraco34_parada0" | "buraco34_medo0" | "buraco34_cai0" | "buraco34_parada1" | "buraco34_medo1" | "buraco34_cai1" | "buraco34_parada2" | "buraco34_medo2" | "buraco34_cai2" | "buraco34_parada3" | "buraco34_medo3" | "buraco34_cai3" | "buraco34_parada4" | "buraco34_medo4" | "buraco34_cai4" | "buraco34_parada5" | "buraco34_medo5" | "buraco34_cai5" | "buraco34_pilha0" | "buraco34_pilha1" | "buraco34_pilha2" | "buraco34_pilha3" | "buraco34_pilha4" | "buraco34_pilha5" | "anda" | "escorrega" | "tonta" | "samurai_guarda" | "samurai_some" | "samurai_volta" | "boxe_guarda" | "boxe_corre" | "boxe_soco" | "boxe_nocaute" | "boxe_tonta" | "akuma_guarda" | "akuma_desliza" | "akuma_golpe" | "akuma_costas" | "akuma_simbolo" | "caida" | "muralha" | "titan_sobe_dobro_atras" | "titan_sobe_dobro_frente" | "titan_olha_dobro_atras" | "titan_olha_dobro_frente" | "olhando_cima" | "medo" | "empurra" | "empurra_acena" | "empurrada" | "nervosa" | "holofote" | "aluno_olha" | "aluno_espera" | "aluno_triste" | "aluno_ganhou";
 
 /** desenhos: cada desenho diferente; sequencia: qual desenho em cada 1/30 s; laco: repete. */
 export const ANIMACOES: Record<Animacao, { laco: boolean; sequencia: number[]; desenhos: Celula[][] }> = {
@@ -1134,6 +1134,41 @@ export const ANIMACOES: Record<Animacao, { laco: boolean; sequencia: number[]; d
     desenhos: [
       [],
       [[116, 0, 8, 3, "#FFF4CC"], [115, 3, 10, 3, "#FFF4CC"], [114, 6, 12, 3, "#FFF4CC"], [113, 9, 14, 3, "#FFF4CC"], [113, 12, 14, 3, "#FFF4CC"], [112, 15, 16, 3, "#FFF4CC"], [111, 18, 18, 3, "#FFF4CC"], [110, 21, 20, 3, "#FFF4CC"], [109, 24, 22, 3, "#FFF4CC"], [108, 27, 24, 3, "#FFF4CC"], [108, 30, 24, 3, "#FFF4CC"], [107, 33, 26, 3, "#FFF4CC"], [106, 36, 28, 3, "#FFF4CC"], [105, 39, 30, 3, "#FFF4CC"], [104, 42, 32, 3, "#FFF4CC"], [103, 45, 34, 3, "#FFF4CC"], [103, 48, 34, 3, "#FFF4CC"], [102, 51, 36, 3, "#FFF4CC"], [101, 54, 38, 3, "#FFF4CC"], [106, 55, 28, 1, "#FFE38A"], [100, 56, 40, 1, "#FFE38A"], [98, 57, 44, 1, "#FFE38A"], [100, 58, 40, 1, "#FFE38A"]],
+    ],
+  },
+  aluno_olha: {
+    laco: true,
+    sequencia: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0, 0],
+    desenhos: [
+      [[7, 10, 16, 10, "#5ED3DB"], [12, 12, 2, 4, "#06363A"], [18, 12, 2, 4, "#06363A"], [5, 14, 2, 2, "#0E7C86"], [23, 14, 2, 2, "#0E7C86"], [9, 20, 2, 2, "#5ED3DB"], [19, 20, 2, 2, "#5ED3DB"]],
+      [[6, 11, 18, 9, "#5ED3DB"], [12, 12, 2, 4, "#06363A"], [18, 12, 2, 4, "#06363A"], [4, 14, 2, 2, "#0E7C86"], [24, 14, 2, 2, "#0E7C86"], [9, 20, 2, 2, "#5ED3DB"], [19, 20, 2, 2, "#5ED3DB"]],
+      [[7, 10, 16, 10, "#5ED3DB"], [10, 15, 4, 1, "#06363A"], [16, 15, 4, 1, "#06363A"], [5, 14, 2, 2, "#0E7C86"], [23, 14, 2, 2, "#0E7C86"], [9, 20, 2, 2, "#5ED3DB"], [19, 20, 2, 2, "#5ED3DB"]],
+    ],
+  },
+  aluno_espera: {
+    laco: true,
+    sequencia: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0, 0],
+    desenhos: [
+      [[7, 10, 16, 10, "#5ED3DB"], [11, 11, 2, 3, "#06363A"], [17, 11, 2, 3, "#06363A"], [5, 14, 2, 2, "#0E7C86"], [23, 14, 2, 2, "#0E7C86"], [9, 20, 2, 2, "#5ED3DB"], [19, 20, 2, 2, "#5ED3DB"]],
+      [[6, 11, 18, 9, "#5ED3DB"], [11, 11, 2, 3, "#06363A"], [17, 11, 2, 3, "#06363A"], [4, 14, 2, 2, "#0E7C86"], [24, 14, 2, 2, "#0E7C86"], [9, 20, 2, 2, "#5ED3DB"], [19, 20, 2, 2, "#5ED3DB"]],
+      [[7, 10, 16, 10, "#5ED3DB"], [10, 15, 4, 1, "#06363A"], [16, 15, 4, 1, "#06363A"], [5, 14, 2, 2, "#0E7C86"], [23, 14, 2, 2, "#0E7C86"], [9, 20, 2, 2, "#5ED3DB"], [19, 20, 2, 2, "#5ED3DB"]],
+    ],
+  },
+  aluno_triste: {
+    laco: true,
+    sequencia: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    desenhos: [
+      [[6, 11, 18, 9, "#5ED3DB"], [11, 14, 2, 2, "#06363A"], [17, 14, 2, 2, "#06363A"], [4, 16, 2, 2, "#0E7C86"], [24, 16, 2, 2, "#0E7C86"], [9, 20, 2, 2, "#5ED3DB"], [19, 20, 2, 2, "#5ED3DB"]],
+      [[5, 12, 20, 8, "#5ED3DB"], [11, 14, 2, 2, "#06363A"], [17, 14, 2, 2, "#06363A"], [3, 16, 2, 2, "#0E7C86"], [25, 16, 2, 2, "#0E7C86"], [9, 20, 2, 2, "#5ED3DB"], [19, 20, 2, 2, "#5ED3DB"]],
+    ],
+  },
+  aluno_ganhou: {
+    laco: true,
+    sequencia: [0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2],
+    desenhos: [
+      [[8, 8, 14, 11, "#5ED3DB"], [11, 9, 2, 3, "#06363A"], [17, 9, 2, 3, "#06363A"], [6, 13, 2, 2, "#0E7C86"], [22, 9, 2, 2, "#0E7C86"], [9, 19, 2, 2, "#5ED3DB"], [19, 19, 2, 2, "#5ED3DB"]],
+      [[8, 9, 14, 11, "#5ED3DB"], [11, 10, 2, 3, "#06363A"], [17, 10, 2, 3, "#06363A"], [6, 14, 2, 2, "#0E7C86"], [22, 10, 2, 2, "#0E7C86"], [9, 20, 2, 2, "#5ED3DB"], [19, 20, 2, 2, "#5ED3DB"]],
+      [[8, 9, 14, 11, "#5ED3DB"], [11, 10, 2, 3, "#06363A"], [17, 10, 2, 3, "#06363A"], [6, 14, 2, 2, "#0E7C86"], [22, 11, 2, 2, "#0E7C86"], [9, 20, 2, 2, "#5ED3DB"], [19, 20, 2, 2, "#5ED3DB"]],
     ],
   },
 };

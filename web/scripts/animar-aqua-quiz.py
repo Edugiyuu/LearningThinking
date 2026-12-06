@@ -990,6 +990,36 @@ def holofote_aceso():
 anim("holofote", [holofote_aceso() if k in (2, 4, 5) or k >= 7 else [] for k in range(9)], cena="empurrao", grade=PALCO)
 
 
+# ---------- A tela do aluno (decisão 35, ALUNO v3): a Aqua do aluno ao lado, em laço ----------
+# Ela fica grande à esquerda da tela e reage ao momento: olha para as respostas, espera olhando para
+# cima, fica cabisbaixa no erro e levanta o bracinho quando ganha um power-up. A festa do acerto, a
+# Aqua dando tchau (quem usou o "Sua vez!") e a nervosa (a sorteada) são as das cenas.
+
+
+def respira(k, n, olho, piscar=True, **corpo):
+    """Parada, respirando: amassa 1 pixel no meio da volta e pisca 3 quadros perto do fim."""
+    amassa = corpo.pop("amassa", 0) + (1 if n * 2 // 5 <= k < n * 3 // 5 else 0)
+    if piscar and n - 9 <= k < n - 6: olho = "fechado"
+    return aqua(olho, amassa=amassa, **corpo)
+
+
+# J1: olha para o lado das alternativas, 2 s por volta
+anim("aluno_olha", [respira(k, 60, "lado") for k in range(60)], laco=True, cena="aluno")
+# J3: resposta enviada, espera olhando para cima (as bolinhas de pensamento são da tela)
+anim("aluno_espera", [respira(k, 60, "cima") for k in range(60)], laco=True, cena="aluno")
+# J5: errou, cabisbaixa (amassada, olhos para baixo, bracinhos baixos) e suspira devagar
+anim("aluno_triste", [respira(k, 72, "baixo", piscar=False, esq=6, dir=6, amassa=1) for k in range(72)], laco=True, cena="aluno")
+
+
+def ganhou(k):
+    """J6: olha para cima (a caixa nova) e balança o bracinho levantado, quicando de leve."""
+    braco = 0 if (k // 6) % 2 == 0 else 1
+    return aqua("cima", 4, braco, amassa=-1, dy=-1 if k % 12 in (0, 1) else 0)
+
+
+anim("aluno_ganhou", [ganhou(k) for k in range(24)], laco=True, cena="aluno")
+
+
 # ---------- saída ----------
 
 def unicos(quadros):
@@ -1084,7 +1114,7 @@ def tira(cena, u=4, por_linha=16, so=None):
     return "".join(partes)
 
 
-CENAS = ["todas", "chute", "festa", "buraco", "escorregar", "samurai", "empate", "akuma", "titan", "empurrao"]
+CENAS = ["todas", "chute", "festa", "buraco", "escorregar", "samurai", "empate", "akuma", "titan", "empurrao", "aluno"]
 
 if __name__ == "__main__":
     destino = sys.argv[1]

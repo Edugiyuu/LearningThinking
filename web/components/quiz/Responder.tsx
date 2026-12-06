@@ -98,7 +98,7 @@ export function Responder({
 
   if (f.tipo === "alternativas")
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-5">
         {f.opcoes.map((o, i) => {
           const erraram = quemRiscou(riscadas, (r) => r.tipo === "alternativa" && r.indice === i);
           const riscada = erraram.length > 0;
@@ -108,11 +108,11 @@ export function Responder({
               type="button"
               disabled={desligado || riscada}
               onClick={() => onResponder({ tipo: "alternativa", indice: i })}
-              className={`flex min-h-20 items-center gap-5 rounded-2xl border-2 px-5 py-4 text-left text-xl font-semibold ${
-                riscada ? BOTAO_RISCADO : "border-black/10 bg-white hover:border-aqua-ink hover:bg-aqua-50 disabled:opacity-50 disabled:hover:border-black/10 disabled:hover:bg-white"
+              className={`flex min-h-[104px] items-center rounded-[20px] border-2 px-9 py-4 text-left text-[clamp(20px,1.9vw,26px)] font-bold ${
+                riscada ? BOTAO_RISCADO : "border-[#D1D1D6] bg-white hover:border-aqua-ink hover:bg-aqua-50 disabled:opacity-50 disabled:hover:border-[#D1D1D6] disabled:hover:bg-white"
               }`}
             >
-              <span className={`grid size-12 shrink-0 place-items-center rounded-xl text-2xl font-bold text-white ${riscada ? "bg-[#C7C7CC]" : "bg-text"}`}>{LETRAS[i]}</span>
+              <span className={`w-[60px] shrink-0 text-[28px] font-bold ${riscada ? "text-[#C7C7CC]" : "text-aqua-ink"}`}>{LETRAS[i]}</span>
               <span className={riscada ? "line-through" : undefined}>{o.texto}</span>
               {riscada && <MarcaDoErro apelidos={erraram} />}
             </button>
@@ -138,8 +138,8 @@ export function Responder({
                 type="button"
                 disabled={desligado || riscada}
                 onClick={() => onResponder({ tipo: "linha", escolha: dir })}
-                className={`flex h-20 items-center justify-center gap-3 rounded-2xl border-2 px-3 text-xl font-bold ${
-                  riscada ? BOTAO_RISCADO : "border-black/10 bg-white hover:border-aqua-ink hover:bg-aqua-50 disabled:opacity-50 disabled:hover:border-black/10 disabled:hover:bg-white"
+                className={`flex h-20 items-center justify-center gap-3 rounded-[20px] border-2 px-3 text-[22px] font-bold ${
+                  riscada ? BOTAO_RISCADO : "border-[#D1D1D6] bg-white hover:border-aqua-ink hover:bg-aqua-50 disabled:opacity-50 disabled:hover:border-[#D1D1D6] disabled:hover:bg-white"
                 }`}
               >
                 <span aria-hidden className="text-2xl">{dir === "sobe" ? "↑" : dir === "desce" ? "↓" : "="}</span>
@@ -187,14 +187,14 @@ export function Responder({
             }}
             onKeyDown={(e) => e.key === "Enter" && enviarNumero()}
             placeholder="0,00"
-            className="h-16 rounded-2xl border-2 border-aqua-ink px-5 text-3xl font-bold text-text tabular-nums outline-none focus:ring-4 focus:ring-aqua/30"
+            className="h-[72px] rounded-[18px] border-2 border-aqua-ink px-6 text-[32px] font-bold text-text tabular-nums outline-none focus:ring-4 focus:ring-aqua/30"
           />
         </label>
         <button
           type="button"
           disabled={desligado || valor.trim() === ""}
           onClick={enviarNumero}
-          className="h-16 rounded-full bg-text px-12 text-lg font-bold text-white hover:opacity-90 disabled:opacity-30"
+          className="h-[72px] rounded-full bg-text px-12 text-lg font-bold text-white hover:opacity-90 disabled:opacity-30 sm:w-[188px]"
         >
           Enviar
         </button>

@@ -53,6 +53,8 @@ export type EstadoDoAluno = {
   poderes: Poderes;
   /** a roleta acabou de cair aqui (PU1): some quando o aluno guarda ou usa */
   ganhou: PowerUp | null;
+  /** a placa embaixo da Aqua (ALUNO v3): o lugar e os pontos do último resultado (null: ainda não teve) */
+  placa: { posicao: number | null; pontos: number };
 };
 
 export class SalaDoAluno {
@@ -78,6 +80,7 @@ export class SalaDoAluno {
       motivo: null,
       poderes: { caixas: [], escolhida: null, podeUsar: false },
       ganhou: null,
+      placa: { posicao: null, pontos: 0 },
     };
   }
 
@@ -110,6 +113,7 @@ export class SalaDoAluno {
           fase: this.e.fase === "conectando" || this.e.fase === "caiu" ? "espera" : this.e.fase,
           apelido: msg.apelido,
           noMeio: msg.fase === "no-meio" && this.e.pergunta === null,
+          placa: { ...this.e.placa, pontos: msg.pontos },
         });
         break;
       case "recusado":
@@ -168,7 +172,7 @@ export class SalaDoAluno {
         if (this.e.pergunta?.indice === msg.indice) this.mudar({ progresso: { responderam: msg.responderam, de: msg.de } });
         break;
       case "resultado":
-        this.mudar({ fase: "resultado", resultado: msg.resultado, noMeio: false });
+        this.mudar({ fase: "resultado", resultado: msg.resultado, noMeio: false, placa: { posicao: msg.resultado.posicao, pontos: msg.resultado.pontos } });
         break;
       case "fim":
         this.mudar({ fase: "fim", fim: msg.fim });

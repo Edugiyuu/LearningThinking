@@ -122,3 +122,10 @@ export function linkDoAluno(codigo: string) {
 
 /** "1º" */
 export const ordinal = (n: number) => `${n}º`;
+
+/** A cor misturada com branco (f = 0: a cor; f = 1: branco). O fundo e o palco da Aqua do aluno (ALUNO v3). */
+export function clarear(cor: string, f: number): string {
+  const n = parseInt(cor.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * f));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
