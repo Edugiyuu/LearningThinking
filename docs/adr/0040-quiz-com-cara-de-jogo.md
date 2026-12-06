@@ -231,6 +231,8 @@ Respondidos em 2026-11-27 (decisões 7 a 14). Faltam:
 
 ## Figma (2026-11-28)
 
+**Arrumação (2026-12-06, pedido do autor):** a página Quiz ficou com 4 seções e só as telas que valem: **HOST** (em fileiras: abrir a sala e perguntar; cenas de transição; power-ups e Sua vez!; fim, com o pódio com as Aquas a aprovar), **ALUNO** (entrar e esperar; responder; resultado e power-up; Sua vez!; fim) e duas de **QUADROS** lado a lado (as animações da Aqua a 30 por segundo, e os quadros-chave do buraco e das luvas do empate). As telas antigas (HOST e ALUNO do ADR-0034 que já tinham versão nova, a ALUNO v2 inteira, a H3 antiga e as notas soltas) foram apagadas; o "v2/v3" saiu dos nomes. A P3s (o projetor na vez da sorteada) foi refeita a partir da P3u. O histórico abaixo conta como cada tela chegou lá.
+
 Página **Quiz**, abaixo das seções antigas, em **duas seções novas, sem misturar** (pedido do autor): **"ADR-0040 · HOST v2 (professor, tela projetada)"** e **"ADR-0040 · ALUNO v2 (no computador)"**. As telas antigas ficam como estão, para comparar. As telas novas são cópias com "v2" no nome.
 
 **Passo 1, feito (à espera da revisão do autor):**
