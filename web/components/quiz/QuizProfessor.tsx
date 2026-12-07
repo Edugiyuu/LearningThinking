@@ -630,22 +630,73 @@ function LinhaDoPlacar({ x }: { x: NaFila }) {
 
 /* ---------- H1 e H2 · A hora do power-up (a roleta) ---------- */
 
-/** Os passos de uma roleta que para no cartão `alvo`: dá umas voltas e vai ficando mais devagar. */
+/**
+ * Os passos de uma roleta que para no cartão `alvo`: a luz vai e volta pelos cartões (como um
+ * marcador deslizando, sem pular do último para o primeiro), dá umas voltas e vai ficando mais
+ * devagar. `t`: quando ela chega em cada cartão (s).
+ */
 function passosDaRoleta(quantos: number, alvo: number, voltas: number, rapido: number, devagar: number) {
-  const n = quantos > 1 ? voltas * quantos + alvo + 1 : 3;
+  if (quantos <= 1) return [{ t: 0, luz: 0 }];
+  const periodo = 2 * quantos - 2;
+  const onde = (k: number) => (k % periodo < quantos ? k % periodo : periodo - (k % periodo));
+  let n = voltas * periodo + 1;
+  while (onde(n - 1) !== alvo) n++;
   let t = 0;
   return Array.from({ length: n }, (_, k) => {
-    const passo = { t, luz: quantos > 1 ? k % quantos : k % 2 === 0 ? 0 : -1 };
+    const passo = { t, luz: onde(k) };
     t += rapido + (devagar - rapido) * (k / Math.max(1, n - 1)) ** 2;
     return passo;
-  }).concat([{ t, luz: alvo }]);
+  });
+}
+
+/**
+ * O marcador da roleta (a borda e a seta) desliza de um cartão para o outro com o GSAP: em cada
+ * passo ele fica parado um instante no cartão (a luz acende, tique) e vai até o próximo; no
+ * último, para (som de parar). `cor`: a cor do marcador em cada cartão (o power-up tem a dele).
+ */
+function deslizarMarcador(
+  tl: gsap.core.Timeline,
+  marcador: HTMLElement,
+  cartoes: HTMLElement[],
+  luzes: { t: number; luz: number }[],
+  acender: (i: number) => void,
+  cor: (i: number) => string,
+) {
+  const onde = (i: number) => ({ x: cartoes[i].offsetLeft, y: cartoes[i].offsetTop, color: cor(i), borderColor: cor(i) });
+  gsap.set(marcador, { ...onde(luzes[0].luz), autoAlpha: 1 });
+  luzes.forEach((p, i) => {
+    const ultimo = i === luzes.length - 1;
+    tl.call(
+      () => {
+        acender(p.luz);
+        tocar(ultimo ? "roleta_para" : "roleta_tique");
+      },
+      [],
+      p.t,
+    );
+    if (ultimo) return;
+    const proximo = luzes[i + 1];
+    const intervalo = proximo.t - p.t;
+    // fica 35% do intervalo no cartão e desliza no resto; a luz apaga quando ele sai
+    tl.call(acender, [-1], p.t + intervalo * 0.35);
+    tl.to(marcador, { ...onde(proximo.luz), duration: intervalo * 0.65, ease: i === luzes.length - 2 ? "power2.out" : "power1.inOut" }, p.t + intervalo * 0.35);
+  });
+}
+
+/** A borda e a seta da roleta: um só, por cima dos cartões, que o GSAP move (x, y e a cor). */
+function Marcador({ ref, largura, altura }: { ref: React.Ref<HTMLDivElement>; largura: number; altura: number }) {
+  return (
+    <div ref={ref} aria-hidden className="pointer-events-none invisible absolute top-0 left-0 z-10 rounded-[24px] border-[3px]" style={{ width: largura, height: altura }}>
+      <span className="absolute -top-12 left-1/2 -translate-x-1/2 text-4xl">▼</span>
+    </div>
+  );
 }
 
 /**
  * H1 → H2 (decisões 8 e 15): uma luz passa pelos cartões do 1º, 2º e 3º, cada vez mais devagar,
  * e para em quem ganha; depois outra roleta sorteia qual power-up. Quando a segunda para, o
  * power-up vai para o inventário de quem ganhou (e a tela dele mostra). O sorteio já foi feito
- * pela aba do professor: a animação só mostra o resultado.
+ * pela aba do professor: a animação só mostra o resultado. A borda e a seta deslizam (GSAP).
  */
 function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
   const roleta = e.roleta!;
@@ -655,38 +706,40 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
   const [luz, setLuz] = useState(-1);
   const [etapa, setEtapa] = useState<"quem" | "qual" | "pronto">("quem");
   const [luzDoPoder, setLuzDoPoder] = useState(-1);
+  const marcador = useRef<HTMLDivElement>(null);
+  const cartoes = useRef<HTMLElement[]>([]);
+  const marcadorDoPoder = useRef<HTMLDivElement>(null);
+  const cartoesDoPoder = useRef<HTMLElement[]>([]);
+  const menos = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  useEffect(() => {
-    const menos = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // 1ª roleta: quem ganha
+  useLayoutEffect(() => {
+    if (!marcador.current) return;
     const ctx = gsap.context(() => {
       const tl = gsap.timeline();
-      const quem = menos ? [{ t: 0, luz: alvo }] : passosDaRoleta(roleta.candidatos.length, alvo, 2, 0.12, 0.55);
-      // cada passo da luz faz um tique; quando ela para, o som de parar
-      const passo = (luzes: { t: number; luz: number }[], acender: (i: number) => void, depois = 0) =>
-        luzes.forEach((p, i) =>
-          tl.call(
-            () => {
-              acender(p.luz);
-              tocar(i === luzes.length - 1 ? "roleta_para" : "roleta_tique");
-            },
-            [],
-            depois + p.t,
-          ),
-        );
-      passo(quem, setLuz);
-      const depois = quem[quem.length - 1].t + 1.6;
-      tl.call(setEtapa, ["qual"], depois);
-      const qual = menos ? [{ t: 0, luz: alvoDoPoder }] : passosDaRoleta(POWERUPS.length, alvoDoPoder, 2, 0.15, 0.5);
-      passo(qual, setLuzDoPoder, depois + 0.5);
-      const parou = depois + 0.5 + qual[qual.length - 1].t + 0.3;
+      const quem = menos() ? [{ t: 0, luz: alvo }] : passosDaRoleta(roleta.candidatos.length, alvo, 2, 0.14, 0.6);
+      deslizarMarcador(tl, marcador.current!, cartoes.current, quem, setLuz, () => "#0E7C86");
+      tl.call(setEtapa, ["qual"], quem[quem.length - 1].t + 1.6);
+    });
+    return () => ctx.revert();
+  }, [alvo, roleta.candidatos.length]);
+
+  // 2ª roleta: qual power-up; quando para, vai para o inventário de quem ganhou
+  const naSegunda = etapa !== "quem";
+  useLayoutEffect(() => {
+    if (!naSegunda || !marcadorDoPoder.current) return;
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ delay: 0.5 });
+      const qual = menos() ? [{ t: 0, luz: alvoDoPoder }] : passosDaRoleta(POWERUPS.length, alvoDoPoder, 2, 0.16, 0.55);
+      deslizarMarcador(tl, marcadorDoPoder.current!, cartoesDoPoder.current, qual, setLuzDoPoder, (i) => COR_DO_PODER[POWERUPS[i]].borda);
       tl.call(() => {
         prof.entregar();
         setEtapa("pronto");
-      }, [], parou);
-      // e fica parada no "Fica guardado com…" até o professor clicar em "Próxima"
+      }, [], qual[qual.length - 1].t + 0.3);
+      // e fica parada no "Guardado com…" até o professor clicar em "Próxima"
     });
     return () => ctx.revert();
-  }, [prof, alvo, alvoDoPoder, roleta.candidatos.length]);
+  }, [naSegunda, prof, alvoDoPoder]);
 
   const proxima = useCallback(() => prof.proxima(), [prof]);
   useBarraDeEspaco(proxima);
@@ -703,15 +756,19 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
           <p className="mt-2 text-2xl text-text-muted">
             {n === 3 ? "A roleta escolhe um dos 3 primeiros" : `A roleta escolhe entre ${juntarNomes(roleta.candidatos.map((c) => c.apelido))}`}
           </p>
-          <ol className="mt-16 flex flex-wrap justify-center gap-10">
+          <ol className="relative mt-16 flex flex-wrap justify-center gap-10">
+            <Marcador ref={marcador} largura={340} altura={400} />
             {roleta.candidatos.map((c, i) => {
               const acesa = luz === i;
               return (
-                <li key={c.id} className="relative">
-                  {acesa && <span aria-hidden className="absolute -top-12 left-1/2 -translate-x-1/2 text-4xl text-aqua-ink">▼</span>}
-                  <div
-                    className={`flex h-[400px] w-[340px] flex-col items-center rounded-[24px] p-6 ${acesa ? "border-[3px] border-aqua-ink bg-aqua-50" : "border-[3px] border-transparent bg-[#F5F5F7]"}`}
-                  >
+                <li
+                  key={c.id}
+                  ref={(el) => {
+                    if (el) cartoes.current[i] = el;
+                  }}
+                  className="relative"
+                >
+                  <div className={`flex h-[400px] w-[340px] flex-col items-center rounded-[24px] border-[3px] border-transparent p-6 ${acesa ? "bg-aqua-50" : "bg-[#F5F5F7]"}`}>
                     <span className={`self-start text-2xl font-bold ${acesa ? "text-aqua-ink" : "text-text-subtle"}`}>{ordinal(c.posicao)}</span>
                     <span className="mt-10">
                       <AquaDaCor apelido={c.apelido} como="acertou" unidade={10} />
@@ -728,7 +785,8 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
         <>
           <h1 className="mt-[50px] text-[clamp(36px,4.2vw,60px)] leading-tight font-bold">{ganhador.apelido} ganhou um power-up!</h1>
           <p className="mt-2 text-2xl text-text-muted">Agora a roleta sorteia qual</p>
-          <div className="mt-16 flex flex-wrap items-center justify-center gap-10">
+          <div className="relative mt-16 flex flex-wrap items-center justify-center gap-10">
+            <Marcador ref={marcadorDoPoder} largura={440} altura={300} />
             <div className="flex flex-col items-center gap-6">
               <AquaDaCor apelido={ganhador.apelido} como="acertou" unidade={10} />
               <span className="text-[28px] font-bold">{ganhador.apelido}</span>
@@ -737,15 +795,16 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
               const acesa = luzDoPoder === i;
               const c = COR_DO_PODER[poder];
               return (
-                <div key={poder} className="relative">
-                  {acesa && (
-                    <span aria-hidden className="absolute -top-12 left-1/2 -translate-x-1/2 text-4xl" style={{ color: c.borda }}>
-                      ▼
-                    </span>
-                  )}
+                <div
+                  key={poder}
+                  ref={(el) => {
+                    if (el) cartoesDoPoder.current[i] = el;
+                  }}
+                  className="relative"
+                >
                   <div
-                    className="flex h-[300px] w-[440px] flex-col items-center justify-center gap-3 rounded-[24px] border-[3px] text-center"
-                    style={acesa ? { background: c.fundo, borderColor: c.borda } : { background: "#F5F5F7", borderColor: "transparent" }}
+                    className="flex h-[300px] w-[440px] flex-col items-center justify-center gap-3 rounded-[24px] border-[3px] border-transparent text-center"
+                    style={{ background: acesa ? c.fundo : "#F5F5F7" }}
                   >
                     <span className="text-[80px] leading-none font-bold" style={{ color: acesa ? c.borda : "#C7C7CC" }}>
                       {c.simbolo}
