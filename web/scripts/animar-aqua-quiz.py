@@ -996,28 +996,90 @@ anim("holofote", [holofote_aceso() if k in (2, 4, 5) or k >= 7 else [] for k in 
 # Aqua dando tchau (quem usou o "Sua vez!") e a nervosa (a sorteada) são as das cenas.
 
 
-def respira(k, n, olho, piscar=True, **corpo):
-    """Parada, respirando: amassa 1 pixel no meio da volta e pisca 3 quadros perto do fim."""
-    amassa = corpo.pop("amassa", 0) + (1 if n * 2 // 5 <= k < n * 3 // 5 else 0)
-    if piscar and n - 9 <= k < n - 6: olho = "fechado"
-    return aqua(olho, amassa=amassa, **corpo)
+def onda(k, n, voltas=1, fase=0.0):
+    """Uma senoide que dá 'voltas' voltas em n quadros (o laço fecha sem pulo)."""
+    return math.sin(2 * math.pi * (k * voltas / n + fase))
 
 
-# J1: olha para o lado das alternativas, 2 s por volta
-anim("aluno_olha", [respira(k, 60, "lado") for k in range(60)], laco=True, cena="aluno")
-# J3: resposta enviada, espera olhando para cima (as bolinhas de pensamento são da tela)
-anim("aluno_espera", [respira(k, 60, "cima") for k in range(60)], laco=True, cena="aluno")
-# J5: errou, cabisbaixa (amassada, olhos para baixo, bracinhos baixos) e suspira devagar
-anim("aluno_triste", [respira(k, 72, "baixo", piscar=False, esq=6, dir=6, amassa=1) for k in range(72)], laco=True, cena="aluno")
+# os olhos de cada humor: (coluna a mais, linha a mais, altura); 2 de largura, como sempre
+OLHAR = {"normal": (0, 0, 4), "lado": (1, 0, 4), "cima": (0, -1, 3), "baixo": (0, 2, 2)}
+# a piscada em etapas: aberto, meio, fechado, fechado, fechado, meio, aberto
+PISCADA = (1, 1, 2, 2, 2, 1, 1)
 
 
-def ganhou(k):
-    """J6: olha para cima (a caixa nova) e balança o bracinho levantado, quicando de leve."""
-    braco = 0 if (k // 6) % 2 == 0 else 1
-    return aqua("cima", 4, braco, amassa=-1, dy=-1 if k % 12 in (0, 1) else 0)
+def piscando(k, inicios):
+    """0 = aberto, 1 = meio fechado, 2 = fechado (a pálpebra desce de cima para baixo)."""
+    for i in inicios:
+        if 0 <= k - i < len(PISCADA): return PISCADA[k - i]
+    return 0
 
 
-anim("aluno_ganhou", [ganhou(k) for k in range(24)], laco=True, cena="aluno")
+def viva(humor, k, n, amassa=0, esq=4, dir=4, olhar=0, pisca=0, dy=0):
+    """A Aqua do aluno parada, mas viva: o corpo de sempre com os olhos desenhados aqui, para
+    poder olhar em volta (olhar = colunas) e piscar em etapas (pisca 0, 1, 2)."""
+    c = [x for x in aqua("normal", esq, dir, amassa=amassa, dy=dy) if x[4] != OLHO]
+    ox, oy = OX, OY + dy + (-1 if amassa < 0 else max(0, amassa - 2))
+    mx, my, h = OLHAR[humor]
+    y = oy + 2 + my
+    for ex in (ox + 6 + mx + olhar, ox + 12 + mx + olhar):
+        if pisca == 2: c.append((ex - 1, y + h - 1, 4, 1, OLHO))
+        elif pisca == 1: c.append((ex, y + h - max(1, h // 2), 2, max(1, h // 2), OLHO))
+        else: c.append((ex, y, 2, h, OLHO))
+    return c
+
+
+def respira(s, funda=0.55, estica=0.8):
+    """A respiração em 3 etapas: estica no alto (puxa o ar), normal, amassa embaixo (solta)."""
+    return -1 if s > estica else 1 if s < -funda else 0
+
+
+def aluno_olha(k, n=90):
+    """J1: olha para as alternativas (à direita). Respira, cada bracinho balança no seu tempo,
+    os olhos vão um pouco mais para a direita e voltam, e pisca em etapas. 3 s por volta."""
+    olhar = 1 if 34 <= k < 58 else 0
+    return viva("lado", k, n, amassa=respira(onda(k, n)), esq=4 + r(0.9 * onda(k, n, 2, 0.1)),
+                dir=4 + r(0.9 * onda(k, n, 2, 0.4)), olhar=olhar, pisca=piscando(k, (72,)))
+
+
+def aluno_espera(k, n=90):
+    """J3: resposta enviada, olhando para cima e para os lados (as bolinhas de pensamento são da tela)."""
+    olhar = -1 if 14 <= k < 36 else 1 if 50 <= k < 72 else 0
+    return viva("cima", k, n, amassa=respira(onda(k, n)), esq=4 + r(0.9 * onda(k, n, 1, 0.25)),
+                dir=4 + r(0.9 * onda(k, n, 1, 0.5)), olhar=olhar, pisca=piscando(k, (40, 80)))
+
+
+def aluno_triste(k, n=96):
+    """J5: errou. Cabisbaixa (amassada, olhos para baixo, bracinhos baixos), suspira devagar:
+    amassa mais quando solta o ar, os bracinhos descem junto, pisca devagar."""
+    s = onda(k, n)
+    return viva("baixo", k, n, amassa=2 if s < -0.4 else 1, esq=6 + (1 if s < -0.6 else 0),
+                dir=6 + (1 if s < -0.7 else 0), olhar=-1 if 60 <= k < 84 else 0,
+                pisca=(1, 2, 2, 2, 2, 2, 1)[k - 40] if 40 <= k < 47 else 0)  # piscada lenta
+
+
+def aluno_ganhou(k, n=48):
+    """J6: olha para a caixa nova, em cima, e acena com o bracinho levantado (sobe e desce em
+    etapas), quicando no ritmo; o outro bracinho balança um pouco."""
+    s = onda(k, n, 2)
+    return viva("cima", k, n, amassa=-1 if s > 0.5 else 1 if s < -0.7 else 0,
+                esq=4 + r(0.7 * onda(k, n, 2, 0.3)), dir=1 + r(1.4 * onda(k, n, 4)),
+                pisca=piscando(k, (30,)))
+
+
+anim("aluno_olha", [aluno_olha(k) for k in range(90)], laco=True, cena="aluno")
+anim("aluno_espera", [aluno_espera(k) for k in range(90)], laco=True, cena="aluno")
+anim("aluno_triste", [aluno_triste(k) for k in range(96)], laco=True, cena="aluno")
+anim("aluno_ganhou", [aluno_ganhou(k) for k in range(48)], laco=True, cena="aluno")
+
+
+# ---------- P5 · o pódio com as Aquas (decisão 34, K1 a K4) ----------
+# O degrau sobe e a Aqua cai em cima dele (a queda é o GSAP movendo o desenho; o desenho é este):
+# cai esticada com os bracinhos para cima e, ao tocar o degrau, amassa e volta, feliz. Depois a 1ª
+# faz a "festa" e as outras a "comemora", que já existem.
+
+anim("podio_cai", [aqua("feliz", 1, 1, amassa=-1)], cena="podio")
+anim("podio_pousa", [aqua("feliz", 6, 6, amassa=2)] * 3 + [aqua("feliz", 5, 5, amassa=1)] * 3
+     + [aqua("feliz", 3, 3, amassa=-1)] * 2 + [aqua("feliz")], cena="podio")
 
 
 # ---------- saída ----------
@@ -1114,7 +1176,7 @@ def tira(cena, u=4, por_linha=16, so=None):
     return "".join(partes)
 
 
-CENAS = ["todas", "chute", "festa", "buraco", "escorregar", "samurai", "empate", "akuma", "titan", "empurrao", "aluno"]
+CENAS = ["todas", "chute", "festa", "buraco", "escorregar", "samurai", "empate", "akuma", "titan", "empurrao", "aluno", "podio"]
 
 if __name__ == "__main__":
     destino = sys.argv[1]

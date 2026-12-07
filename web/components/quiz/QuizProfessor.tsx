@@ -11,6 +11,7 @@ import { SalaDoProfessor, reveladas, type AlunoNaSala, type EstadoDoProfessor } 
 import { CONTAGEM_MS, NOME_TEMA, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
 import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora, useBarraDeEspaco } from "./comum";
 import { NOME_POWERUP, POWERUPS } from "@/lib/quiz/powerups";
+import { AquaDaAnimacao } from "./cenas/AquaDaAnimacao";
 import { CenasDaPergunta, SequenciaDeCenas } from "./cenas/CenasDaPergunta";
 import { roteiroDaTita, roteiroDoEmpurrao } from "./cenas/cenas";
 import { COR_DO_PODER, EFEITO_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta, textoDaRevelada } from "./PowerUps";
@@ -766,19 +767,51 @@ function Fim({ e, prof, onFechar }: { e: EstadoDoProfessor; prof: SalaDoProfesso
 
 const acertosDe = (a: AlunoNaSala) => a.respostas.filter((r) => r?.certo).length;
 
+/** O pódio do Figma (P5 com as Aquas, K4): degraus de 260 px; a Aqua em cima, na grade 30 x 24 a 7 px. */
+const DEGRAU = {
+  1: { altura: 280, numero: "text-[64px] text-aqua-ink", fundo: "border-2 border-b-0 border-aqua-ink bg-[#E6F8FA]", nome: "text-[32px]" },
+  2: { altura: 200, numero: "text-[56px] text-[#86868B]", fundo: "bg-[#F2F2F5]", nome: "text-[28px]" },
+  3: { altura: 140, numero: "text-[48px] text-[#86868B]", fundo: "bg-[#F2F2F5]", nome: "text-[28px]" },
+} as const;
+
 function Podio({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
   const lista = classificar(e.alunos.map((a) => ({ ...a, acertos: acertosDe(a) })));
   // até 3 degraus: cada posição diferente vira um degrau, com todos os empatados nele
   const posicoes = [...new Set(lista.map((x) => x.posicao))].filter((p) => p <= 3).slice(0, 3);
-  const degraus = posicoes.map((pos) => ({ pos, quem: lista.filter((x) => x.posicao === pos) }));
+  const degraus = posicoes.map((pos, i) => ({ pos, degrau: (i + 1) as 1 | 2 | 3, quem: lista.filter((x) => x.posicao === pos) }));
   const ordemVisual = [degraus[1], degraus[0], degraus[2]];
-  const altura = [180, 240, 140];
   const raiz = useRef<HTMLDivElement>(null);
+  // decisão 34: cada degrau sobe e a Aqua cai em cima (do 3º ao 1º); quando a 1ª pousa, festa
+  const [pousou, setPousou] = useState<number[]>([]);
+  const [festa, setFesta] = useState(false);
 
   useLayoutEffect(() => {
-    if (!raiz.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!raiz.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setFesta(true);
     const ctx = gsap.context(() => {
-      gsap.timeline().from("[data-degrau]", { scaleY: 0, transformOrigin: "bottom", duration: 0.5, stagger: 0.15, ease: "power2.out" });
+      const tl = gsap.timeline();
+      let t = 0;
+      [3, 2, 1].forEach((n) => {
+        if (!raiz.current!.querySelector(`[data-degrau="${n}"]`)) return;
+        const degrau = `[data-degrau="${n}"]`;
+        const aquas = `[data-aquas="${n}"]`;
+        const queda = n === 1 ? 0.4 : 0.32;
+        if (n === 1 && t > 0) t += 0.3; // a pausa antes do 1º (suspense)
+        gsap.set(degrau, { scaleY: 0, transformOrigin: "bottom" });
+        gsap.set(aquas, { autoAlpha: 0, y: n === 1 ? -380 : -280 });
+        tl.to(degrau, { scaleY: 1, duration: 0.35, ease: "power2.out" }, t);
+        tl.set(aquas, { autoAlpha: 1 }, t + 0.35);
+        tl.to(aquas, { y: 0, duration: queda, ease: "power2.in" }, t + 0.35);
+        tl.call(() => {
+          setPousou((p) => [...p, n]);
+          tocar("pulo");
+        }, [], t + 0.35 + queda);
+        t += 0.35 + queda + 0.05;
+      });
+      tl.call(() => {
+        setFesta(true);
+        tocar("festa");
+      }, [], t + 0.25);
     }, raiz);
     return () => ctx.revert();
   }, []);
@@ -798,28 +831,53 @@ function Podio({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
 
   return (
     <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-8 sm:px-6">
-      <div ref={raiz} className="flex items-end justify-center gap-4">
-        {ordemVisual.map((d, i) =>
-          d ? (
-            <div key={`degrau-${d.pos}`} className="flex w-[30%] max-w-64 flex-col items-center text-center">
-              <p className="text-lg font-bold break-words">{juntarNomes(d.quem.slice(0, 3).map((x) => x.apelido))}{d.quem.length > 3 ? ` e mais ${d.quem.length - 3}` : ""}</p>
-              <p className="mb-2 text-sm text-text-muted">
-                {d.quem[0].acertos} de {e.plano.length} · {d.quem[0].pontos}
-              </p>
-              <div data-degrau className={`grid w-full place-items-center rounded-t-2xl text-4xl font-bold ${d.pos === 1 ? "bg-aqua text-aqua-on" : "bg-aqua-50 text-aqua-ink"}`} style={{ height: altura[i] }}>
-                {ordinal(d.pos)}
+      <div ref={raiz} className="mx-auto max-w-[1100px] pt-16">
+        <div className="flex items-end justify-center gap-6">
+          {ordemVisual.map((d, i) => {
+            if (!d) return <div key={`vazio-${i}`} className="w-[260px]" />;
+            const estilo = DEGRAU[d.degrau];
+            const largura = Math.min(210, Math.floor(250 / d.quem.length)); // empatados dividem o degrau
+            return (
+              <div key={`degrau-${d.pos}`} className="flex w-[260px] flex-col items-center">
+                <div data-aquas={d.degrau} className="flex justify-center" style={{ marginBottom: -Math.round(largura / 15) }}>
+                  {d.quem.map((x) => (
+                    <div key={x.id} style={{ width: largura }}>
+                      <AquaDaAnimacao
+                        key={festa ? "festa" : pousou.includes(d.degrau) ? "pousa" : "cai"}
+                        anim={festa ? (d.degrau === 1 ? "festa" : "comemora") : pousou.includes(d.degrau) ? "podio_pousa" : "podio_cai"}
+                        apelido={x.apelido}
+                        rotulo={`A Aqua de ${x.apelido}, em ${ordinal(d.pos)}`}
+                        inteira
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div data-degrau={d.degrau} className={`flex w-full justify-center rounded-t-[20px] pt-6 ${estilo.fundo}`} style={{ height: estilo.altura }}>
+                  <span className={`font-bold leading-none ${estilo.numero}`}>{ordinal(d.pos)}</span>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div key={`vazio-${i}`} className="w-[30%] max-w-64" />
-          ),
-        )}
+            );
+          })}
+        </div>
+        <div className="h-[2px] bg-[#D2D2D7]" />
+        <div className="flex justify-center gap-6">
+          {ordemVisual.map((d, i) =>
+            d ? (
+              <div key={`nome-${d.pos}`} className="mt-4 w-[260px] text-center">
+                <p className={`font-bold break-words ${DEGRAU[d.degrau].nome}`}>
+                  {juntarNomes(d.quem.slice(0, 3).map((x) => x.apelido))}
+                  {d.quem.length > 3 ? ` e mais ${d.quem.length - 3}` : ""}
+                </p>
+                <p className="mt-1 text-xl text-[#6E6E73]">{d.quem[0].pontos} pontos</p>
+              </div>
+            ) : (
+              <div key={`sem-nome-${i}`} className="w-[260px]" />
+            ),
+          )}
+        </div>
       </div>
-      {degraus.some((d) => d.quem.length > 1) && (
-        <p className="mt-4 text-center text-sm text-text-muted">Com pontos pela rapidez, empate é raro. Se acontecer, os empatados dividem o degrau.</p>
-      )}
-      <section className="mt-10">
-        <h2 className="text-xs font-semibold tracking-[0.1em] text-text-muted">AS PERGUNTAS QUE A TURMA MAIS ERROU</h2>
+      <section className="mx-auto mt-12 max-w-[1100px]">
+        <h2 className="text-[13px] font-semibold tracking-[0.1em] text-text-muted">AS PERGUNTAS QUE A TURMA MAIS ERROU ↓</h2>
         <ul className="mt-4 grid gap-3 md:grid-cols-3">
           {maisErradas.map(({ i, item, acertos, de }) => (
             <li key={i} className="rounded-2xl border border-black/[.08] bg-[#FAFAFA] p-4">
