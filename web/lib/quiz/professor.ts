@@ -116,7 +116,18 @@ export type EstadoDoProfessor = {
    * agora (`atual` = fila.length: a vez da turma). Fila vazia: todos respondem juntos.
    */
   vez: { fila: NaVez[]; atual: number };
+  /**
+   * O momento do "Sua vez!" (decisão 36, P3v): quem foi sorteado acabou de responder e o projetor
+   * mostra se acertou ou errou, por cima da pergunta, até `ate` (ms). O relógio da vez seguinte só
+   * começa depois dele.
+   */
+  momento: Momento | null;
 };
+
+export type Momento = { apelido: string; como: "acertou" | "errou"; ate: number };
+
+/** Quanto dura o momento do acertou/errou no projetor (decisão 36). */
+export const MOMENTO_MS = 2000;
 
 /** O que a turma sabe de quem já respondeu antes no "Sua vez!": errou, a resposta; acertou, só que respondeu. */
 export function reveladas(fila: NaVez[], atual: number): Revelada[] {
@@ -153,6 +164,7 @@ export class SalaDoProfessor {
   /** o "Sua vez!" da pergunta aberta: quem responde antes da turma e de quem é a vez */
   private fila: NaVez[] = [];
   private vez = 0;
+  private momento: Momento | null = null;
   /** os sorteados da cena (fase "usaram"), que viram a fila quando a pergunta abre */
   private proximaFila: Omit<NaVez, "como" | "resposta">[] = [];
   private foto: EstadoDoProfessor;
@@ -204,6 +216,7 @@ export class SalaDoProfessor {
       roleta: this.roleta && { ...this.roleta },
       usaram: [...this.usaram],
       vez: { fila: this.fila.map((v) => ({ ...v })), atual: this.vez },
+      momento: this.momento,
     };
   }
 
@@ -365,8 +378,18 @@ export class SalaDoProfessor {
     if (atual?.como === "respondendo") atual.como = "nao-respondeu";
     this.vez++;
     if (this.naVezDeSorteado()) this.fila[this.vez].como = "respondendo";
-    this.abriu = this.agora();
+    // respondeu: o projetor mostra se acertou ou errou (decisão 36) e a vez seguinte espera o momento
+    const respondeu = atual?.como === "acertou" || atual?.como === "errou";
+    this.momento = respondeu ? { apelido: atual.apelido, como: atual.como as Momento["como"], ate: this.agora() + MOMENTO_MS } : null;
+    this.abriu = this.agora() + (respondeu ? MOMENTO_MS : 0);
     this.prazo = this.abriu + this.tempoDa(this.indice) * 1000;
+    if (this.momento) return this.mudou(); // os alunos ficam sabendo da vez nova quando o momento acaba (tique)
+    this.comecarVez();
+  }
+
+  /** Manda a vez nova para os alunos (o relógio deles recomeça) e, na vez da turma vazia, fecha. */
+  private comecarVez() {
+    this.momento = null;
     const restante = this.tempoDa(this.indice);
     for (const a of this.alunos.values()) {
       if (a.respostas[this.indice]) this.enviar(a.id, { tipo: "vez", indice: this.indice, vez: this.vezDe(a)!, restante });
@@ -415,6 +438,7 @@ export class SalaDoProfessor {
     this.fila = this.proximaFila.filter((v) => this.alunos.get(v.id)?.conectado).map((v) => ({ ...v, como: "esperando", resposta: null }));
     this.proximaFila = [];
     this.vez = 0;
+    this.momento = null;
     if (this.fila.length > 0) this.fila[0].como = "respondendo";
     for (const a of presentes) {
       // o power-up separado sai do inventário e vale nesta pergunta
@@ -435,7 +459,7 @@ export class SalaDoProfessor {
     if (!aluno || this.fase !== "pergunta" || indice !== this.indice || this.prazo === null) return;
     const r = aluno.respostas[indice];
     if (!r || r.segundos !== null) return; // não estava na pergunta, ou já respondeu (não dá para mudar)
-    if (!this.podeResponder(aluno)) return; // no "Sua vez!", não é a vez dele
+    if (!this.podeResponder(aluno) || this.momento) return; // no "Sua vez!", não é a vez dele (ou o momento ainda está no projetor)
     if (this.agora() > this.prazo + FOLGA_MS) return;
     const tempo = this.tempoDa(indice);
     const segundos = Math.round(((this.agora() - (this.abriu ?? this.agora())) / 1000) * 10) / 10;
@@ -460,6 +484,7 @@ export class SalaDoProfessor {
   /** O relógio da tela chama de tempos em tempos: acabou a contagem, abre a pergunta; acabou o tempo, encerra (ou passa a vez). */
   tique() {
     if (this.fase === "contagem" && this.fimDaContagem !== null && this.agora() >= this.fimDaContagem) return this.abrirPergunta(this.indice);
+    if (this.fase === "pergunta" && this.momento && this.agora() >= this.momento.ate) return this.comecarVez();
     if (this.fase === "pergunta" && this.prazo !== null && this.agora() >= this.prazo) this.encerrar();
   }
 
@@ -487,6 +512,7 @@ export class SalaDoProfessor {
     const indice = this.indice;
     this.fase = "resultado";
     this.prazo = null;
+    this.momento = null;
     for (const a of this.alunos.values()) {
       const r = a.respostas[indice];
       if (!r) continue;

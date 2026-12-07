@@ -14,7 +14,7 @@ import { NOME_POWERUP, POWERUPS } from "@/lib/quiz/powerups";
 import { AquaDaAnimacao } from "./cenas/AquaDaAnimacao";
 import { CenasDaPergunta, SequenciaDeCenas } from "./cenas/CenasDaPergunta";
 import { roteiroDaTita, roteiroDoEmpurrao } from "./cenas/cenas";
-import { COR_DO_PODER, EFEITO_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta, textoDaRevelada } from "./PowerUps";
+import { COR_DO_PODER, EFEITO_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta } from "./PowerUps";
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
 import { RedeDesenho } from "./RedeDesenho";
@@ -267,6 +267,41 @@ function oQueFazer(p: Pergunta, riscadas: number[] = []): string {
   return `digite ${f.rotulo.toLowerCase()}`;
 }
 
+/** Acertou: verde, com a Aqua de festa; errou: vermelho, com a Aqua triste (decisão 36, P3u e P3t). */
+const TOM = {
+  acertou: { cor: "#1E9E5A", fundo: "#E9F7EF", anim: "festa" },
+  errou: { cor: "#C63434", fundo: "#FBECEC", anim: "aluno_triste" },
+} as const;
+
+/** O selo depois da vez de quem foi sorteado: "✓ Theo acertou: respondeu C · agora é a vez da turma". */
+function SeloDoQueDeu({ texto, apelido, como }: { texto: string; apelido: string; como: "acertou" | "errou" }) {
+  const t = TOM[como];
+  return (
+    <p className="flex w-fit items-center gap-3 rounded border px-4 py-2 text-xl font-bold" style={{ color: t.cor, borderColor: t.cor, background: t.fundo }}>
+      <AquaDaAnimacao anim={t.anim} apelido={apelido} unidade={2} />
+      {texto}
+    </p>
+  );
+}
+
+/** O momento (P3v): por 2 s, por cima da pergunta, se quem foi sorteado acertou ou errou. */
+function MomentoDaVez({ apelido, como, depois }: { apelido: string; como: "acertou" | "errou"; depois: string }) {
+  const t = TOM[como];
+  return (
+    <div className="fixed inset-0 z-20 grid place-items-center bg-white/80" role="status">
+      <div className="flex h-[420px] w-[640px] max-w-[92vw] flex-col items-center justify-center rounded-[24px] border-2" style={{ borderColor: t.cor, background: t.fundo }}>
+        <div className="w-[210px]">
+          <AquaDaAnimacao anim={t.anim} apelido={apelido} rotulo={`A Aqua de ${apelido}`} inteira />
+        </div>
+        <p className="mt-2 text-[56px] leading-tight font-bold" style={{ color: t.cor }}>
+          {como === "acertou" ? `${apelido} acertou!` : `${apelido} errou`}
+        </p>
+        <p className="mt-2 text-[22px] text-[#6E6E73]">{depois}</p>
+      </div>
+    </div>
+  );
+}
+
 function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
   const agora = useAgora();
   const item = e.plano[e.indice];
@@ -283,10 +318,27 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
   const erros = antes.flatMap((x) => (x.como === "errou" ? [x] : []));
   const errouNa = (i: number) => erros.filter((x) => x.resposta.tipo === "alternativa" && x.resposta.indice === i).map((x) => x.apelido);
   const riscadas = f.tipo === "alternativas" ? f.opcoes.map((_, i) => i).filter((i) => errouNa(i).length > 0) : [];
-  const ditos = antes.map((x) => textoDaRevelada(p, x));
+  // decisão 36: o projetor diz se cada sorteado acertou ou errou, e mostra o que ele respondeu
+  const feitos = fila.slice(0, atual);
+  const acertos = feitos.filter((v) => v.como === "acertou" && v.resposta);
+  const acertouNa = (i: number) => acertos.filter((v) => v.resposta!.tipo === "alternativa" && v.resposta!.indice === i).map((v) => v.apelido);
+  const ditos = feitos.map((v) =>
+    v.como === "acertou" && v.resposta
+      ? `✓ ${v.apelido} acertou: respondeu ${respostaCurta(p, v.resposta)}`
+      : v.como === "errou" && v.resposta
+        ? `✗ ${v.apelido} errou: respondeu ${respostaCurta(p, v.resposta)}`
+        : `${v.apelido} não respondeu`,
+  );
   const selo = daVez ? [...ditos, `! Sua vez · ${daVez.apelido} responde primeiro`].join(" · ") : fila.length > 0 ? `${ditos.join(" · ")} · agora é a vez da turma` : null;
-  // fora das alternativas, a resposta errada aparece no rodapé ("Theo respondeu 0,42")
+  const ultimo = feitos[feitos.length - 1];
+  const tomDoSelo = !daVez && (ultimo?.como === "acertou" || ultimo?.como === "errou") ? ultimo.como : null;
+  // fora das alternativas, a resposta de quem respondeu antes aparece no rodapé ("Theo respondeu 0,42")
   const errosForaDasLetras = f.tipo === "alternativas" ? [] : erros;
+  const acertosForaDasLetras = f.tipo === "alternativas" ? [] : acertos;
+  const momento = e.momento;
+  useEffect(() => {
+    if (momento?.como === "acertou") tocar("vitoria");
+  }, [momento?.ate, momento?.como]);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -314,10 +366,16 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
         </span>
         <ChipAssunto assunto={item.assunto} />
       </Topo>
+      {momento && <MomentoDaVez apelido={momento.apelido} como={momento.como} depois={daVez ? `agora é a vez de ${daVez.apelido}` : "agora é a vez da turma"} />}
       <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-3">
           <h1 className="text-[clamp(26px,3vw,40px)] leading-snug font-semibold">{p.enunciado}</h1>
-          {selo && <SeloDaVez texto={selo} apelido={daVez?.apelido ?? fila[fila.length - 1]?.apelido} projetado />}
+          {selo &&
+            (tomDoSelo ? (
+              <SeloDoQueDeu texto={selo} apelido={ultimo.apelido} como={tomDoSelo} />
+            ) : (
+              <SeloDaVez texto={selo} apelido={daVez?.apelido ?? fila[fila.length - 1]?.apelido} projetado />
+            ))}
         </div>
         {/* sem desenho, as alternativas ocupam a largura toda; com desenho, metade cada (ADR-0035, C6) */}
         <div className={`grid flex-1 gap-6 ${f.tipo === "alternativas" && temVisual ? "lg:grid-cols-2" : ""}`}>
@@ -335,14 +393,19 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
               {f.opcoes.map((o, i) => {
                 const erraram = errouNa(i);
                 const riscada = erraram.length > 0;
+                const acertaram = acertouNa(i); // a certa, de quem foi sorteado e acertou (P3u)
+                const certa = acertaram.length > 0;
                 return (
                   <li
                     key={i}
-                    className={`flex min-h-[96px] flex-1 items-center gap-5 rounded-2xl border border-black/10 px-6 py-4 text-[clamp(22px,2.2vw,32px)] font-semibold ${riscada ? "bg-[#F2F2F5] text-text-subtle/60" : "bg-white"}`}
+                    className={`flex min-h-[96px] flex-1 items-center gap-5 rounded-2xl px-6 py-4 text-[clamp(22px,2.2vw,32px)] font-semibold ${
+                      riscada ? "border border-black/10 bg-[#F2F2F5] text-text-subtle/60" : certa ? `border-2 border-[#1E9E5A] bg-[#E9F7EF]` : "border border-black/10 bg-white"
+                    }`}
                   >
-                    <span className={`grid size-12 shrink-0 place-items-center rounded-xl text-2xl font-bold text-white ${riscada ? "bg-[#C7C7CC]" : "bg-text"}`}>{LETRAS[i]}</span>
+                    <span className={`grid size-12 shrink-0 place-items-center rounded-xl text-2xl font-bold text-white ${riscada ? "bg-[#C7C7CC]" : certa ? `bg-[#1E9E5A]` : "bg-text"}`}>{LETRAS[i]}</span>
                     <span className={riscada ? "line-through" : undefined}>{o.texto}</span>
                     {riscada && <MarcaDoErro apelidos={erraram} />}
+                    {certa && <span className={`ml-auto shrink-0 text-lg font-bold text-[#1E9E5A]`}>✓ {acertaram.join(", ")}</span>}
                   </li>
                 );
               })}
@@ -360,6 +423,11 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
             </>
           )}
         </span>
+        {acertosForaDasLetras.map((v) => (
+          <span key={v.apelido} className={`rounded-full border-2 border-[#1E9E5A] bg-[#E9F7EF] px-6 py-3 text-xl font-semibold`}>
+            {respostaCurta(p, v.resposta!)} <span className={`text-[#1E9E5A]`}>✓ {v.apelido}</span>
+          </span>
+        ))}
         {errosForaDasLetras.map((x) => (
           <span key={x.apelido} className="rounded-full bg-[#F2F2F5] px-6 py-3 text-xl font-semibold">
             <span className="text-text-subtle line-through">{respostaCurta(p, x.resposta)}</span> <span className="text-[#B84040]">✗ {x.apelido}</span>
@@ -783,11 +851,11 @@ function Podio({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
   const raiz = useRef<HTMLDivElement>(null);
   // decisão 34: cada degrau sobe e a Aqua cai em cima (do 3º ao 1º); quando a 1ª pousa, festa
   const [pousou, setPousou] = useState<number[]>([]);
-  const [festa, setFesta] = useState(false);
+  // movimento reduzido: o pódio aparece pronto, já na festa (parada: a AquaDaAnimacao não anima)
+  const [festa, setFesta] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   useLayoutEffect(() => {
-    if (!raiz.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setFesta(true);
+    if (!raiz.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = gsap.context(() => {
       const tl = gsap.timeline();
       let t = 0;

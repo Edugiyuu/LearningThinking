@@ -3,7 +3,7 @@
 import { SalaDoAluno } from "./aluno";
 import type { Pergunta, Resposta } from "./perguntas";
 import { CAIXAS, pontosComPoder, somar, sortearRoleta, sortearVez, temRoleta } from "./powerups";
-import { SalaDoProfessor, type Conexao } from "./professor";
+import { MOMENTO_MS, SalaDoProfessor, type Conexao } from "./professor";
 import { montarPlano, type Config } from "./quiz";
 import { lerMsgAluno } from "./sala";
 
@@ -172,7 +172,7 @@ function comSuaVez(sorteioDaVez: number) {
 }
 
 test("o Sua vez!: quem foi sorteado responde sozinho; errou, a turma vê; a turma responde depois", () => {
-  const { prof, mari, theo, lu, forjar } = comSuaVez(0); // o sorteio cai no Theo
+  const { prof, mari, theo, lu, forjar, passar } = comSuaVez(0); // o sorteio cai no Theo
   expect(prof.estado().fase).toBe("usaram");
   expect(prof.estado().usaram).toEqual([{ id: "m", apelido: "Mari", poder: "suavez", sorteada: { id: "t", apelido: "Theo" } }]);
   prof.proxima(); // a pergunta 3
@@ -189,6 +189,14 @@ test("o Sua vez!: quem foi sorteado responde sozinho; errou, a turma vê; a turm
 
   // o Theo erra: a turma vê a resposta dele e agora responde; ele não responde de novo
   theo.responder(errada(p));
+  // o momento (decisão 36): por 2 s o projetor mostra que ele errou; a turma ainda espera
+  expect(prof.estado().momento).toMatchObject({ apelido: "Theo", como: "errou" });
+  expect(mari.estado().pergunta!.vez).toEqual({ tipo: "esperando", de: "Theo", antes: [] });
+  mari.responder(certa(p)); // ainda não dá
+  expect(prof.estado().alunos.find((a) => a.id === "m")!.respostas[2]!.segundos).toBeNull();
+  passar(MOMENTO_MS);
+  prof.tique();
+  expect(prof.estado().momento).toBeNull();
   const erro = { apelido: "Theo", como: "errou", resposta: errada(p) };
   expect(mari.estado().pergunta!.vez).toEqual({ tipo: "turma", antes: [erro] });
   expect(theo.estado().pergunta!.vez).toEqual({ tipo: "feita" });
@@ -201,12 +209,16 @@ test("o Sua vez!: quem foi sorteado responde sozinho; errou, a turma vê; a turm
   expect(prof.estado().fase).toBe("resultado");
   expect(theo.estado().resultado).toMatchObject({ certo: false, ganhou: 0 });
   expect(mari.estado().resultado!.certo).toBe(true);
+  expect(mari.estado().resultado!.ganhou).toBe(1000); // o relógio da turma começou depois do momento
 });
 
 test("o Sua vez!: se acertar, a turma só sabe que respondeu; se o tempo da vez acabar, a turma segue", () => {
   const a = comSuaVez(0);
   a.prof.proxima();
   a.theo.responder(certa(a.prof.perguntaDe(2)));
+  expect(a.prof.estado().momento).toMatchObject({ apelido: "Theo", como: "acertou" });
+  a.passar(MOMENTO_MS);
+  a.prof.tique();
   expect(a.mari.estado().pergunta!.vez).toEqual({ tipo: "turma", antes: [{ apelido: "Theo", como: "respondeu" }] });
   expect(JSON.stringify(a.lu.estado().pergunta)).not.toContain("resposta\":{"); // a resposta certa não vai para a turma
 
@@ -242,7 +254,7 @@ test("o Sua vez! sem ninguém para sortear volta para a caixa", () => {
 
 test("dois Sua vez! antes da mesma pergunta: duas pessoas sorteadas, uma depois da outra", () => {
   // roleta 1: Mari ganha o Sua vez! e guarda; roleta 2: Theo ganha outro; os dois usam
-  const { prof, entrar } = montar(CONFIG, naOrdem(0, 0.99, 0.5, 0.99, 0.99, 0));
+  const { prof, entrar, passar } = montar(CONFIG, naOrdem(0, 0.99, 0.5, 0.99, 0.99, 0));
   const mari = entrar("m", "Mari");
   const theo = entrar("t", "Theo");
   const lu = entrar("l", "Lu");
@@ -272,11 +284,15 @@ test("dois Sua vez! antes da mesma pergunta: duas pessoas sorteadas, uma depois 
   expect(lu.estado().pergunta!.vez).toEqual({ tipo: "sua", antes: [] });
   expect(mari.estado().pergunta!.vez).toEqual({ tipo: "esperando", de: "Lu", antes: [] });
   lu.responder(errada(p));
+  passar(MOMENTO_MS);
+  prof.tique();
   // a segunda sorteada já vê o erro da primeira
   const erro = { apelido: "Lu", como: "errou", resposta: errada(p) };
   expect(mari.estado().pergunta!.vez).toEqual({ tipo: "sua", antes: [erro] });
   expect(theo.estado().pergunta!.vez).toEqual({ tipo: "esperando", de: "Mari", antes: [erro] });
   mari.responder(certa(p));
+  passar(MOMENTO_MS);
+  prof.tique();
   expect(theo.estado().pergunta!.vez).toEqual({ tipo: "turma", antes: [erro, { apelido: "Mari", como: "respondeu" }] });
   theo.responder(certa(p));
   expect(prof.estado().fase).toBe("resultado");
