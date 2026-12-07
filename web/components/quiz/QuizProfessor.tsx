@@ -662,8 +662,17 @@ function deslizarMarcador(
   acender: (i: number) => void,
   cor: (i: number) => string,
 ) {
-  const onde = (i: number) => ({ x: cartoes[i].offsetLeft, y: cartoes[i].offsetTop, color: cor(i), borderColor: cor(i) });
+  // medido na hora em que o marcador sai (funções do GSAP): os cartões mudam de tamanho com a tela
+  const onde = (i: number) => ({
+    x: () => cartoes[i].offsetLeft,
+    y: () => cartoes[i].offsetTop,
+    width: () => cartoes[i].offsetWidth,
+    height: () => cartoes[i].offsetHeight,
+    color: cor(i),
+    borderColor: cor(i),
+  });
   gsap.set(marcador, { ...onde(luzes[0].luz), autoAlpha: 1 });
+  marcador.dataset.cartao = String(luzes[luzes.length - 1].luz);
   luzes.forEach((p, i) => {
     const ultimo = i === luzes.length - 1;
     tl.call(
@@ -684,9 +693,9 @@ function deslizarMarcador(
 }
 
 /** A borda e a seta da roleta: um só, por cima dos cartões, que o GSAP move (x, y e a cor). */
-function Marcador({ ref, largura, altura }: { ref: React.Ref<HTMLDivElement>; largura: number; altura: number }) {
+function Marcador({ ref }: { ref: React.Ref<HTMLDivElement> }) {
   return (
-    <div ref={ref} aria-hidden className="pointer-events-none invisible absolute top-0 left-0 z-10 rounded-[24px] border-[3px]" style={{ width: largura, height: altura }}>
+    <div ref={ref} aria-hidden className="pointer-events-none invisible absolute top-0 left-0 z-10 rounded-[24px] border-[3px]">
       <span className="absolute -top-12 left-1/2 -translate-x-1/2 text-4xl">▼</span>
     </div>
   );
@@ -711,6 +720,22 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
   const marcadorDoPoder = useRef<HTMLDivElement>(null);
   const cartoesDoPoder = useRef<HTMLElement[]>([]);
   const menos = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // a tela mudou de tamanho (os cartões encolhem ou mudam de linha): o marcador volta para cima do
+  // cartão onde a roleta para, sem esperar a próxima volta
+  useEffect(() => {
+    const ajustar = () =>
+      [
+        [marcador.current, cartoes.current],
+        [marcadorDoPoder.current, cartoesDoPoder.current],
+      ].forEach(([m, cs]) => {
+        const el = m as HTMLDivElement | null;
+        const c = el && (cs as HTMLElement[])[Number(el.dataset.cartao)];
+        if (el && c && !gsap.isTweening(el)) gsap.set(el, { x: c.offsetLeft, y: c.offsetTop, width: c.offsetWidth, height: c.offsetHeight });
+      });
+    window.addEventListener("resize", ajustar);
+    return () => window.removeEventListener("resize", ajustar);
+  }, []);
 
   // 1ª roleta: quem ganha
   useLayoutEffect(() => {
@@ -756,8 +781,8 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
           <p className="mt-2 text-2xl text-text-muted">
             {n === 3 ? "A roleta escolhe um dos 3 primeiros" : `A roleta escolhe entre ${juntarNomes(roleta.candidatos.map((c) => c.apelido))}`}
           </p>
-          <ol className="relative mt-16 flex flex-wrap justify-center gap-10">
-            <Marcador ref={marcador} largura={340} altura={400} />
+          <ol className="relative mt-16 flex flex-wrap justify-center gap-[clamp(16px,2.8vw,40px)]">
+            <Marcador ref={marcador} />
             {roleta.candidatos.map((c, i) => {
               const acesa = luz === i;
               return (
@@ -768,7 +793,7 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
                   }}
                   className="relative"
                 >
-                  <div className={`flex h-[400px] w-[340px] flex-col items-center rounded-[24px] border-[3px] border-transparent p-6 ${acesa ? "bg-aqua-50" : "bg-[#F5F5F7]"}`}>
+                  <div className={`flex h-[400px] w-[min(340px,26vw)] min-w-[240px] flex-col items-center rounded-[24px] border-[3px] border-transparent p-6 ${acesa ? "bg-aqua-50" : "bg-[#F5F5F7]"}`}>
                     <span className={`self-start text-2xl font-bold ${acesa ? "text-aqua-ink" : "text-text-subtle"}`}>{ordinal(c.posicao)}</span>
                     <span className="mt-10">
                       <AquaDaCor apelido={c.apelido} como="acertou" unidade={10} />
@@ -785,8 +810,8 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
         <>
           <h1 className="mt-[50px] text-[clamp(36px,4.2vw,60px)] leading-tight font-bold">{ganhador.apelido} ganhou um power-up!</h1>
           <p className="mt-2 text-2xl text-text-muted">Agora a roleta sorteia qual</p>
-          <div className="relative mt-16 flex flex-wrap items-center justify-center gap-10">
-            <Marcador ref={marcadorDoPoder} largura={440} altura={300} />
+          <div className="relative mt-16 flex flex-wrap items-center justify-center gap-[clamp(16px,2.8vw,40px)]">
+            <Marcador ref={marcadorDoPoder} />
             <div className="flex flex-col items-center gap-6">
               <AquaDaCor apelido={ganhador.apelido} como="acertou" unidade={10} />
               <span className="text-[28px] font-bold">{ganhador.apelido}</span>
@@ -803,7 +828,7 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
                   className="relative"
                 >
                   <div
-                    className="flex h-[300px] w-[440px] flex-col items-center justify-center gap-3 rounded-[24px] border-[3px] border-transparent text-center"
+                    className="flex h-[300px] w-[min(440px,30vw)] min-w-[260px] flex-col items-center justify-center gap-3 rounded-[24px] border-[3px] border-transparent px-4 text-center"
                     style={{ background: acesa ? c.fundo : "#F5F5F7" }}
                   >
                     <span className="text-[80px] leading-none font-bold" style={{ color: acesa ? c.borda : "#C7C7CC" }}>

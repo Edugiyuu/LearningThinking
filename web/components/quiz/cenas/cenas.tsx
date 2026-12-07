@@ -42,6 +42,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 function chute(c: Extract<Cena, { tipo: "chute" }>): Roteiro {
   const partes = [c.nErraram && plural(c.nErraram, "errou", "erraram"), c.nDormindo && plural(c.nDormindo, "não respondeu", "não responderam")].filter(Boolean);
+  if (c.erraram.length === 0) return soDormiram(c, partes.join(" · "));
   const r = new Roteiro(4.2 + SUSPENSE, `Só ${c.quem.apelido} acertou!`, partes.join(" · "));
   const E = SUSPENSE;
   const v = r.ator("v", c.quem.apelido, -30, "anda");
@@ -74,10 +75,31 @@ function chute(c: Extract<Cena, { tipo: "chute" }>): Roteiro {
     r.mover(1.75 + E + i * 0.05, e, { x: 190 + i * 10, y: -40 - i * 8 }, 0.8, "power1.in");
   });
   r.texto(1.85 + E, `Só ${c.quem.apelido} acertou!`, partes.join(" · "));
-  r.mover(2.7 + E, v, { x: 68 }, 0.35, "power2.out");
+  // comemora onde estava quem errou, sem passar por cima de quem dormiu (o primeiro está em 46 + vítimas × 27)
+  const fim = c.dormindo.length ? Math.min(68, 46 + (vitimas.length - 1) * 27) : 68;
+  r.mover(2.7 + E, v, { x: fim }, 0.35, "power2.out");
   r.texto(2.7 + E, `+${c.quem.ganhou} para ${c.quem.apelido}`, "");
   r.som(2.7 + E, "vitoria");
   r.animar(2.7 + E, v, "comemora");
+  return r;
+}
+
+/**
+ * Só um acertou e ninguém errou: o resto não respondeu (autor, 2026-12-07: "não chuta, comemora").
+ * Não tem quem chutar: ela entra andando e comemora ao lado de quem está dormindo.
+ */
+function soDormiram(c: Extract<Cena, { tipo: "chute" }>, legenda: string): Roteiro {
+  const r = new Roteiro(3.4, `Só ${c.quem.apelido} acertou!`, legenda);
+  const v = r.ator("v", c.quem.apelido, -30, "anda");
+  c.dormindo.forEach((x, i) => {
+    const id = r.ator(`d${i}`, x.apelido, 46 + i * 27, "dormindo", false, i * 13);
+    r.dormir(id, i * 13);
+  });
+  r.animar(0, v, "anda", 1.3);
+  r.mover(0, v, { x: 16 }, 1.3, "none");
+  r.texto(1.4, `+${c.quem.ganhou} para ${c.quem.apelido}`, "");
+  r.som(1.4, "vitoria");
+  r.animar(1.4, v, "comemora");
   return r;
 }
 
