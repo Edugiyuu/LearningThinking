@@ -1,5 +1,5 @@
 import { corParaEntradas, retropropagar } from "../treino";
-import { exato2, fmt, fmtPeso, lerNumero } from "./numeros";
+import { exato2, fmt, fmtPeso, lerNumero, sigmoide } from "./numeros";
 import { CORES, REDE, corDasEntradas, passar, sortearRede } from "./rede-quiz";
 import {
   ASSUNTOS,
@@ -8,6 +8,7 @@ import {
   corrigir,
   ehConta,
   erroDaResposta,
+  somaDoFim,
   gerarPergunta,
   modelosDoAssunto,
   textoDaCerta,
@@ -175,10 +176,11 @@ describe("regras de cada modelo", () => {
         const f = gerarPergunta(modelo, s).forma;
         if (f.tipo === "alternativas") expect(f.opcoes.map((o) => o.texto)).not.toContain("Fico em dúvida");
       }
-    for (const modelo of ["saida-diz", "forward-resposta"])
+    for (const modelo of ["saida-fim-da-rede", "forward-resposta"])
       for (const s of SEMENTES) {
         const p = gerarPergunta(modelo, s);
-        const saida = p.termometro?.saida ?? passar({ ...p.desenho!, entradas: p.desenho!.entradas as [number, number, number] }).saida;
+        const f = p.fimDaRede;
+        const saida = f ? sigmoide(somaDoFim(f)) : passar({ ...p.desenho!, entradas: p.desenho!.entradas as [number, number, number] }).saida;
         expect(textoDaCerta(p)).toBe(saida >= 0.5 ? "É laranja!" : "É azul!");
         expect(Math.abs(saida - 0.5)).toBeGreaterThanOrEqual(0.05);
       }
@@ -186,7 +188,8 @@ describe("regras de cada modelo", () => {
 
   test("o forward pass inteiro ganha o tempo de conta, mesmo sendo alternativa", () => {
     expect(ehConta(gerarPergunta("forward-resposta", 1))).toBe(true);
-    expect(ehConta(gerarPergunta("saida-diz", 1))).toBe(false);
+    expect(ehConta(gerarPergunta("forward-qual-rede", 1))).toBe(true);
+    expect(ehConta(gerarPergunta("saida-qual-numero", 1))).toBe(false);
   });
 
   test("a sigmoide é teórica: as três versões aparecem e a soma bate com a sigmoide de verdade", () => {
@@ -201,6 +204,52 @@ describe("regras de cada modelo", () => {
       if (soma !== 0) expect(Math.abs(1 / (1 + Math.exp(-soma)) - (soma > 0 ? 1 : 0))).toBeLessThan(0.05);
     }
     expect(enunciados).toEqual(new Set(["O que a sigmoide faz com a soma?", "Onde fica a sigmoide na rede do lab?", "soma"]));
+  });
+
+  test("nenhuma pergunta mostra o termômetro com a resposta: a bolinha entregava", () => {
+    for (const modelo of IDS_DOS_MODELOS)
+      for (const s of SEMENTES.slice(0, 40)) {
+        const p = gerarPergunta(modelo, s);
+        if (p.termometro && p.forma.tipo === "alternativas") throw new Error(`${modelo}: termômetro numa pergunta de alternativas`);
+      }
+  });
+
+  test("qual número pode ter saído: só um fica entre 0 e 1 e do lado que a Aqua disse", () => {
+    for (const s of SEMENTES) {
+      const p = gerarPergunta("saida-qual-numero", s);
+      if (p.forma.tipo !== "alternativas") throw new Error("devia ser alternativas");
+      const laranja = p.fala === "É laranja!";
+      const valem = p.forma.opcoes.map((o) => lerNumero(o.texto)!).filter((x) => x > 0 && x < 1 && (laranja ? x > 0.5 : x < 0.5));
+      expect(valem).toHaveLength(1);
+      expect(textoDaCerta(p)).toBe(fmt(valem[0]));
+    }
+  });
+
+  test("qual rede dá perto de 0 ou 1: só uma vai para o lado pedido, e as pegadinhas aparecem", () => {
+    for (const s of SEMENTES) {
+      const p = gerarPergunta("forward-qual-rede", s);
+      if (p.forma.tipo !== "alternativas") throw new Error("devia ser alternativas");
+      const alvo = p.enunciado.endsWith("1?") ? 1 : 0;
+      const somas = p.forma.opcoes.map((o) => (o.desenho?.tipo === "fim-da-rede" ? somaDoFim(o.desenho.rede) : NaN));
+      const doLado = somas.filter((x) => (alvo === 1 ? x > 0.2 : x < -0.2));
+      expect(doLado).toHaveLength(1);
+      expect(Math.abs(somas[p.forma.certa])).toBeGreaterThanOrEqual(1);
+      expect(somas).toContain(0); // a que se anula
+      const comApagado = p.forma.opcoes.filter((o) => o.desenho?.tipo === "fim-da-rede" && o.desenho.rede.valores.includes(0));
+      expect(comApagado).toHaveLength(1); // a pegadinha da ReLU
+    }
+  });
+
+  test("qual rede errou menos: a certa tem o menor erro e não é nem o menor nem o maior número", () => {
+    for (const s of SEMENTES) {
+      const p = gerarPergunta("erro-qual-errou-menos", s);
+      if (p.forma.tipo !== "alternativas") throw new Error("devia ser alternativas");
+      const cs = p.forma.opcoes.map((o) => (o.desenho?.tipo === "erro" ? o.desenho : null)!);
+      const erros = cs.map((c) => Math.abs(c.objetivo - c.saida));
+      expect(Math.min(...erros)).toBe(erros[p.forma.certa]);
+      const saidas = cs.map((c) => c.saida);
+      expect([Math.min(...saidas), Math.max(...saidas)]).not.toContain(saidas[p.forma.certa]);
+    }
   });
 
   test("a certa não fica sempre no mesmo botão", () => {

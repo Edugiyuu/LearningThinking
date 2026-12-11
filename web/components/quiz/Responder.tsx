@@ -8,11 +8,12 @@ import { nomeLinha } from "@/lib/quiz/rede-quiz";
 import { LETRAS } from "./comum";
 import { MarcaDoErro } from "./PowerUps";
 import { MiniRede, Termometro } from "./RedeDesenho";
+import { FimDaRedeEscondido, OpcaoDesenhada, QuadradoDaCor } from "./DesenhosDasOpcoes";
 
 /** A cor, a Aqua com o que ela disse e o termômetro: o que a pergunta mostra no projetor. */
 /** `projetado`: no projetor do professor o cartão ocupa a altura das alternativas, com a cor grande (ADR-0035, C6; P3a no Figma). */
 export function VisualDaPergunta({ p, projetado = false }: { p: Pergunta; projetado?: boolean }) {
-  if (!p.amostra && !p.termometro && !p.fala) return null;
+  if (!p.amostra && !p.termometro && !p.fala && !p.fimDaRede) return null;
   return (
     <div
       className={`flex flex-col rounded-[20px] border border-black/[.08] bg-[#FAFAFA] ${
@@ -36,6 +37,7 @@ export function VisualDaPergunta({ p, projetado = false }: { p: Pergunta; projet
         </div>
       )}
       {p.termometro && <Termometro saida={p.termometro.saida} objetivo={p.termometro.objetivo} />}
+      {p.fimDaRede && <FimDaRedeEscondido rede={p.fimDaRede} projetado={projetado} />}
     </div>
   );
 }
@@ -96,6 +98,39 @@ export function Responder({
     onResponder({ tipo: "numero", valor: n });
   };
 
+  // alternativas desenhadas (R2 no Figma): as redes ou os cartões são os botões, em 2 colunas
+  if (f.tipo === "alternativas" && f.opcoes.some((o) => o.desenho))
+    return (
+      <div className="flex flex-col gap-5">
+        <div className="grid gap-5 sm:grid-cols-2">
+          {f.opcoes.map((o, i) => {
+            const erraram = quemRiscou(riscadas, (r) => r.tipo === "alternativa" && r.indice === i);
+            const riscada = erraram.length > 0;
+            return (
+              <button
+                key={i}
+                type="button"
+                aria-label={`${LETRAS[i]}: ${o.texto}`}
+                disabled={desligado || riscada}
+                onClick={() => onResponder({ tipo: "alternativa", indice: i })}
+                className={`relative overflow-hidden rounded-[18px] border-2 bg-white text-left ${
+                  riscada ? "border-black/10 opacity-40" : "border-[#D1D1D6] hover:border-aqua-ink hover:bg-aqua-50 disabled:opacity-50 disabled:hover:border-[#D1D1D6] disabled:hover:bg-white"
+                }`}
+              >
+                {o.desenho && <OpcaoDesenhada desenho={o.desenho} letra={LETRAS[i]} />}
+                {riscada && (
+                  <span className="absolute right-3 bottom-3">
+                    <MarcaDoErro apelidos={erraram} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {dica && <p className="text-sm text-text-muted">{dica}</p>}
+      </div>
+    );
+
   if (f.tipo === "alternativas")
     return (
       <div className="flex flex-col gap-5">
@@ -113,6 +148,7 @@ export function Responder({
               }`}
             >
               <span className={`w-[60px] shrink-0 text-[28px] font-bold ${riscada ? "text-[#C7C7CC]" : "text-aqua-ink"}`}>{LETRAS[i]}</span>
+              {p.fimDaRede && <QuadradoDaCor texto={o.texto} />}
               <span className={riscada ? "line-through" : undefined}>{o.texto}</span>
               {riscada && <MarcaDoErro apelidos={erraram} />}
             </button>

@@ -29,7 +29,6 @@ import {
   passar,
   sortearEntradas,
   sortearRede,
-  type CorNomeada,
   type NeuronioId,
   type RedeQuiz,
 } from "./rede-quiz";
@@ -64,8 +63,17 @@ export const TEMAS = {
 export type Direcao = "sobe" | "desce" | "nao-muda";
 export const NOME_DIRECAO: Record<Direcao, string> = { sobe: "Subir", desce: "Descer", "nao-muda": "Não mudar" };
 
+/** O fim da rede: o que os dois neurônios do meio passaram (depois da ReLU) e os pesos até a Saída. */
+export type FimDaRede = { valores: [number, number]; pesos: [number, number] };
+
+/**
+ * Uma alternativa desenhada (ADR-0040, decisão 39; R1, R2 e E1 no Figma): no lugar da frase, o
+ * aluno escolhe uma rede pequena ou um cartão com o certo e o que a rede deu.
+ */
+export type DesenhoDaOpcao = { tipo: "fim-da-rede"; rede: FimDaRede } | { tipo: "erro"; objetivo: 0 | 1; saida: number };
+
 /** Uma alternativa. As erradas dizem qual erro comum elas representam (aparece no projetor). */
-export type Opcao = { texto: string; erro?: string };
+export type Opcao = { texto: string; erro?: string; desenho?: DesenhoDaOpcao };
 
 /** Onde o aluno digita o número: dentro de um neurônio (ou num campo solto, quando não tem desenho). */
 export type Alvo = { tipo: "neuronio"; id: NeuronioId };
@@ -103,6 +111,8 @@ export type Pergunta = {
   termometro?: { saida: number; objetivo?: 0 | 1 };
   desenho?: Desenho;
   forma: Forma;
+  /** o fim da rede com a Saída escondida e a Aqua com "?" (S2 no Figma) */
+  fimDaRede?: FimDaRede;
   /** conta grande escondida atrás de alternativas (o forward pass inteiro): ganha o tempo de conta */
   tempoDeConta?: boolean;
   /** a conta certa explicada, só na tela projetada (decisão 10) */
@@ -200,6 +210,17 @@ function falaDaAqua(saida: number): "É azul!" | "É laranja!" {
   return saida >= 0.5 ? "É laranja!" : "É azul!";
 }
 const FALAS = ["É azul!", "É laranja!"] as const;
+/** As letras dos botões (as mesmas do projetor). */
+const LETRAS = "ABCDEF";
+
+/** A soma da Saída no fim da rede, e a conta escrita ("0,90 × −2,00 + 0,20 × +0,50"). */
+export const somaDoFim = (f: FimDaRede) => r2(f.valores[0] * f.pesos[0] + f.valores[1] * f.pesos[1]);
+const contaDoFim = (f: FimDaRede) => `${fmt(f.valores[0])} × ${fmtPeso(f.pesos[0])} + ${fmt(f.valores[1])} × ${fmtPeso(f.pesos[1])}`;
+/** Números fáceis de multiplicar de cabeça: o que passou de 0,2 a 1,0 (de 0,1 em 0,1) e pesos de meio em meio. */
+const valorRedondo = (r: Aleatorio) => Math.round((0.2 + r() * 0.8) * 10) / 10;
+const pesoRedondo = (r: Aleatorio) => escolher(r, [0.5, 1, 1.5, 2]);
+const pesoComSinal = (r: Aleatorio) => pesoRedondo(r) * (r() < 0.5 ? -1 : 1);
+
 /** Longe do 0,50, para a certa não depender de um centésimo. */
 const longeDoMeio = (saida: number) => Math.abs(saida - 0.5) >= 0.05;
 
@@ -250,72 +271,65 @@ const MODELOS: Modelo[] = [
   },
 
   /* 2 · Saída */
+  /* S1 no Figma: a Aqua disse um lado; qual número pode ter saído? Sem termômetro (a bolinha
+     entregava a resposta). Cobra os dois lados da Saída e o limite da sigmoide (de 0 a 1). */
   {
-    id: "saida-diz",
+    id: "saida-qual-numero",
     assunto: "saida",
     gerar: (r) => {
-      const saida = ate(r, (rr) => sortear2(rr, 0.01, 0.99), longeDoMeio);
-      const certa = falaDaAqua(saida);
-      const erroDe: Record<string, string> = {
-        "É azul!": "Trocaram: acima de 0,50 fica mais perto do 1, que é laranja.",
-        "É laranja!": "Trocaram: abaixo de 0,50 fica mais perto do 0, que é azul.",
-      };
+      const laranja = r() < 0.5;
+      const disse = laranja ? "É laranja!" : "É azul!";
+      const certa = laranja ? sortear2(r, 0.6, 0.97) : sortear2(r, 0.03, 0.4);
+      const outroLado = laranja ? sortear2(r, 0.03, 0.4) : sortear2(r, 0.6, 0.97);
       return {
-        enunciado: "A Saída deu este número. O que a Aqua diz?",
-        termometro: { saida },
-        forma: alternativas(r, { texto: certa }, FALAS.filter((f) => f !== certa).map((f) => ({ texto: f, erro: erroDe[f] }))),
+        enunciado: `A Aqua disse “${disse}”. Qual número pode ter saído?`,
+        fala: disse,
+        forma: alternativas(r, { texto: fmt(certa) }, [
+          { texto: fmt(outroLado), erro: laranja ? "Esse fica abaixo de 0,50, mais perto do 0: é azul." : "Esse fica acima de 0,50, mais perto do 1: é laranja." },
+          { texto: fmt(sortear2(r, 1.1, 1.9)), erro: "A sigmoide nunca passa de 1: a Saída fica sempre entre 0 e 1." },
+          { texto: fmt(-sortear2(r, 0.1, 0.9)), erro: "A sigmoide nunca fica abaixo de 0: a Saída fica sempre entre 0 e 1." },
+        ]),
         conta: [
+          { rotulo: "a sigmoide", conta: "a Saída fica sempre entre 0 e 1" },
           { rotulo: "0 = azul, 1 = laranja", conta: "abaixo de 0,50: azul · acima de 0,50: laranja" },
-          { rotulo: `a Saída deu ${fmt(saida)}`, conta: certa },
+          { rotulo: `“${disse}”`, conta: fmt(certa) },
         ],
       };
     },
   },
+  /* S2 no Figma: o fim da rede com a Saída escondida. O aluno faz duas multiplicações de cabeça e
+     olha o sinal da soma: negativa fica abaixo de 0,50 (azul), positiva acima (laranja). */
   {
-    id: "saida-acertou",
+    id: "saida-fim-da-rede",
     assunto: "saida",
     gerar: (r) => {
-      // três casos: uma cor que ela conhece e acertou, uma que conhece e errou, e uma que ela não conhece
-      const caso = escolher(r, ["acertou", "errou", "nao-conhece", "nao-conhece"] as const);
-      const conhecidas: CorNomeada[] = [
-        { nome: "laranja", rgb: [1, 0.5, 0] },
-        { nome: "azul", rgb: [0, 0, 1] },
-        { nome: "azul-claro", rgb: [0.5, 0.8, 1] },
-        { nome: "laranja-escuro", rgb: [0.8, 0.2, 0] },
-      ];
-      const estranhas = CORES.filter((c) => !["laranja", "azul", "azul-claro"].includes(c.nome));
-      const cor = caso === "nao-conhece" ? escolher(r, estranhas) : escolher(r, conhecidas);
-      const ehLaranja = cor.nome.startsWith("laranja");
-      const disseLaranja = caso === "nao-conhece" ? r() < 0.5 : caso === "acertou" ? ehLaranja : !ehLaranja;
-      const saida = disseLaranja ? sortear2(r, 0.8, 0.99) : sortear2(r, 0.01, 0.2);
-      const disse = disseLaranja ? "É laranja!" : "É azul!";
-      const opcoes: Opcao[] = [
-        { texto: "Sim" },
-        { texto: "Não" },
-        { texto: "Não tem como: ela só conhece azul e laranja" },
-      ];
-      const certa = caso === "acertou" ? 0 : caso === "errou" ? 1 : 2;
-      const erros = [
-        caso === "nao-conhece" ? `Ela respondeu com certeza, mas o ${cor.nome} não é azul nem laranja.` : `Era ${ehLaranja ? "laranja" : "azul"} e ela disse ${disseLaranja ? "laranja" : "azul"}.`,
-        caso === "nao-conhece" ? `Ela não errou nem acertou: só aprendeu azul e laranja.` : `Era ${ehLaranja ? "laranja" : "azul"} e ela disse ${disseLaranja ? "laranja" : "azul"}.`,
-        "Ela conhece essa cor: é azul ou laranja.",
-      ];
-      const ordem = embaralhar(r, [0, 1, 2]);
+      const fim = ate(
+        r,
+        (rr): FimDaRede => {
+          const apagado = rr() < 0.25 ? Math.floor(rr() * 2) : -1; // às vezes a ReLU apagou um deles
+          return { valores: [0, 1].map((i) => (i === apagado ? 0 : valorRedondo(rr))) as [number, number], pesos: [pesoComSinal(rr), pesoComSinal(rr)] };
+        },
+        (f) => Math.abs(somaDoFim(f)) >= 0.25,
+      );
+      const soma = somaDoFim(fim);
+      const saida = sigmoide(soma);
+      const certa = falaDaAqua(saida);
+      const lado = soma < 0 ? "negativa → abaixo de 0,50 → azul" : "positiva → acima de 0,50 → laranja";
+      // a ordem fica fixa, como no Figma: A azul, B laranja
       return {
-        enunciado: "A Aqua viu esta cor e respondeu. Ela acertou?",
-        amostra: { cor: corDasEntradas(cor.rgb), nome: cor.nome },
-        fala: disse,
-        termometro: { saida },
+        enunciado: "O que a Aqua responde?",
+        fimDaRede: fim,
         forma: {
           tipo: "alternativas",
-          opcoes: ordem.map((i) => (i === certa ? opcoes[i] : { ...opcoes[i], erro: erros[i] })),
-          certa: ordem.indexOf(certa),
+          opcoes: FALAS.map((f) => (f === certa ? { texto: f } : { texto: f, erro: `${contaDoFim(fim)} = ${fmt(soma)}: soma ${lado}.` })),
+          certa: FALAS.indexOf(certa),
         },
         conta: [
-          { rotulo: "a Aqua só conhece", conta: "azul (0) e laranja (1)" },
-          { rotulo: `o ${cor.nome}`, conta: caso === "nao-conhece" ? "não é nenhum dos dois: não tem resposta certa" : `é ${ehLaranja ? "laranja" : "azul"} e ela disse ${disseLaranja ? "laranja" : "azul"}` },
+          ...MEIO.map((n, i) => ({ rotulo: `${nomeNeuronio(n)} passa`, conta: `${fmt(fim.valores[i])} × ${fmtPeso(fim.pesos[i])} = ${fmtPeso(r2(fim.valores[i] * fim.pesos[i]))}` })),
+          { rotulo: "a soma da Saída", conta: fmt(soma) },
+          { rotulo: "a sigmoide", conta: `${fmt(saida)} → ${certa}` },
         ],
-        porque: caso === "nao-conhece" ? "A Saída só tem dois lados. Para qualquer cor ela escolhe um deles, mesmo sem ter aprendido aquela cor." : undefined,
+        porque: fim.valores.includes(0) ? `A ReLU apagou o ${nomeNeuronio(MEIO[fim.valores.indexOf(0)])} (0,00): a linha dele não pesa na soma.` : undefined,
       };
     },
   },
@@ -584,28 +598,107 @@ const MODELOS: Modelo[] = [
     },
   },
 
-  /* 8 · Erro */
+  /* R1 e R2 no Figma (ideia do autor): qual destas 4 redes dá perto de 0 (ou de 1)? A Saída fica
+     escondida. Uma rede vai bem para o lado pedido; a pegadinha da ReLU tem a linha forte saindo de
+     um neurônio apagado (0,00); uma se anula (0,50 cravado); e uma vai para o outro lado. */
   {
-    id: "erro-maior-menor",
+    id: "forward-qual-rede",
+    assunto: "forward",
+    gerar: (r) => {
+      const alvo = escolher(r, [0, 1] as const);
+      const lado = alvo === 1 ? 1 : -1;
+      const troca = (rr: Aleatorio, f: FimDaRede): FimDaRede => (rr() < 0.5 ? f : { valores: [f.valores[1], f.valores[0]], pesos: [f.pesos[1], f.pesos[0]] });
+      const [certa, relu, anula, outro] = ate(
+        r,
+        (rr): FimDaRede[] => {
+          const x = valorRedondo(rr);
+          const w = pesoRedondo(rr);
+          return [
+            troca(rr, { valores: [valorRedondo(rr), valorRedondo(rr)], pesos: [lado * pesoRedondo(rr), -lado * pesoRedondo(rr)] }),
+            troca(rr, { valores: [0, valorRedondo(rr)], pesos: [lado * 2, -lado * pesoRedondo(rr)] }),
+            troca(rr, { valores: [x, x], pesos: [w, -w] }),
+            troca(rr, { valores: [valorRedondo(rr), valorRedondo(rr)], pesos: [-lado * pesoRedondo(rr), lado * pesoRedondo(rr)] }),
+          ];
+        },
+        (fs) =>
+          lado * somaDoFim(fs[0]) >= 1 &&
+          -lado * somaDoFim(fs[1]) >= 0.3 &&
+          -lado * somaDoFim(fs[3]) >= 0.6 &&
+          new Set(fs.map(contaDoFim)).size === 4,
+      );
+      const opcao = (f: FimDaRede, erro?: string): Opcao => ({ texto: contaDoFim(f), erro, desenho: { tipo: "fim-da-rede", rede: f } });
+      const forma = alternativas(r, opcao(certa), [
+        opcao(relu, `A linha forte sai de um neurônio apagado pela ReLU (0,00): ela não pesa. A soma dá ${fmt(somaDoFim(relu))}: perto de ${1 - alvo}.`),
+        opcao(anula, "Os dois se anulam: a soma dá 0 e a resposta fica em 0,50 cravado."),
+        opcao(outro, `A soma dá ${fmt(somaDoFim(outro))}: perto de ${1 - alvo}.`),
+      ]);
+      return {
+        enunciado: `Qual rede dá perto de ${alvo}?`,
+        tempoDeConta: true,
+        forma,
+        conta: forma.opcoes.map((o, i) => {
+          const f = (o.desenho as Extract<DesenhoDaOpcao, { tipo: "fim-da-rede" }>).rede;
+          return { rotulo: LETRAS[i], conta: `${contaDoFim(f)} = ${fmt(somaDoFim(f))} → ${fmt(sigmoide(somaDoFim(f)))}` };
+        }),
+        porque: "A pegadinha: uma linha forte que sai de um neurônio apagado pela ReLU (0,00) não pesa na soma.",
+      };
+    },
+  },
+
+  /* 8 · Erro */
+  /* E1 no Figma: qual rede errou menos? Sem termômetro (a bolinha entregava). A certa não é nem o
+     menor nem o maior número: quem escolhe pelo número, e não pela distância até o certo, erra. */
+  {
+    id: "erro-qual-errou-menos",
     assunto: "erro",
     gerar: (r) => {
-      const objetivo = escolher(r, [0, 1] as const);
-      const saida = sortear2(r, 0.03, 0.97);
-      const certa = objetivo === 1 ? 0 : 1;
-      const opcoes: Opcao[] = [{ texto: "MAIOR" }, { texto: "MENOR" }];
-      const ordem = embaralhar(r, [0, 1]);
-      return {
-        enunciado: "A resposta devia ter sido MAIOR ou MENOR?",
-        termometro: { saida, objetivo },
-        forma: {
-          tipo: "alternativas",
-          opcoes: ordem.map((i) => (i === certa ? opcoes[i] : { ...opcoes[i], erro: `O certo era ${objetivo}: a resposta tem que ir na direção dele.` })),
-          certa: ordem.indexOf(certa),
+      type Cartao = { objetivo: 0 | 1; saida: number };
+      const erroDe = (c: Cartao) => r2(Math.abs(c.objetivo - c.saida));
+      const cartoes = ate(
+        r,
+        (rr): Cartao[] => {
+          const objetivo = escolher(rr, [0, 1] as const);
+          const e0 = sortear2(rr, 0.05, 0.15);
+          // a isca: certo do outro lado, com o número "melhor" que o da certa para quem só olha o número
+          const isca: Cartao = { objetivo: objetivo === 1 ? 0 : 1, saida: objetivo === 0 ? sortear2(rr, 0.01, e0 - 0.02) : sortear2(rr, 1.02 - e0, 0.99) };
+          const outros = [0, 1].map((): Cartao => {
+            const o = escolher(rr, [0, 1] as const);
+            const e = sortear2(rr, e0 + 0.08, 0.6);
+            return { objetivo: o, saida: o === 1 ? r2(1 - e) : e };
+          });
+          return [{ objetivo, saida: objetivo === 1 ? r2(1 - e0) : e0 }, isca, ...outros];
         },
+        (cs) => {
+          const saidas = cs.map((c) => c.saida);
+          const erros = cs.map(erroDe);
+          const outros = erros.slice(1);
+          return (
+            outros.every((e) => e - erros[0] >= 0.05) &&
+            new Set(outros).size === 3 &&
+            new Set(saidas).size === 4 &&
+            Math.min(...saidas) !== cs[0].saida &&
+            Math.max(...saidas) !== cs[0].saida
+          );
+        },
+      );
+      const [certa, ...erradas] = cartoes;
+      const opcao = (c: Cartao, erro?: string): Opcao => ({ texto: `certo ${certoTexto(c.objetivo)} · deu ${fmt(c.saida)}`, erro, desenho: { tipo: "erro", ...c } });
+      const forma = alternativas(
+        r,
+        opcao(certa),
+        erradas.map((c) => opcao(c, `O certo é ${c.objetivo}: de ${fmt(c.saida)} até ${c.objetivo} o erro é ${fmt(erroDe(c))}. A certa erra só ${fmt(erroDe(certa))}.`)),
+      );
+      return {
+        enunciado: "Qual rede errou menos?",
+        forma,
         conta: [
-          { rotulo: "o certo", conta: certoTexto(objetivo) },
-          { rotulo: `${fmt(saida)} → ${objetivo}`, conta: objetivo === 1 ? "tem que subir: MAIOR" : "tem que descer: MENOR" },
+          { rotulo: "erro", conta: "a distância entre o que a rede deu e o certo" },
+          ...forma.opcoes.map((o, i) => {
+            const c = o.desenho as Extract<DesenhoDaOpcao, { tipo: "erro" }>;
+            return { rotulo: `${LETRAS[i]} · certo ${c.objetivo}, deu ${fmt(c.saida)}`, conta: `erro ${fmt(erroDe(c))}` };
+          }),
         ],
+        porque: "Um número pequeno só é bom quando o certo é 0 (azul). Quando o certo é 1, quanto menor o número, maior o erro.",
       };
     },
   },
@@ -811,7 +904,11 @@ export function corrigir(p: Pergunta, resposta: Resposta | null): boolean {
 /** A resposta do aluno escrita, para os cards e o "Você respondeu". */
 export function textoDaResposta(p: Pergunta, resposta: Resposta | null): string {
   if (!resposta) return "sem resposta";
-  if (resposta.tipo === "alternativa" && p.forma.tipo === "alternativas") return p.forma.opcoes[resposta.indice]?.texto ?? "?";
+  if (resposta.tipo === "alternativa" && p.forma.tipo === "alternativas") {
+    const o = p.forma.opcoes[resposta.indice];
+    if (!o) return "?";
+    return o.desenho ? `${LETRAS[resposta.indice]} (${o.texto})` : o.texto;
+  }
   if (resposta.tipo === "numero") return fmt(resposta.valor);
   if (resposta.tipo === "linha") return NOME_DIRECAO[resposta.escolha];
   return "?";
@@ -819,7 +916,7 @@ export function textoDaResposta(p: Pergunta, resposta: Resposta | null): string 
 
 export function textoDaCerta(p: Pergunta): string {
   const f = p.forma;
-  if (f.tipo === "alternativas") return f.opcoes[f.certa].texto;
+  if (f.tipo === "alternativas") return f.opcoes[f.certa].desenho ? `${LETRAS[f.certa]} (${f.opcoes[f.certa].texto})` : f.opcoes[f.certa].texto;
   if (f.tipo === "numero") return fmt(f.certa);
   return NOME_DIRECAO[f.certa];
 }

@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { AQUA, Aqua, OLHO, PORTA, Pixels, type Celula } from "@/components/mascote";
 import { escolherCenas, type TipoDeCena } from "@/lib/quiz/cenas";
 import { abrirSala } from "@/lib/quiz/conexao";
-import { nomeAssunto, textoDaCerta, textoDaResposta, type Pergunta } from "@/lib/quiz/perguntas";
+import { ehConta, nomeAssunto, textoDaCerta, textoDaResposta, type Pergunta } from "@/lib/quiz/perguntas";
 import { nomeNeuronio } from "@/lib/quiz/rede-quiz";
 import { SalaDoProfessor, reveladas, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
 import { CONTAGEM_MS, NOME_TEMA, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
@@ -18,6 +18,7 @@ import { COR_DO_PODER, EFEITO_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta } 
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
 import { RedeDesenho } from "./RedeDesenho";
+import { OpcaoDesenhada, QuadradoDaCor } from "./DesenhosDasOpcoes";
 import { silenciar, tocar } from "./efeitos";
 import { TrocaDeTela } from "./TrocaDeTela";
 
@@ -307,10 +308,12 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
   const item = e.plano[e.indice];
   const p = prof.perguntaDe(e.indice); // a mesma de todos os alunos
   const restante = segundosAte(e.prazo, agora);
-  const total = p.forma.tipo === "numero" ? e.config.tempoContas : e.config.tempoAlternativas;
+  const total = ehConta(p) ? e.config.tempoContas : e.config.tempoAlternativas;
   const desenho = desenhoProjetado(p);
-  const temVisual = Boolean(p.amostra || p.termometro || p.fala || desenho);
+  const temVisual = Boolean(p.amostra || p.termometro || p.fala || p.fimDaRede || desenho);
   const f = p.forma;
+  // alternativas desenhadas (R1 e E1 no Figma): os 4 cartões em 2 colunas, na largura toda
+  const desenhadas = f.tipo === "alternativas" && f.opcoes.some((o) => o.desenho);
   // o "Sua vez!" (decisão 24): de quem é a vez e o que a turma já sabe de quem respondeu antes
   const { fila, atual } = e.vez;
   const daVez = fila[atual]; // undefined: a vez da turma (ou pergunta sem "Sua vez!")
@@ -388,7 +391,31 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
               </div>
             )}
           </div>
-          {f.tipo === "alternativas" && (
+          {f.tipo === "alternativas" && desenhadas && (
+            <ol className="grid gap-5 lg:grid-cols-2">
+              {f.opcoes.map((o, i) => {
+                const erraram = errouNa(i);
+                const acertaram = acertouNa(i);
+                return (
+                  <li
+                    key={i}
+                    className={`relative overflow-hidden rounded-[24px] bg-white ${
+                      erraram.length ? "border-2 border-black/10 opacity-40" : acertaram.length ? "border-2 border-[#1E9E5A] bg-[#E9F7EF]" : "border-2 border-[#D2D2D7]"
+                    }`}
+                  >
+                    {o.desenho && <OpcaoDesenhada desenho={o.desenho} letra={LETRAS[i]} />}
+                    {erraram.length > 0 && (
+                      <span className="absolute right-4 bottom-4">
+                        <MarcaDoErro apelidos={erraram} />
+                      </span>
+                    )}
+                    {acertaram.length > 0 && <span className="absolute top-4 right-5 text-lg font-bold text-[#1E9E5A]">✓ {acertaram.join(", ")}</span>}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {f.tipo === "alternativas" && !desenhadas && (
             <ol className={temVisual ? "flex flex-col gap-4" : "grid gap-4 lg:grid-cols-2"}>
               {f.opcoes.map((o, i) => {
                 const erraram = errouNa(i);
@@ -403,6 +430,7 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
                     }`}
                   >
                     <span className={`grid size-12 shrink-0 place-items-center rounded-xl text-2xl font-bold text-white ${riscada ? "bg-[#C7C7CC]" : certa ? `bg-[#1E9E5A]` : "bg-text"}`}>{LETRAS[i]}</span>
+                    {p.fimDaRede && <QuadradoDaCor texto={o.texto} />}
                     <span className={riscada ? "line-through" : undefined}>{o.texto}</span>
                     {riscada && <MarcaDoErro apelidos={erraram} />}
                     {certa && <span className={`ml-auto shrink-0 text-lg font-bold text-[#1E9E5A]`}>✓ {acertaram.join(", ")}</span>}
