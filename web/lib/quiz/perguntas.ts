@@ -2,7 +2,6 @@
 // A mesma semente gera sempre a mesma pergunta: o computador do aluno e a aba do professor geram a
 // pergunta cada um do seu lado, e os dois concordam. As respostas certas saem da conta do lab.
 
-import { FAIXA_DUVIDA } from "../aqua";
 import { sorteador } from "../treino";
 import {
   TOLERANCIA,
@@ -104,6 +103,8 @@ export type Pergunta = {
   termometro?: { saida: number; objetivo?: 0 | 1 };
   desenho?: Desenho;
   forma: Forma;
+  /** conta grande escondida atrás de alternativas (o forward pass inteiro): ganha o tempo de conta */
+  tempoDeConta?: boolean;
   /** a conta certa explicada, só na tela projetada (decisão 10) */
   conta: PassoDaConta[];
   porque?: string;
@@ -190,12 +191,17 @@ function contaDaSaida(rede: RedeQuiz, valores: Record<NeuronioId, number>): Pass
   ];
 }
 
-/** O que a Aqua diz para uma saída (as faixas da aba da Aqua, ADR-0028). */
-function falaDaAqua(saida: number): "É azul!" | "É laranja!" | "Fico em dúvida" {
-  if (saida > FAIXA_DUVIDA.de && saida < FAIXA_DUVIDA.ate) return "Fico em dúvida";
+/**
+ * O que a Aqua diz para uma saída. No quiz não tem "Fico em dúvida" (decisão do autor, 2026-12-11):
+ * abaixo de 0,50 está mais perto do 0 (azul), acima, mais perto do 1 (laranja). A faixa da dúvida
+ * continua só na aba da Aqua do lab (ADR-0028).
+ */
+function falaDaAqua(saida: number): "É azul!" | "É laranja!" {
   return saida >= 0.5 ? "É laranja!" : "É azul!";
 }
-const FALAS = ["É azul!", "É laranja!", "Fico em dúvida"] as const;
+const FALAS = ["É azul!", "É laranja!"] as const;
+/** Longe do 0,50, para a certa não depender de um centésimo. */
+const longeDoMeio = (saida: number) => Math.abs(saida - 0.5) >= 0.05;
 
 /* ---------- Os modelos ---------- */
 
@@ -248,20 +254,18 @@ const MODELOS: Modelo[] = [
     id: "saida-diz",
     assunto: "saida",
     gerar: (r) => {
-      // longe das bordas da dúvida (0,30 e 0,70), para a certa não depender de um centésimo
-      const saida = ate(r, (rr) => sortear2(rr, 0.01, 0.99), (x) => Math.abs(x - FAIXA_DUVIDA.de) >= 0.04 && Math.abs(x - FAIXA_DUVIDA.ate) >= 0.04);
+      const saida = ate(r, (rr) => sortear2(rr, 0.01, 0.99), longeDoMeio);
       const certa = falaDaAqua(saida);
       const erroDe: Record<string, string> = {
-        "É azul!": saida >= 0.5 ? "Trocaram: perto de 1 é laranja, perto de 0 é azul." : "Entre 0,30 e 0,70 ela não tem certeza.",
-        "É laranja!": saida < 0.5 ? "Trocaram: perto de 0 é azul, perto de 1 é laranja." : "Entre 0,30 e 0,70 ela não tem certeza.",
-        "Fico em dúvida": "Abaixo de 0,30 ou acima de 0,70 ela responde com certeza.",
+        "É azul!": "Trocaram: acima de 0,50 fica mais perto do 1, que é laranja.",
+        "É laranja!": "Trocaram: abaixo de 0,50 fica mais perto do 0, que é azul.",
       };
       return {
         enunciado: "A Saída deu este número. O que a Aqua diz?",
         termometro: { saida },
         forma: alternativas(r, { texto: certa }, FALAS.filter((f) => f !== certa).map((f) => ({ texto: f, erro: erroDe[f] }))),
         conta: [
-          { rotulo: "0 = azul, 1 = laranja", conta: "abaixo de 0,30: azul · acima de 0,70: laranja" },
+          { rotulo: "0 = azul, 1 = laranja", conta: "abaixo de 0,50: azul · acima de 0,50: laranja" },
           { rotulo: `a Saída deu ${fmt(saida)}`, conta: certa },
         ],
       };
@@ -426,7 +430,7 @@ const MODELOS: Modelo[] = [
             { valor: 2 * h * a, erro: "Esqueceram o sinal do peso negativo." },
             { valor: 0.5, erro: "0,50 é a resposta depois da sigmoide; a soma vem antes." },
           ]),
-          conta: [...contaDaSaida(rede, p.valores), { rotulo: "a sigmoide de 0 é", conta: "0,50 → a Aqua fica em dúvida" }],
+          conta: [...contaDaSaida(rede, p.valores), { rotulo: "a sigmoide de 0 é", conta: "0,50: bem no meio do azul e do laranja" }],
           porque: "O G chega igual nos dois neurônios, então eles acendem igual. Até a Saída os pesos são opostos: um empurra para laranja, o outro para azul. Eles se anulam.",
         };
       }
@@ -475,27 +479,54 @@ const MODELOS: Modelo[] = [
     },
   },
 
-  /* 6 · Sigmoide */
+  /* 6 · Sigmoide: pergunta teórica (decisão do autor, 2026-12-11). Ninguém calcula eˣ de cabeça,
+     então ela pergunta o que a sigmoide faz, onde fica e o que sai nos casos que se sabe de cabeça. */
   {
-    id: "sigmoide-valor",
+    id: "sigmoide-teoria",
     assunto: "sigmoide",
     gerar: (r) => {
-      const soma = r() < 0.1 ? 0 : sortear2(r, -3.5, 3.5);
-      const certa = sigmoide(soma);
+      const versao = escolher(r, ["faz", "onde", "soma", "soma"] as const);
+      const regra = [
+        { rotulo: "a sigmoide", conta: "leva qualquer soma para entre 0 e 1" },
+        { rotulo: "soma 0", conta: "0,50 · bem positiva: perto de 1 · bem negativa: perto de 0" },
+      ];
+      if (versao === "faz") {
+        return {
+          enunciado: "O que a sigmoide faz com a soma?",
+          forma: alternativas(r, { texto: "Leva qualquer número para entre 0 e 1" }, [
+            { texto: "Troca negativo por 0", erro: "Essa é a ReLU, dos neurônios do meio." },
+            { texto: "Arredonda para 0 ou 1", erro: "Ela dá números quebrados, como 0,73: quanto mais perto de 1, mais laranja." },
+            { texto: "Multiplica a soma pelo peso", erro: "Valor × peso vem antes, na soma ponderada." },
+          ]),
+          conta: regra,
+        };
+      }
+      if (versao === "onde") {
+        return {
+          enunciado: "Onde fica a sigmoide na rede do lab?",
+          forma: alternativas(r, { texto: "Na Saída" }, [
+            { texto: "Nos neurônios do meio", erro: "No meio é a ReLU." },
+            { texto: "Na Entrada", erro: "A Entrada só recebe os números R, G e B." },
+            { texto: "Em cada linha", erro: "Na linha só acontece valor × peso." },
+          ]),
+          conta: [{ rotulo: "a sigmoide fica", conta: "na Saída; no meio é a ReLU" }, regra[0]],
+        };
+      }
+      const lado = escolher(r, [0, 1, -1] as const);
+      const soma = lado === 0 ? 0 : lado * sortear2(r, 3, 6);
+      const certa = lado === 0 ? "0,50" : lado > 0 ? "Perto de 1" : "Perto de 0";
+      const erradas: Opcao[] = [
+        { texto: "Perto de 0", erro: "Só soma negativa dá perto de 0." },
+        { texto: "0,50", erro: "0,50 é só quando a soma é 0." },
+        { texto: "Perto de 1", erro: "Só soma positiva dá perto de 1." },
+      ].filter((o) => o.texto !== certa);
+      // a ReLU como pegadinha: na soma negativa ela não entra, porque 0,00 confundiria com "perto de 0"
+      if (lado > 0) erradas.push({ texto: fmt(soma), erro: "Passar a soma igual é a ReLU. A sigmoide leva para entre 0 e 1." });
+      if (lado === 0) erradas.push({ texto: fmt(0), erro: "A sigmoide de 0 não é 0: é 0,50, bem no meio." });
       return {
-        enunciado: `A soma da Saída deu ${fmt(soma)}. Depois da sigmoide, a resposta fica perto de quanto?`,
-        forma: alternativas(r, { texto: fmt(certa) }, [
-          { texto: fmt(sigmoide(-soma)), erro: "Trocaram o lado: soma positiva fica acima de 0,50." },
-          { texto: fmt(0.5), erro: "0,50 é só quando a soma é 0." },
-          { texto: fmt(Math.max(0, soma)), erro: "Isso é a ReLU, do meio da rede. Na Saída é a sigmoide." },
-          { texto: fmt(sigmoide(soma + (soma >= 0 ? 2 : -2))), erro: "Perto, mas a sigmoide desse número dá outro valor." },
-          { texto: fmt(sigmoide(soma / 3)), erro: "Perto, mas a sigmoide desse número dá outro valor." },
-        ]),
-        conta: [
-          { rotulo: "a sigmoide", conta: "leva qualquer soma para entre 0 e 1" },
-          { rotulo: "soma 0", conta: "0,50 · bem positiva: perto de 1 · bem negativa: perto de 0" },
-          { rotulo: `sigmoide(${fmt(soma)})`, conta: `≈ ${fmt(certa)}` },
-        ],
+        enunciado: `A soma da Saída deu ${fmt(soma)}. O que sai da sigmoide?`,
+        forma: alternativas(r, { texto: certa }, erradas),
+        conta: [...regra, { rotulo: `sigmoide(${fmt(soma)})`, conta: lado === 0 ? "0,50" : `≈ ${fmt(sigmoide(soma))}: ${certa.toLowerCase()}` }],
       };
     },
   },
@@ -528,11 +559,8 @@ const MODELOS: Modelo[] = [
     id: "forward-resposta",
     assunto: "forward",
     gerar: (r) => {
-      // longe da borda da dúvida (0,30 e 0,70 ficam perto de soma ±0,85)
-      const rede = ate(r, sortearRede, (x) => {
-        const s = Math.abs(passar(x).somas.s);
-        return x.entradas.some((v) => v > 0) && (s <= 0.5 || s >= 1.2);
-      });
+      // longe do 0,50, para a certa não depender de um centésimo
+      const rede = ate(r, sortearRede, (x) => x.entradas.some((v) => v > 0) && longeDoMeio(passar(x).saida));
       // o desenho mostra só a cor e os pesos: o aluno faz a conta inteira
       const { p, apagados } = meioPreenchido(rede);
       const certa = falaDaAqua(p.saida);
@@ -540,14 +568,11 @@ const MODELOS: Modelo[] = [
       const erroDe = (f: string) =>
         f === falaDaAqua(semRelu) && f !== certa
           ? "Esqueceram a ReLU: o neurônio com soma negativa passa 0."
-          : f === "Fico em dúvida"
-            ? "A resposta ficou longe de 0,50: ela tem certeza."
-            : certa === "Fico em dúvida"
-              ? "A resposta ficou perto de 0,50: ela fica em dúvida."
-              : "Trocaram: perto de 1 é laranja, perto de 0 é azul.";
+          : "Trocaram: soma positiva dá acima de 0,50 (laranja), negativa dá abaixo (azul).";
       return {
         enunciado: "A cor atravessa a rede inteira (forward pass). O que a Aqua responde?",
         desenho: desenhoBase(rede),
+        tempoDeConta: true,
         forma: alternativas(r, { texto: certa }, FALAS.filter((f) => f !== certa).map((f) => ({ texto: f, erro: erroDe(f) }))),
         conta: [
           ...MEIO.map((n) => ({ rotulo: `${nomeNeuronio(n)}`, conta: `soma ${fmt(p.somas[n])} → ReLU → ${fmt(p.valores[n])}` })),
@@ -638,7 +663,7 @@ const MODELOS: Modelo[] = [
         ],
         porque:
           certa === "nao-muda"
-            ? `A ReLU apagou o ${nomeNeuronio(n)} (ele passou 0). Essa linha não fez nada na resposta, então não tem culpa.`
+            ? `A ReLU apagou o ${nomeNeuronio(n)} (ele passou 0). Essa linha não fez nada na resposta, então não tem culpa (o gradiente dela é 0).`
             : `O ${nomeNeuronio(n)} passou um número positivo. Peso maior empurra a resposta para cima, peso menor para baixo.`,
       };
     },
@@ -681,8 +706,8 @@ const MODELOS: Modelo[] = [
       const erros = [
         `O ${CANAIS[c]} não era 0.`,
         `O ${nomeNeuronio(n)} estava aceso: a ReLU não apagou.`,
-        certa < 2 ? "A linha não fez nada nesta resposta, então não tem culpa e não muda." : "O lado está trocado: a linha anda contra a culpa.",
-        certa < 2 ? "A linha não fez nada nesta resposta, então não tem culpa e não muda." : "O lado está trocado: a linha anda contra a culpa.",
+        certa < 2 ? "A linha não fez nada nesta resposta, então não tem culpa (gradiente 0) e não muda." : "O lado está trocado: a linha anda contra a culpa (o gradiente).",
+        certa < 2 ? "A linha não fez nada nesta resposta, então não tem culpa (gradiente 0) e não muda." : "O lado está trocado: a linha anda contra a culpa (o gradiente).",
       ];
       const ordem = embaralhar(r, [0, 1, 2, 3]);
       const { p, textos, apagados } = meioPreenchido(rede);
@@ -697,10 +722,10 @@ const MODELOS: Modelo[] = [
         ],
         porque:
           caso === "canal-zero"
-            ? `O ${CANAIS[c]} era 0: 0 × o peso dá 0. A linha não fez nada na resposta, então não tem culpa.`
+            ? `O ${CANAIS[c]} era 0: 0 × o peso dá 0. A linha não fez nada na resposta, então não tem culpa (gradiente 0).`
             : caso === "apagado"
-              ? `O ${nomeNeuronio(n)} foi apagado pela ReLU: nada do que entrou nele chegou na Saída. As linhas dele não têm culpa.`
-              : `A culpa volta da Saída pelo ${nomeNeuronio(n)}, que estava aceso, até a linha. Ela ${certa === 2 ? "sobe" : "desce"} para a resposta ficar ${objetivo === 1 ? "maior" : "menor"}.`,
+              ? `O ${nomeNeuronio(n)} foi apagado pela ReLU: nada do que entrou nele chegou na Saída. As linhas dele não têm culpa (gradiente 0).`
+              : `A culpa (o gradiente) volta da Saída pelo ${nomeNeuronio(n)}, que estava aceso, até a linha. Ela ${certa === 2 ? "sobe" : "desce"} para a resposta ficar ${objetivo === 1 ? "maior" : "menor"}.`,
       };
     },
   },
@@ -732,7 +757,7 @@ const MODELOS: Modelo[] = [
         ],
         porque:
           v < 0
-            ? `Num peso negativo, subir (${fmtPeso(v)} → ${fmtPeso(novo)}) é ${sobe ? "ficar mais fraca" : "ficar mais forte"}: subir/descer e mais forte/mais fraca não são a mesma coisa.`
+            ? `Num peso negativo, ${sobe ? "subir" : "descer"} (${fmtPeso(v)} → ${fmtPeso(novo)}) é ficar ${certa === 0 ? "mais forte" : "mais fraca"}: subir/descer e mais forte/mais fraca não são a mesma coisa.`
             : undefined,
       };
     },
@@ -748,14 +773,14 @@ const MODELOS: Modelo[] = [
       const peso = sortearPeso(r);
       const novo = peso - passinho * culpa;
       return {
-        enunciado: `A taxa de aprendizado (o passinho) é ${fmtCurto(passinho)}, a culpa da linha é ${fmt(culpa)} e o peso é ${fmtPeso(peso)}. Qual é o peso novo?`,
+        enunciado: `A taxa de aprendizado (o passinho) é ${fmtCurto(passinho)}, a culpa (gradiente) da linha é ${fmt(culpa)} e o peso é ${fmtPeso(peso)}. Qual é o peso novo?`,
         forma: numero(novo, null, "O peso novo", [
           { valor: peso + passinho * culpa, erro: "Somaram: o peso anda contra a culpa (peso − passinho × culpa)." },
           { valor: peso - culpa, erro: "Esqueceram o passinho: a culpa é multiplicada por ele." },
           { valor: passinho * culpa, erro: "Esse é só o tamanho do passo, não o peso novo." },
         ]),
         conta: [
-          { rotulo: "peso novo", conta: "peso − passinho × culpa" },
+          { rotulo: "peso novo", conta: "peso − passinho × culpa (gradiente)" },
           { rotulo: "a conta", conta: `${fmtPeso(peso)} − ${fmtCurto(passinho)} × ${fmt(culpa)} = ${fmtPeso(r2(novo))}` },
         ],
       };
@@ -813,5 +838,5 @@ export function erroDaResposta(p: Pergunta, resposta: Resposta | null): string |
   return undefined;
 }
 
-/** Contas levam mais tempo (60 s) que alternativas e cliques na linha (20 s). */
-export const ehConta = (p: Pergunta) => p.forma.tipo === "numero";
+/** Contas levam mais tempo (60 s) que alternativas e cliques na linha (20 s). O forward pass inteiro também. */
+export const ehConta = (p: Pergunta) => p.forma.tipo === "numero" || p.tempoDeConta === true;

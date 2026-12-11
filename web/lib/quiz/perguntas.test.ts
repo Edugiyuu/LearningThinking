@@ -6,6 +6,7 @@ import {
   IDS_DOS_MODELOS,
   TEMAS,
   corrigir,
+  ehConta,
   erroDaResposta,
   gerarPergunta,
   modelosDoAssunto,
@@ -168,8 +169,42 @@ describe("regras de cada modelo", () => {
     expect(certas).toEqual(new Set(["sobe", "desce", "nao-muda"]));
   });
 
+  test("nenhuma pergunta oferece \"Fico em dúvida\": no quiz, abaixo de 0,50 é azul e acima é laranja", () => {
+    for (const modelo of IDS_DOS_MODELOS)
+      for (const s of SEMENTES.slice(0, 80)) {
+        const f = gerarPergunta(modelo, s).forma;
+        if (f.tipo === "alternativas") expect(f.opcoes.map((o) => o.texto)).not.toContain("Fico em dúvida");
+      }
+    for (const modelo of ["saida-diz", "forward-resposta"])
+      for (const s of SEMENTES) {
+        const p = gerarPergunta(modelo, s);
+        const saida = p.termometro?.saida ?? passar({ ...p.desenho!, entradas: p.desenho!.entradas as [number, number, number] }).saida;
+        expect(textoDaCerta(p)).toBe(saida >= 0.5 ? "É laranja!" : "É azul!");
+        expect(Math.abs(saida - 0.5)).toBeGreaterThanOrEqual(0.05);
+      }
+  });
+
+  test("o forward pass inteiro ganha o tempo de conta, mesmo sendo alternativa", () => {
+    expect(ehConta(gerarPergunta("forward-resposta", 1))).toBe(true);
+    expect(ehConta(gerarPergunta("saida-diz", 1))).toBe(false);
+  });
+
+  test("a sigmoide é teórica: as três versões aparecem e a soma bate com a sigmoide de verdade", () => {
+    const enunciados = new Set<string>();
+    for (const s of SEMENTES) {
+      const p = gerarPergunta("sigmoide-teoria", s);
+      enunciados.add(p.enunciado.startsWith("A soma") ? "soma" : p.enunciado);
+      const m = p.enunciado.match(/deu (.+)\. O que/);
+      if (!m) continue;
+      const soma = lerNumero(m[1])!;
+      expect(textoDaCerta(p)).toBe(soma === 0 ? "0,50" : soma > 0 ? "Perto de 1" : "Perto de 0");
+      if (soma !== 0) expect(Math.abs(1 / (1 + Math.exp(-soma)) - (soma > 0 ? 1 : 0))).toBeLessThan(0.05);
+    }
+    expect(enunciados).toEqual(new Set(["O que a sigmoide faz com a soma?", "Onde fica a sigmoide na rede do lab?", "soma"]));
+  });
+
   test("a certa não fica sempre no mesmo botão", () => {
-    const lugares = new Set(SEMENTES.map((s) => gerarPergunta("sigmoide-valor", s).forma).map((f) => f.tipo === "alternativas" && f.certa));
+    const lugares = new Set(SEMENTES.map((s) => gerarPergunta("sigmoide-teoria", s).forma).map((f) => f.tipo === "alternativas" && f.certa));
     expect(lugares.size).toBe(4);
   });
 });
