@@ -220,6 +220,17 @@ const contaDoFim = (f: FimDaRede) => `${fmt(f.valores[0])} × ${fmtPeso(f.pesos[
 const valorRedondo = (r: Aleatorio) => Math.round((0.2 + r() * 0.8) * 10) / 10;
 const pesoRedondo = (r: Aleatorio) => escolher(r, [0.5, 1, 1.5, 2]);
 const pesoComSinal = (r: Aleatorio) => pesoRedondo(r) * (r() < 0.5 ? -1 : 1);
+/** Qual das duas linhas do fim da rede é a mais grossa (o peso maior, sem o sinal); -1 se são iguais. */
+export const maisGrossa = (f: FimDaRede) =>
+  Math.abs(f.pesos[0]) === Math.abs(f.pesos[1]) ? -1 : Math.abs(f.pesos[0]) > Math.abs(f.pesos[1]) ? 0 : 1;
+/**
+ * A linha mais grossa puxa para o lado que ganhou? Revisão de 2026-12-18 (ADR-0040, decisão 40): se a
+ * linha grossa sempre ganha, o aluno responde olhando o desenho, sem fazer a conta.
+ */
+const grossaGanha = (f: FimDaRede) => {
+  const g = maisGrossa(f);
+  return g !== -1 && Math.sign(f.pesos[g]) === Math.sign(somaDoFim(f));
+};
 
 /** Longe do 0,50, para a certa não depender de um centésimo. */
 const longeDoMeio = (saida: number) => Math.abs(saida - 0.5) >= 0.05;
@@ -303,13 +314,22 @@ const MODELOS: Modelo[] = [
     id: "saida-fim-da-rede",
     assunto: "saida",
     gerar: (r) => {
+      /* Decisão 40: o que passa é sempre 0 ou mais, então duas linhas da mesma cor já davam a
+         resposta. Agora uma é verde e a outra vermelha, com grossuras diferentes. Sem a ReLU, metade
+         das vezes a linha grossa perde (a fina vem de um valor maior); com a ReLU, a linha grossa é a
+         do neurônio apagado, que não pesa. */
+      const grossaPerde = r() < 0.5;
+      const apagado = r() < 0.25 ? Math.floor(r() * 2) : -1; // às vezes a ReLU apagou um deles
       const fim = ate(
         r,
-        (rr): FimDaRede => {
-          const apagado = rr() < 0.25 ? Math.floor(rr() * 2) : -1; // às vezes a ReLU apagou um deles
-          return { valores: [0, 1].map((i) => (i === apagado ? 0 : valorRedondo(rr))) as [number, number], pesos: [pesoComSinal(rr), pesoComSinal(rr)] };
+        (rr): FimDaRede => ({
+          valores: [0, 1].map((i) => (i === apagado ? 0 : valorRedondo(rr))) as [number, number],
+          pesos: [pesoComSinal(rr), pesoComSinal(rr)],
+        }),
+        (f) => {
+          if (Math.abs(somaDoFim(f)) < 0.25 || Math.sign(f.pesos[0]) === Math.sign(f.pesos[1]) || maisGrossa(f) === -1) return false;
+          return apagado >= 0 ? maisGrossa(f) === apagado : grossaGanha(f) !== grossaPerde;
         },
-        (f) => Math.abs(somaDoFim(f)) >= 0.25,
       );
       const soma = somaDoFim(fim);
       const saida = sigmoide(soma);
@@ -574,7 +594,16 @@ const MODELOS: Modelo[] = [
     assunto: "forward",
     gerar: (r) => {
       // longe do 0,50, para a certa não depender de um centésimo
-      const rede = ate(r, sortearRede, (x) => x.entradas.some((v) => v > 0) && longeDoMeio(passar(x).saida));
+      /* Decisão 40: o que o meio passa é sempre 0 ou mais, então duas linhas da mesma cor até a Saída
+         já davam a resposta. Uma é verde e a outra vermelha: só fazendo a conta. */
+      const rede = ate(
+        r,
+        sortearRede,
+        (x) =>
+          x.entradas.some((v) => v > 0) &&
+          longeDoMeio(passar(x).saida) &&
+          Math.sign(x.pesos[linhaSaida("n1")]) !== Math.sign(x.pesos[linhaSaida("n2")]),
+      );
       // o desenho mostra só a cor e os pesos: o aluno faz a conta inteira
       const { p, apagados } = meioPreenchido(rede);
       const certa = falaDaAqua(p.saida);
@@ -608,23 +637,23 @@ const MODELOS: Modelo[] = [
       const alvo = escolher(r, [0, 1] as const);
       const lado = alvo === 1 ? 1 : -1;
       const troca = (rr: Aleatorio, f: FimDaRede): FimDaRede => (rr() < 0.5 ? f : { valores: [f.valores[1], f.valores[0]], pesos: [f.pesos[1], f.pesos[0]] });
-      const [certa, relu, anula, outro] = ate(
+      const dois = (rr: Aleatorio): [number, number] => [valorRedondo(rr), valorRedondo(rr)];
+      const certa = ate(r, (rr) => troca(rr, { valores: dois(rr), pesos: [lado * pesoRedondo(rr), -lado * pesoRedondo(rr)] }), (f) => lado * somaDoFim(f) >= 1);
+      const relu = ate(r, (rr) => troca(rr, { valores: [0, valorRedondo(rr)], pesos: [lado * 2, -lado * pesoRedondo(rr)] }), (f) => -lado * somaDoFim(f) >= 0.3);
+      const x = valorRedondo(r);
+      const w = pesoRedondo(r);
+      const anula = troca(r, { valores: [x, x], pesos: [w, -w] });
+      /* Decisão 40: "a linha mais grossa da cor pedida" acertava quase sempre, porque a certa precisa
+         de soma 1. Agora a que vai para o outro lado também tem a linha grossa da cor pedida, e perde:
+         ela sai de um valor pequeno. Pelo desenho, a certa e essa ficam iguais; só a conta separa. */
+      const outro = ate(
         r,
-        (rr): FimDaRede[] => {
-          const x = valorRedondo(rr);
-          const w = pesoRedondo(rr);
-          return [
-            troca(rr, { valores: [valorRedondo(rr), valorRedondo(rr)], pesos: [lado * pesoRedondo(rr), -lado * pesoRedondo(rr)] }),
-            troca(rr, { valores: [0, valorRedondo(rr)], pesos: [lado * 2, -lado * pesoRedondo(rr)] }),
-            troca(rr, { valores: [x, x], pesos: [w, -w] }),
-            troca(rr, { valores: [valorRedondo(rr), valorRedondo(rr)], pesos: [-lado * pesoRedondo(rr), lado * pesoRedondo(rr)] }),
-          ];
+        (rr) => {
+          const fina = escolher(rr, [1, 1.5]);
+          const grossa = escolher(rr, [1.5, 2].filter((p) => p > fina));
+          return troca(rr, { valores: dois(rr), pesos: [-lado * fina, lado * grossa] });
         },
-        (fs) =>
-          lado * somaDoFim(fs[0]) >= 1 &&
-          -lado * somaDoFim(fs[1]) >= 0.3 &&
-          -lado * somaDoFim(fs[3]) >= 0.6 &&
-          new Set(fs.map(contaDoFim)).size === 4,
+        (f) => -lado * somaDoFim(f) >= 0.6,
       );
       const opcao = (f: FimDaRede, erro?: string): Opcao => ({ texto: contaDoFim(f), erro, desenho: { tipo: "fim-da-rede", rede: f } });
       const forma = alternativas(r, opcao(certa), [

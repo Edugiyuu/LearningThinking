@@ -1,6 +1,6 @@
 import { corParaEntradas, retropropagar } from "../treino";
 import { exato2, fmt, fmtPeso, lerNumero, sigmoide } from "./numeros";
-import { CORES, REDE, corDasEntradas, passar, sortearRede } from "./rede-quiz";
+import { CORES, REDE, corDasEntradas, linhaSaida, passar, sortearRede } from "./rede-quiz";
 import {
   ASSUNTOS,
   IDS_DOS_MODELOS,
@@ -8,6 +8,7 @@ import {
   corrigir,
   ehConta,
   erroDaResposta,
+  maisGrossa,
   somaDoFim,
   gerarPergunta,
   modelosDoAssunto,
@@ -237,6 +238,41 @@ describe("regras de cada modelo", () => {
       expect(somas).toContain(0); // a que se anula
       const comApagado = p.forma.opcoes.filter((o) => o.desenho?.tipo === "fim-da-rede" && o.desenho.rede.valores.includes(0));
       expect(comApagado).toHaveLength(1); // a pegadinha da ReLU
+    }
+  });
+
+  test("decisão 40: no fim da rede a cor da linha não entrega a resposta", () => {
+    let ganha = 0;
+    let perde = 0;
+    for (const s of SEMENTES) {
+      const f = gerarPergunta("saida-fim-da-rede", s).fimDaRede!;
+      expect(Math.sign(f.pesos[0])).not.toBe(Math.sign(f.pesos[1])); // uma verde e uma vermelha
+      const g = maisGrossa(f);
+      expect(g).not.toBe(-1);
+      const apagado = f.valores.indexOf(0);
+      if (apagado >= 0) expect(g).toBe(apagado); // a linha grossa é a do neurônio apagado
+      else if (Math.sign(f.pesos[g as 0 | 1]) === Math.sign(somaDoFim(f))) ganha++;
+      else perde++;
+    }
+    expect(ganha).toBeGreaterThan(SEMENTES.length / 5);
+    expect(perde).toBeGreaterThan(SEMENTES.length / 5);
+  });
+
+  test("decisão 40: no forward pass inteiro as duas linhas até a Saída têm cores diferentes", () => {
+    for (const s of SEMENTES) {
+      const pesos = gerarPergunta("forward-resposta", s).desenho!.pesos;
+      expect(Math.sign(pesos[linhaSaida("n1")])).not.toBe(Math.sign(pesos[linhaSaida("n2")]));
+    }
+  });
+
+  test("decisão 40: qual rede dá perto de 0 ou 1: a que vai para o outro lado tem a linha grossa da cor pedida", () => {
+    for (const s of SEMENTES) {
+      const p = gerarPergunta("forward-qual-rede", s);
+      if (p.forma.tipo !== "alternativas") throw new Error("devia ser alternativas");
+      const lado = p.enunciado.endsWith("1?") ? 1 : -1;
+      const redes = p.forma.opcoes.map((o) => (o.desenho?.tipo === "fim-da-rede" ? o.desenho.rede : null)!);
+      const outro = redes.find((f) => !f.valores.includes(0) && -lado * somaDoFim(f) >= 0.6)!;
+      expect(Math.sign(outro.pesos[maisGrossa(outro) as 0 | 1])).toBe(lado);
     }
   });
 
