@@ -451,7 +451,7 @@ function Fim({ e, onSair }: { e: EstadoDoAluno; onSair: () => void }) {
   return (
     <Moldura apelido={e.apelido} contador="Fim do quiz">
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center">
-        <AquaAnimada momento="certa" unidade={10} rotulo="A Aqua comemorando" />
+        <AquaDaAnimacao anim="festa" apelido={e.apelido} unidade={10} rotulo="A sua Aqua comemorando" />
         <h1 className="mt-4 text-4xl font-bold">Fim!</h1>
         <p className="text-lg text-text-muted">Você ficou em</p>
         <p className="text-6xl font-bold text-aqua-ink">{ordinal(f.posicao)}</p>

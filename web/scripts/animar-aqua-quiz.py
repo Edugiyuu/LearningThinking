@@ -1002,7 +1002,7 @@ def onda(k, n, voltas=1, fase=0.0):
 
 
 # os olhos de cada humor: (coluna a mais, linha a mais, altura); 2 de largura, como sempre
-OLHAR = {"normal": (0, 0, 4), "lado": (1, 0, 4), "cima": (0, -1, 3), "baixo": (0, 2, 2)}
+OLHAR = {"normal": (0, 0, 4), "lado": (1, 0, 4), "cima": (0, -1, 3), "baixo": (0, 4, 2)}  # triste: olhando para o chão (decisão 40; antes (0, 2, 2) lia como "hmm")
 # a piscada em etapas: aberto, meio, fechado, fechado, fechado, meio, aberto
 PISCADA = (1, 1, 2, 2, 2, 1, 1)
 

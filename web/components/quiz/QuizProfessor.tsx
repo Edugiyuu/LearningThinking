@@ -307,8 +307,10 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
   const agora = useAgora();
   const item = e.plano[e.indice];
   const p = prof.perguntaDe(e.indice); // a mesma de todos os alunos
-  const restante = segundosAte(e.prazo, agora);
   const total = ehConta(p) ? e.config.tempoContas : e.config.tempoAlternativas;
+  // durante o momento (decisão 36) o relógio da vez seguinte ainda não começou: fica cheio, e não
+  // com os 2 s do cartão a mais (mostrava 22 s numa pergunta de 20 s; revisão de 2026-12-18)
+  const restante = e.momento ? total : segundosAte(e.prazo, agora);
   const desenho = desenhoProjetado(p);
   const temVisual = Boolean(p.amostra || p.termometro || p.fala || p.fimDaRede || desenho);
   const f = p.forma;
@@ -392,7 +394,9 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
             )}
           </div>
           {f.tipo === "alternativas" && desenhadas && (
-            <ol className="grid gap-5 lg:grid-cols-2">
+            // content-start: os cartões ficam do tamanho do desenho (590 × 225 no Figma), sem esticar
+            // até o fim da tela com metade vazia (revisão de 2026-12-18)
+            <ol className="grid content-start gap-5 lg:grid-cols-2">
               {f.opcoes.map((o, i) => {
                 const erraram = errouNa(i);
                 const acertaram = acertouNa(i);
@@ -591,7 +595,8 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
           </section>
         </div>
       </main>
-      <footer className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 pb-8 sm:flex-row sm:items-center sm:px-6">
+      {/* o botão fica sempre à vista: com a conta das 4 redes, ele caía abaixo da tela (revisão de 2026-12-18) */}
+      <footer className="sticky bottom-0 mx-auto flex w-full max-w-[1280px] flex-col gap-4 bg-white/95 px-4 py-4 sm:flex-row sm:items-center sm:px-6 sm:pb-8">
         <button type="button" onClick={() => prof.proxima()} className="ml-auto rounded-full bg-text px-8 py-3.5 font-semibold text-white hover:opacity-90">
           {ultima ? "Ver o resultado final →" : "Próxima pergunta →"}
         </button>
@@ -959,7 +964,9 @@ function Podio({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
   // até 3 degraus: cada posição diferente vira um degrau, com todos os empatados nele
   const posicoes = [...new Set(lista.map((x) => x.posicao))].filter((p) => p <= 3).slice(0, 3);
   const degraus = posicoes.map((pos, i) => ({ pos, degrau: (i + 1) as 1 | 2 | 3, quem: lista.filter((x) => x.posicao === pos) }));
-  const ordemVisual = [degraus[1], degraus[0], degraus[2]];
+  // com menos de 3 alunos (ou posições), só os degraus que têm alguém, centralizados: o lugar vazio
+  // do 3º deixava o pódio torto (decisão 40)
+  const ordemVisual = [degraus[1], degraus[0], degraus[2]].filter(Boolean);
   const raiz = useRef<HTMLDivElement>(null);
   // decisão 34: cada degrau sobe e a Aqua cai em cima (do 3º ao 1º); quando a 1ª pousa, festa
   const [pousou, setPousou] = useState<number[]>([]);
@@ -1013,8 +1020,7 @@ function Podio({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
     <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-8 sm:px-6">
       <div ref={raiz} className="mx-auto max-w-[1100px] pt-16">
         <div className="flex items-end justify-center gap-6">
-          {ordemVisual.map((d, i) => {
-            if (!d) return <div key={`vazio-${i}`} className="w-[260px]" />;
+          {ordemVisual.map((d) => {
             const estilo = DEGRAU[d.degrau];
             const largura = Math.min(210, Math.floor(250 / d.quem.length)); // empatados dividem o degrau
             return (

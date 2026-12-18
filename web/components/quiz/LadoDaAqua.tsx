@@ -41,14 +41,17 @@ export function LadoDaAqua({
   const cor = corDoApelido(apelido);
   const anel = palco === "dobro" ? COR_DO_PODER.dobro : { fundo: clarear(cor, 0.8), borda: cor };
   return (
-    <aside className="flex flex-col gap-4 py-6 lg:py-8" style={{ background: clarear(cor, 0.9) }}>
-      <div className="px-6 lg:px-16">
+    /* no celular em pé (decisão 40): as caixas em cima e, embaixo, a Aqua pequena ao lado da placa,
+       para as respostas caberem na primeira tela; no computador, uma coisa embaixo da outra */
+    <aside className="flex flex-row flex-wrap items-center gap-2 py-3 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-4 lg:py-8" style={{ background: clarear(cor, 0.9) }}>
+      <div className="w-full px-6 lg:px-16">
         <Inventario poderes={poderes} cor={cor} onUsar={onUsar} nova={nova} />
       </div>
       {/* a Aqua usa a largura toda do lado (no Figma ela passa do recuo da placa e das caixas) */}
-      <div className="flex flex-1 items-end justify-center px-2">
-        {/* a Aqua no tamanho que couber: até 600 px de largura e sem passar da altura da tela */}
-        <div className="relative aspect-[5/4]" style={{ width: "min(100%, 600px, calc((100dvh - 330px) * 1.25))" }}>
+      <div className="flex items-end justify-center px-2 lg:flex-1">
+        {/* a Aqua no tamanho que couber: até 600 px de largura e sem passar da altura da tela. No
+            celular em pé ela fica em cima das respostas, menor (decisões 35 e 40) */}
+        <div className="relative aspect-[5/4] w-[120px] lg:w-[min(100%,600px,calc((100dvh-330px)*1.25))]">
           {palco === "holofote" ? null : (
             <>
               <span className="absolute rounded-[50%] border-4" style={{ left: "13.33%", width: "73.33%", top: `${PE - 12.5}%`, height: "25%", background: anel.fundo, borderColor: anel.borda }} />
@@ -61,7 +64,7 @@ export function LadoDaAqua({
           {sobre}
         </div>
       </div>
-      <div className="px-6 lg:px-20">
+      <div className="min-w-0 flex-1 pr-4 lg:flex-none lg:px-20">
         <Placa apelido={apelido} cor={cor} placa={placa} />
       </div>
     </aside>
