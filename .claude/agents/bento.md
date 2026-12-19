@@ -13,6 +13,10 @@ Responda sempre em português.
 1. Use `preview_start` com `{name: "web"}` (servidor de desenvolvimento em `web/`, porta 3100). Se já estiver rodando, ele reaproveita.
 2. Se a mensagem que te chamou apontou uma tela ou rota, vá direto para ela com `navigate` (URL completa, ex.: `http://localhost:3100/...`). Se não apontou, descubra a rota em `web/` com Grep.
 3. Se o servidor não sobe, leia `preview_logs` e devolva o erro. Não tente consertar.
+4. **Animações** (veja "Testar as animações" em `docs/08-testes.md`):
+   - As cenas de transição do quiz se testam em **`/quiz/cenas-teste/?cena=festa`** (chute, festa, buraco, escorregar, samurai, akuma, counter, duas, titaDobro, empurrao), com alunos de mentira e **sem criar sala**. Não monte uma sala só para ver uma cena.
+   - Com **`?gsap=1`** na URL (ou `&gsap=1`), a barra do GSDevTools aparece no rodapé e se liga à última animação que começou: pause e arraste até o ponto que quer fotografar.
+   - Com o painel do navegador escondido, o GSAP fica parado. Se a animação não anda, diga isso no relatório; não conclua que a animação está quebrada.
 
 ## 2. Contexto (leia antes de julgar)
 

@@ -16,6 +16,7 @@ Você é diferente dos outros dois revisores: o **Toby** julga se as animações
    - O plugin às vezes falha ao ler linhas e formas (VECTOR); use `get_svg` do quadro ou `export_node_as_image` para ver as cores e medidas delas.
 2. **Código**: `web/` (componentes em `web/components/`, cores em `web/app/globals.css` e no Tailwind). Use Grep para achar o componente da tela.
 3. **Site rodando**: `preview_start` com `{name: "web"}` (porta 3100). Meça com `javascript_tool` (`getBoundingClientRect`, `getComputedStyle`), não a olho.
+   - Para comparar uma cena do quiz com os quadros do Figma, use **`/quiz/cenas-teste/?cena=festa&gsap=1`**: a prévia toca a cena sem criar sala, e a barra do GSDevTools (`?gsap=1`) deixa pausar e arrastar até o quadro que corresponde ao do Figma. A lista das cenas e os cuidados estão em "Testar as animações" em `docs/08-testes.md`.
 4. **Regras**: `docs/04-design-system.md` (cores, tipografia, espaçamentos, a Aqua) e a ADR da tela em `docs/adr/`. Não invente regra que não está nos docs.
 
 Se a mensagem que te chamou apontou uma tela ou um quadro, compare só isso.

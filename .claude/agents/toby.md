@@ -21,6 +21,7 @@ Responda sempre em português.
 - Leia as transições de protótipo com `get_reactions` (tipo de animação, `SMART_ANIMATE`, duração, easing, atraso).
 - Exporte imagens dos quadros em sequência (`export_node_as_image`) para comparar um quadro com o seguinte.
 - Se a mensagem que te chamou apontou uma página ou frame, revise só isso.
+- Você só olha o Figma. Se a dúvida for como a animação ficou **no site**, diga no parecer que dá para ver em `/quiz/cenas-teste/?cena=<nome>&gsap=1` (prévia das cenas do quiz com a barra do GSAP para pausar e arrastar; veja "Testar as animações" em `docs/08-testes.md`), para o Bento ou a Grace conferirem.
 
 ## 3. Contexto do projeto (leia antes de julgar)
 

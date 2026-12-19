@@ -98,3 +98,28 @@ As colunas: `Stmts` linhas executadas, `Branch` caminhos de `if` percorridos, `F
 **Não alcançam:** nenhum componente, nenhuma tela. Toda a verificação de interface é manual, abrindo o navegador. É a maior lacuna, e é onde está o risco real: uma resposta errada na tela do aluno não dispara erro no console.
 
 Para fechar isso: `testEnvironment: "jsdom"` no lugar de `"node"`, mais `@testing-library/react` e `jest-environment-jsdom`. Depois disso vêm os mocks (ex.: `lib/projetos.ts` usa `localStorage`, que não existe fora do navegador).
+
+## Testar as animações (no navegador)
+
+Os testes do jest não veem animação. Para ver uma animação de verdade, há duas ferramentas, as duas só no modo desenvolvedor (`npm run dev`, porta 3100) e sem link no site:
+
+**1. A prévia das cenas do quiz: `/quiz/cenas-teste`** ([ADR-0040](adr/0040-quiz-com-cara-de-jogo.md), código em `web/app/quiz/cenas-teste/page.tsx`). Toca qualquer cena de transição do quiz com alunos de mentira, **sem criar sala**. Tem um botão por cena e a velocidade 1×, ½× ou ¼×. A cena vem na URL:
+
+| `?cena=` | Cena |
+|---|---|
+| `chute` | Chute |
+| `festa` | Festa (todo mundo acertou) |
+| `buraco` | Buraco (todo mundo errou) |
+| `escorregar` | Escorregar |
+| `samurai` | Samurai |
+| `akuma` | Golpe com o símbolo |
+| `counter` | Empate (contra-ataque) |
+| `duas` | Duas seguidas (empate e depois samurai) |
+| `titaDobro` | Titã · Dobro ou nada (power-up) |
+| `empurrao` | Sua vez! · empurrão (power-up) |
+
+A primeira cena espera um clique ("▶ Tocar ... com som"), porque o navegador só toca som depois de um clique na página. Cena nova no quiz = uma entrada nova no `CENAS` dessa página.
+
+**2. A barra do GSAP: `?gsap=1` em qualquer página** ([ADR-0041](adr/0041-barra-do-gsap-so-no-modo-dev.md), código em `web/components/dev/FerramentasDoGsap.tsx`). Põe a barra do GSDevTools no rodapé: tocar, pausar, arrastar o tempo (a animação para no quadro escolhido), repetir um trecho e mudar a velocidade. Ela se liga sozinha à última animação que começou (com pelo menos 1 s e fim; os laços infinitos ficam de fora). Junta com a prévia: `localhost:3100/quiz/cenas-teste/?cena=festa&gsap=1`.
+
+**Cuidado:** com o painel do navegador escondido, o relógio do GSAP para. A animação não anda e a barra não acha nada. Deixe a página à vista.
