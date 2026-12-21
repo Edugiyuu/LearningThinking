@@ -17,6 +17,9 @@ import { roteiroDaTita, roteiroDoEmpurrao } from "./cenas/cenas";
 import { COR_DO_PODER, EFEITO_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta } from "./PowerUps";
 import { CriarSala } from "./CriarSala";
 import { VisualDaPergunta } from "./Responder";
+import { CartaoDoArrasto, GraficoDaPergunta } from "./Arrastar";
+import { fmtPeso } from "@/lib/quiz/numeros";
+import { RetaDoPesoResultado } from "./RetaDoPeso";
 import { RedeDesenho } from "./RedeDesenho";
 import { OpcaoDesenhada, QuadradoDaCor } from "./DesenhosDasOpcoes";
 import { silenciar, tocar } from "./efeitos";
@@ -264,6 +267,7 @@ function oQueFazer(p: Pergunta, riscadas: number[] = []): string {
     return letras.length === 1 ? letras[0] : `${letras.slice(0, -1).join(", ")} ou ${letras[letras.length - 1]}`;
   }
   if (f.tipo === "linha") return "subir, descer ou não mudar";
+  if (f.tipo === "arrastar") return "arraste a barra";
   if (f.alvo) return `digite o número do ${nomeNeuronio(f.alvo.id)}`;
   return `digite ${f.rotulo.toLowerCase()}`;
 }
@@ -312,7 +316,7 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
   // com os 2 s do cartão a mais (mostrava 22 s numa pergunta de 20 s; revisão de 2026-12-18)
   const restante = e.momento ? total : segundosAte(e.prazo, agora);
   const desenho = desenhoProjetado(p);
-  const temVisual = Boolean(p.amostra || p.termometro || p.fala || p.fimDaRede || desenho);
+  const temVisual = Boolean(p.amostra || p.termometro || p.fala || p.fimDaRede || p.retaDoPeso || desenho);
   const f = p.forma;
   // alternativas desenhadas (R1 e E1 no Figma): os 4 cartões em 2 colunas, na largura toda
   const desenhadas = f.tipo === "alternativas" && f.opcoes.some((o) => o.desenho);
@@ -393,6 +397,17 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
               </div>
             )}
           </div>
+          {f.tipo === "arrastar" && (
+            // A1 e B1 no Figma: o gráfico sem a Aqua (cada aluno arrasta no computador) e a dica ao lado
+            <div className="grid gap-6 lg:grid-cols-[1fr_270px]">
+              <GraficoDaPergunta f={f} />
+              <div className="flex flex-col items-center justify-center gap-3 rounded-[20px] border border-black/[.12] bg-white p-6 text-center">
+                <p className="text-base font-bold">No seu computador:</p>
+                <p className="text-base">arraste a barra</p>
+                <p className="mt-4 text-sm text-text-muted">{f.grafico.tipo === "sigmoide" ? "a Aqua anda na curva" : "a Aqua anda na ReLU"}</p>
+              </div>
+            </div>
+          )}
           {f.tipo === "alternativas" && desenhadas && (
             // content-start: os cartões ficam do tamanho do desenho (590 × 225 no Figma), sem esticar
             // até o fim da tela com metade vazia (revisão de 2026-12-18)
@@ -505,7 +520,7 @@ function Contagem({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) 
   const passo = passoDaContagem(e.fimDaContagem, agora);
   const item = e.plano[e.indice];
   const f = prof.perguntaDe(e.indice).forma; // a pergunta que vem (o aluno ainda não recebeu)
-  const tipo = f.tipo === "numero" ? "Conta" : f.tipo === "linha" ? "Subir, descer ou não mudar" : "Alternativas";
+  const tipo = f.tipo === "numero" ? "Conta" : f.tipo === "linha" ? "Subir, descer ou não mudar" : f.tipo === "arrastar" ? "Arrastar a barra" : "Alternativas";
   const numero = useRef<HTMLSpanElement>(null);
 
   // cada número entra com um pulinho (GSAP)
@@ -568,9 +583,32 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
         <div className="mt-6 grid gap-5 lg:grid-cols-[1.7fr_1fr]">
           <PlacarDaPergunta fila={r.fila} indice={e.indice} />
 
-          {/* a conta certa explicada (só aqui, decisão 10): a mesma para a turma toda */}
+          {p.forma.tipo === "arrastar" ? (
+            // A3 e B3 no Figma: um título, o desenho com onde cada aluno soltou e uma frase
+            <section className="rounded-[24px] border border-aqua bg-aqua-50 p-6">
+              <h2 className="text-xs font-semibold tracking-[0.1em] text-aqua-ink">
+                POR QUE {p.forma.grafico.tipo === "sigmoide" ? "NO 0" : fmtPeso(p.forma.certa)}?
+              </h2>
+              <div className="mt-3">
+                <CartaoDoArrasto
+                  f={p.forma}
+                  pontos={e.alunos.flatMap((a) => {
+                    const x = a.respostas[e.indice];
+                    return x?.resposta?.tipo === "numero" ? [{ valor: x.resposta.valor, certo: x.certo }] : [];
+                  })}
+                />
+              </div>
+            </section>
+          ) : (
+          /* a conta certa explicada (só aqui, decisão 10): a mesma para a turma toda */
           <section className="rounded-[24px] border border-aqua bg-aqua-50 p-6">
             <h2 className="text-xs font-semibold tracking-[0.1em] text-aqua-ink">A CONTA CERTA</h2>
+            {/* T2 no Figma: no resultado do treino a seta aparece inteira, como no tutorial */}
+            {p.retaDoPeso && (
+              <div className="mt-3 rounded-2xl bg-white p-2">
+                <RetaDoPesoResultado antes={p.retaDoPeso.antes} depois={p.retaDoPeso.depois} />
+              </div>
+            )}
             <ol className="mt-5 flex flex-col gap-4">
               {p.conta.map((passo, i) => (
                 <li key={i} className="flex gap-3">
@@ -593,6 +631,7 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
               </div>
             )}
           </section>
+          )}
         </div>
       </main>
       {/* o botão fica sempre à vista: com a conta das 4 redes, ele caía abaixo da tela (revisão de 2026-12-18) */}

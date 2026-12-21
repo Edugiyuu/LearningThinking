@@ -12,6 +12,7 @@ import {
   somaDoFim,
   gerarPergunta,
   modelosDoAssunto,
+  somaDoArrasto,
   textoDaCerta,
   type Pergunta,
   type Resposta,
@@ -24,7 +25,7 @@ const SEMENTES = Array.from({ length: 300 }, (_, i) => i * 7919 + 13);
 function respostaCerta(p: Pergunta): Resposta {
   const f = p.forma;
   if (f.tipo === "alternativas") return { tipo: "alternativa", indice: f.certa };
-  if (f.tipo === "numero") return { tipo: "numero", valor: f.certa };
+  if (f.tipo === "numero" || f.tipo === "arrastar") return { tipo: "numero", valor: f.certa };
   return { tipo: "linha", escolha: f.certa };
 }
 
@@ -115,6 +116,13 @@ describe("cada modelo de pergunta", () => {
           expect(corrigir(p, { tipo: "numero", valor: e.valor })).toBe(false);
           expect(erroDaResposta(p, { tipo: "numero", valor: e.valor })).toBe(e.erro);
         }
+      } else if (f.tipo === "arrastar") {
+        // soltar logo além da tolerância já é errado; a certa fica dentro da barra
+        expect(f.certa).toBeGreaterThanOrEqual(f.min);
+        expect(f.certa).toBeLessThanOrEqual(f.max);
+        expect(corrigir(p, { tipo: "numero", valor: f.certa + f.tolerancia + f.passo })).toBe(false);
+        expect(corrigir(p, { tipo: "numero", valor: f.certa - f.tolerancia - f.passo })).toBe(false);
+        expect(corrigir(p, { tipo: "numero", valor: f.inicio })).toBe(false); // a barra não começa na resposta
       } else {
         const outra = f.certa === "sobe" ? "desce" : "sobe";
         expect(corrigir(p, { tipo: "linha", escolha: outra })).toBe(false);
@@ -302,5 +310,81 @@ describe("temas", () => {
 
   test("todo assunto tem pelo menos um modelo", () => {
     for (const a of ASSUNTOS) expect(modelosDoAssunto(a.id).length).toBeGreaterThan(0);
+  });
+});
+
+describe("revisão de coerência (2026-12-19)", () => {
+  test("qual cor: as erradas são bem diferentes da certa, não dá para confundir só pelo nome", () => {
+    const rgb = (nome: string) => CORES.find((c) => c.nome === nome)!.rgb;
+    for (const s of SEMENTES) {
+      const p = gerarPergunta("entrada-numeros", s);
+      if (p.forma.tipo !== "alternativas") throw new Error("devia ser alternativas");
+      const certa = rgb(p.forma.opcoes[p.forma.certa].texto);
+      expect(p.forma.opcoes).toHaveLength(4);
+      p.forma.opcoes.forEach((o, i) => {
+        if (i === p.forma.certa) return;
+        const distancia = rgb(o.texto).reduce((t, v, k) => t + Math.abs(v - certa[k]), 0);
+        expect(distancia).toBeGreaterThanOrEqual(0.8);
+      });
+    }
+  });
+
+  test("soma da Saída: sem o erro da ReLU, porque os neurônios já mostram o que passaram", () => {
+    for (const s of SEMENTES) {
+      const f = gerarPergunta("soma-saida", s).forma;
+      if (f.tipo !== "numero") throw new Error("devia ser número");
+      expect(f.erros.map((e) => e.erro).join(" ")).not.toMatch(/ReLU/);
+    }
+  });
+});
+
+describe("perguntas de arrastar (revisão do Miguel e do Benicio, 2026-12-21)", () => {
+  test("sigmoide: a cor troca na soma 0, que vira a saída 0,50", () => {
+    for (const s of SEMENTES.slice(0, 60)) {
+      const f = gerarPergunta("sigmoide-arrastar", s).forma;
+      if (f.tipo !== "arrastar") throw new Error("devia ser arrastar");
+      expect(f.certa).toBe(0);
+      expect(sigmoide(f.certa)).toBe(0.5);
+      expect(Math.abs(f.inicio)).toBeGreaterThanOrEqual(3); // a Aqua começa longe do meio
+    }
+  });
+
+  test("ReLU: o neurônio começa a acender quando o vermelho empata com o verde (soma 0), com peso positivo", () => {
+    for (const s of SEMENTES.slice(0, 60)) {
+      const f = gerarPergunta("relu-arrastar", s).forma;
+      if (f.tipo !== "arrastar" || f.grafico.tipo !== "relu") throw new Error("devia ser a ReLU de arrastar");
+      expect(f.certa).toBeGreaterThan(0);
+      expect(exato2(f.certa)).toBe(true);
+      expect(Math.abs(somaDoArrasto(f.grafico, f.certa))).toBeLessThan(1e-9);
+      expect(somaDoArrasto(f.grafico, f.certa + 0.1)).toBeGreaterThan(0); // acima, acende
+      expect(somaDoArrasto(f.grafico, f.certa - 0.1)).toBeLessThan(0); // abaixo, passa 0
+      expect(Math.round(f.certa / f.passo) * f.passo).toBeCloseTo(f.certa, 9); // a barra para na certa
+    }
+  });
+
+  test("quem solta em +1,00 com o neurônio aceso não acerta: a pergunta é onde ele começa a acender", () => {
+    const p = gerarPergunta("relu-arrastar", 1);
+    if (p.forma.tipo !== "arrastar") throw new Error("devia ser arrastar");
+    const longe = p.forma.certa + 0.5;
+    expect(corrigir(p, { tipo: "numero", valor: longe })).toBe(false);
+  });
+});
+
+describe("pergunta do treino com a reta do peso (Miguel e Benicio, 2026-12-21)", () => {
+  test("a conta é exata, o passo anda pelo menos 0,05 e o peso novo fica longe do 0", () => {
+    for (const s of SEMENTES) {
+      const p = gerarPergunta("treino-passinho", s);
+      if (p.forma.tipo !== "numero" || !p.retaDoPeso) throw new Error("devia ser número com a reta do peso");
+      const { antes, depois } = p.retaDoPeso;
+      expect(depois).toBe(p.forma.certa);
+      expect(Math.abs(depois - antes)).toBeGreaterThanOrEqual(0.05 - 1e-9);
+      expect(Math.abs(depois)).toBeGreaterThanOrEqual(0.05);
+      expect(Math.abs(depois)).toBeLessThanOrEqual(2);
+      const m = p.enunciado.match(/é (\S+), a culpa \(gradiente\) da linha é (\S+) e o peso é (\S+)\. /);
+      if (!m) throw new Error(p.enunciado);
+      const [taxa, culpa, peso] = m.slice(1).map((t) => lerNumero(t)!);
+      expect(peso).toBe(antes);
+      expect(Math.abs(peso - taxa * culpa - depois)).toBeLessThan(1e-9); // exata em 2 casas
+    }
   });
 });

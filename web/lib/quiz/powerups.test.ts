@@ -42,7 +42,7 @@ function montar(config: Config = CONFIG, sorteio = () => 0) {
 function certa(p: Pergunta): Resposta {
   const f = p.forma;
   if (f.tipo === "alternativas") return { tipo: "alternativa", indice: f.certa };
-  if (f.tipo === "numero") return { tipo: "numero", valor: f.certa };
+  if (f.tipo === "numero" || f.tipo === "arrastar") return { tipo: "numero", valor: f.certa };
   return { tipo: "linha", escolha: f.certa };
 }
 function errada(p: Pergunta): Resposta {

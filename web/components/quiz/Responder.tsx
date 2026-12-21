@@ -9,11 +9,13 @@ import { LETRAS } from "./comum";
 import { MarcaDoErro } from "./PowerUps";
 import { MiniRede, Termometro } from "./RedeDesenho";
 import { FimDaRedeEscondido, OpcaoDesenhada, QuadradoDaCor } from "./DesenhosDasOpcoes";
+import { ResponderArrastando } from "./Arrastar";
+import { RetaDoPeso } from "./RetaDoPeso";
 
 /** A cor, a Aqua com o que ela disse e o termômetro: o que a pergunta mostra no projetor. */
 /** `projetado`: no projetor do professor o cartão ocupa a altura das alternativas, com a cor grande (ADR-0035, C6; P3a no Figma). */
 export function VisualDaPergunta({ p, projetado = false }: { p: Pergunta; projetado?: boolean }) {
-  if (!p.amostra && !p.termometro && !p.fala && !p.fimDaRede) return null;
+  if (!p.amostra && !p.termometro && !p.fala && !p.fimDaRede && !p.retaDoPeso) return null;
   return (
     <div
       className={`flex flex-col rounded-[20px] border border-black/[.08] bg-[#FAFAFA] ${
@@ -38,6 +40,8 @@ export function VisualDaPergunta({ p, projetado = false }: { p: Pergunta; projet
       )}
       {p.termometro && <Termometro saida={p.termometro.saida} objetivo={p.termometro.objetivo} />}
       {p.fimDaRede && <FimDaRedeEscondido rede={p.fimDaRede} projetado={projetado} />}
+      {/* a pergunta do treino: só o "antes" e o "?"; o "depois" fica para o resultado */}
+      {p.retaDoPeso && <RetaDoPeso antes={p.retaDoPeso.antes} />}
     </div>
   );
 }
@@ -47,6 +51,7 @@ export function oQueResponder(p: Pergunta): string {
   const f = p.forma;
   if (f.tipo === "linha") return `A linha ${nomeLinha(f.linha)} deve…`;
   if (f.tipo === "alternativas") return ""; // as letras dos botões já dizem tudo
+  if (f.tipo === "arrastar") return ""; // o título da pergunta já está no gráfico do aluno
   const r = f.rotulo.startsWith("Soma") ? `a ${f.rotulo.toLowerCase()}` : f.rotulo.charAt(0).toLowerCase() + f.rotulo.slice(1);
   return `Digite ${r}`;
 }
@@ -97,6 +102,18 @@ export function Responder({
     if (n === null) return setAviso("Digite um número. Use vírgula; pode ser negativo (−).");
     onResponder({ tipo: "numero", valor: n });
   };
+
+  // arrastar a barra (A2 e B2 no Figma): a Aqua anda no gráfico e o aluno manda o número da barra
+  if (f.tipo === "arrastar")
+    return (
+      <ResponderArrastando
+        f={f}
+        desligado={desligado}
+        onResponder={onResponder}
+        riscadas={riscadas.flatMap((x) => (x.resposta.tipo === "numero" ? [{ valor: x.resposta.valor, apelido: x.apelido }] : []))}
+        dica={dica}
+      />
+    );
 
   // alternativas desenhadas (R2 no Figma): as redes ou os cartões são os botões, em 2 colunas
   if (f.tipo === "alternativas" && f.opcoes.some((o) => o.desenho))
@@ -222,7 +239,7 @@ export function Responder({
               setAviso(null);
             }}
             onKeyDown={(e) => e.key === "Enter" && enviarNumero()}
-            placeholder="0,00"
+            placeholder="digite aqui"
             className="h-[72px] rounded-[18px] border-2 border-aqua-ink px-6 text-[32px] font-bold text-text tabular-nums outline-none focus:ring-4 focus:ring-aqua/30"
           />
         </label>
