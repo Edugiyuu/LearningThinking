@@ -247,3 +247,11 @@ O autor viu a pergunta 10 ("A taxa de aprendizado é 0,5, a culpa (gradiente) da
   - o peso novo fica entre 0,05 e 2, sem o sinal.
 - **Código:** `retaDoPeso` na `Pergunta`, desenhada por `components/quiz/RetaDoPeso.tsx` no projetor e no cartão da conta certa.
 - **Conferida do Benicio:** ele acertou (−0,14) e disse que a figura não entregou a resposta. A fórmula colorida foi o que mais ajudou. No resultado a reta estava pequena demais, então ela ganhou zoom no trecho do peso (`RetaDoPesoResultado`), e a regra ficou só no passo 1 da conta.
+
+## As telas aprovadas saem da seção REVISÃO (2026-12-21)
+
+O autor aprovou as telas da seção "REVISÃO 2026-12-19 · perguntas visuais" e pediu que elas fossem para as seções de sempre. A seção REVISÃO foi apagada.
+- **HOST**, no fim da fileira "1 · Abrir a sala e perguntar", depois da E1: V1, A1, A3, B1, B3, V5, V2, T1 e T2. Cada nome começa com "HOST ·".
+- **ALUNO**, no fim da fileira "2 · Responder", depois da R2: A2 e B2. Cada nome começa com "ALUNO ·".
+
+**Agentes:** o Bento (testador no navegador) saiu. Entrou a Emily (`.claude/agents/emily.md`), motion designer e artista de UI/UX, que desenha e redesenha as telas no Figma e não mexe no código. Os revisores agora são o Toby, a Grace, o Miguel e o Benicio.

@@ -22,7 +22,7 @@ A IA propôs primeiro uma página inteira, uma "bancada de animações". O autor
 
 **Positivas**
 - Dá para revisar qualquer animação parando no quadro exato, sem criar uma página por animação.
-- Os agentes (Bento, Grace, Toby) podem usar a mesma barra: pausar, arrastar até um ponto e fotografar.
+- Os agentes (Grace, Toby) podem usar a mesma barra: pausar, arrastar até um ponto e fotografar. (O Bento, citado acima, saiu em 2026-12-21; quem testa no navegador agora é a Grace.)
 
 **Negativas / custos**
 - A barra aparece com o nome "[no id]", porque as timelines do site não têm nome. Dar um `id` a cada uma ficou para depois.
