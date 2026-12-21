@@ -623,7 +623,7 @@ function Volta({
       <div className="foco-centro">
         <h2 className="foco-titulo">Fim da volta</h2>
         <Cadeia elos={[{ n: formatar(q.erroAntes), nome: "erro antes" }, { op: "→" }, { n: formatar(q.erroDepois), nome: "erro depois", destaque: true }]} />
-        <p className="foco-nota">Cada peso andou um passinho contra a sua culpa. O resumo está no painel.</p>
+        <p className="foco-nota">Cada peso andou um pouco contra a sua culpa. O resumo está no painel.</p>
       </div>
     );
   }

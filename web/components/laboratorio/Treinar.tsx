@@ -12,7 +12,7 @@ export type Velocidade = "x1" | "x10" | "x100";
 const REPETICOES_POR_SEGUNDO: Record<Velocidade, number> = { x1: 5, x10: 50, x100: 500 };
 const QUADRO_MS = 50;
 
-const NOME_PASSINHO: Record<Passinho, string> = { pequeno: "Pequeno", medio: "Médio", grande: "Grande" };
+const NOME_PASSINHO: Record<Passinho, string> = { pequeno: "Pequena", medio: "Média", grande: "Grande" };
 
 type Fase = "pronto" | "treinando" | "pausado" | "fim";
 type Config = { repeticoes: number; velocidade: Velocidade; passinho: Passinho; doZero: boolean };
@@ -239,7 +239,7 @@ export function ControlesDoTreino({ treino }: { treino: Treino }) {
   return (
     <div className="treino-bloco">
       <b className="treino-bloco-titulo">Treinar</b>
-      <span className="treino-bloco-rotulo">Passinho (taxa de aprendizado)</span>
+      <span className="treino-bloco-rotulo">Taxa de aprendizado</span>
       <div className="alternar tres">
         {(Object.keys(NOME_PASSINHO) as Passinho[]).map((p) => (
           <button key={p} className={config.passinho === p ? "ativo" : ""} onClick={() => setConfig({ passinho: p })} title="Quanto cada peso muda por vez. Grande demais: a rede pode travar.">
@@ -324,12 +324,12 @@ function Durante({ treino, exemplos }: { treino: Treino; exemplos: number }) {
       <div className="treinar-explica">
         <b>O que está acontecendo</b>
         <p>
-          A cada repetição a rede vê as {exemplos} cores, mede o erro, volta a culpa e ajusta cada peso um passinho. Repare nas linhas mudando de cor e
+          A cada repetição a rede vê as {exemplos} cores, mede o erro, volta a culpa e ajusta cada peso um pouco. Repare nas linhas mudando de cor e
           espessura.
         </p>
       </div>
       <p className="treinar-nota esquerda">
-        Passinho: {NOME_PASSINHO[treino.usada.passinho]} · {treino.usada.doZero ? "começou do zero" : "continuou da rede atual"}
+        Taxa de aprendizado: {NOME_PASSINHO[treino.usada.passinho]} · {treino.usada.doZero ? "começou do zero" : "continuou da rede atual"}
       </p>
     </>
   );
@@ -355,7 +355,7 @@ function Fim({ treino, rodarAgora }: { treino: Treino; rodarAgora: () => void })
     <>
       <div className="treinar-resumo">
         <p className="treinar-nota esquerda">
-          {g.quadros.length.toLocaleString("pt-BR")} repetições · passinho {NOME_PASSINHO[treino.usada.passinho]}
+          {g.quadros.length.toLocaleString("pt-BR")} repetições · taxa de aprendizado {NOME_PASSINHO[treino.usada.passinho]}
         </p>
         <span className="treinar-rotulo">erro</span>
         <p className="treinar-erros">
@@ -429,7 +429,7 @@ export function ResultadoTreino({ treino, rotulos }: { treino: Treino; rotulos: 
       <header className="resultado-topo">
         <h2 id="resultado-titulo">Resultado do treino</h2>
         <span>
-          {g.quadros.length.toLocaleString("pt-BR")} repetições · passinho {NOME_PASSINHO[treino.usada.passinho]} · {treino.usada.doZero ? "do zero" : "da rede atual"}
+          {g.quadros.length.toLocaleString("pt-BR")} repetições · taxa de aprendizado {NOME_PASSINHO[treino.usada.passinho]} · {treino.usada.doZero ? "do zero" : "da rede atual"}
         </span>
         <button onClick={() => setMinimizada(!minimizada)} aria-label={minimizada ? "Abrir" : "Minimizar"}>
           {minimizada ? "▴" : "—"}
