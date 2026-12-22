@@ -89,7 +89,7 @@ export default function BackwardNode({ id, data, selected }: NodeProps<BackwardN
         </div>
         {pronto && (
           <p className="backward-nota">
-            {data.modo === "mostrar" ? "Mostrar: só vê a culpa. Os pesos não mudam." : "Salvar: no fim, cada peso anda um passinho de verdade."}
+            {data.modo === "mostrar" ? "Mostrar: só vê a culpa. Os pesos não mudam." : "Salvar: no fim, cada peso muda de verdade."}
           </p>
         )}
 

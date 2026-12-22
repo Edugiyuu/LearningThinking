@@ -14,6 +14,19 @@ export function useAgora(ms = 250) {
   return agora;
 }
 
+/** A barra de espaço faz o mesmo que o botão "Próxima" das telas projetadas. */
+export function useBarraDeEspaco(acao: () => void) {
+  useEffect(() => {
+    const tecla = (ev: KeyboardEvent) => {
+      if (ev.code !== "Space" || ev.repeat) return;
+      ev.preventDefault();
+      acao();
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [acao]);
+}
+
 export const segundosAte = (prazo: number | null, agora: number) => (prazo === null ? 0 : Math.max(0, Math.ceil((prazo - agora) / 1000)));
 
 export function ChipAssunto({ assunto }: { assunto: Assunto }) {
@@ -109,3 +122,17 @@ export function linkDoAluno(codigo: string) {
 
 /** "1º" */
 export const ordinal = (n: number) => `${n}º`;
+
+/** A cor misturada com branco (f = 0: a cor; f = 1: branco). O fundo e o palco da Aqua do aluno (ALUNO v3). */
+export function clarear(cor: string, f: number): string {
+  const n = parseInt(cor.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * f));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** O contrário de clarear: mistura a cor com preto (f = 0 é a cor, f = 1 é preto). */
+export function escurecer(cor: string, f: number): string {
+  const n = parseInt(cor.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - f)));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}

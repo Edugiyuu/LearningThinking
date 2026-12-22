@@ -184,7 +184,7 @@ function Cartao({
           </>,
         ]}
       />
-      <p className="volta-pe">o peso anda = passinho (taxa de aprendizado) × culpa (gradiente)</p>
+      <p className="volta-pe">o peso anda = taxa de aprendizado × culpa (gradiente)</p>
     </div>
   );
 }
@@ -204,7 +204,7 @@ function Fim({
   const pct = (v: number) => `${Math.max(0, Math.min(1, v)) * 100}%`;
   return (
     <div className="volta-fim">
-      <b>{modo === "salvar" ? "Cada peso andou um passinho" : "Cada peso andaria um passinho"}</b>
+      <b>{modo === "salvar" ? "Cada peso andou um pouco" : "Cada peso andaria um pouco"}</b>
       <div className="volta-contagem">
         {(["+", "-", "="] as const).map((s) => (
           <span key={s}>

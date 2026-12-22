@@ -346,7 +346,7 @@ function Controle({ passo, valor, onValor }: { passo: Passo; valor: number; onVa
       <div className="rounded-2xl border border-black/[.06] bg-white px-5 py-4 sm:px-8">
         <div className="flex items-baseline justify-between gap-4">
           <label htmlFor="controle-passo" className="text-[13px] font-semibold">
-            {ePassinho ? "Mexa no passinho" : "Mexa nas repetições"}
+            {ePassinho ? "Mexa na taxa de aprendizado" : "Mexa nas repetições"}
           </label>
           <output htmlFor="controle-passo" className="font-mono text-[15px] font-semibold tabular-nums">
             {ePassinho ? `${formatar(valor)} → peso ${formatar(-0.5 - valor * 0.5)}` : `${Math.round(valor)} repetições`}

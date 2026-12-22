@@ -1,16 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AquaAnimada } from "@/components/aqua-animada";
 import { Aqua } from "@/components/mascote";
 import { SalaDoAluno, type EstadoDoAluno } from "@/lib/quiz/aluno";
 import { entrarNaSala, type LigacaoDoAluno } from "@/lib/quiz/conexao";
-import { textoDaResposta, type Resposta } from "@/lib/quiz/perguntas";
+import type { Assunto, Resposta } from "@/lib/quiz/perguntas";
 import { TAMANHO_DO_CODIGO, codigoValido, juntarNomes, normalizarCodigo } from "@/lib/quiz/quiz";
 import { APELIDO_MAX, limparApelido } from "@/lib/quiz/sala";
 import { BarraDeTempo, ChipAssunto, ordinal, segundosAte, useAgora } from "./comum";
-import { Responder, oQueResponder } from "./Responder";
+import { AquaDaAnimacao } from "./cenas/AquaDaAnimacao";
+import type { Animacao } from "./cenas/quadros";
+import { DobroNaCabeca, Holofote, LadoDaAqua, Pensando } from "./LadoDaAqua";
+import { CartaoDoPoder, SeloLargo, TEXTO_DO_DOBRO, textoDaRevelada } from "./PowerUps";
+import { Responder, oQueResponder, type Riscada } from "./Responder";
+import { TrocaDeTela } from "./TrocaDeTela";
 
 // Quiz ao vivo (ADR-0034): o aluno, no computador (telas D1–D6 do Figma). A pergunta fica no
 // projetor; aqui ele só responde, vendo onde a resposta entra.
@@ -181,13 +185,28 @@ function useSalaDoAluno(entrada: Entrada) {
     };
   }, [entrada.codigo, sala, ligacao]);
 
-  return { estado, problema, responder: (r: Resposta) => sala.responder(r) };
+  return { estado, problema, responder: (r: Resposta) => sala.responder(r), usar: (caixa: number) => sala.usar(caixa), guardar: () => sala.guardar() };
 }
 
 function NaSala({ entrada, onSair }: { entrada: Entrada; onSair: () => void }) {
-  const { estado, problema, responder } = useSalaDoAluno(entrada);
-  const e = estado;
+  const { estado, problema, responder, usar, guardar } = useSalaDoAluno(entrada);
+  // cada tela nova sai de um branco aos poucos, em vez de aparecer do nada
+  return (
+    <TrocaDeTela chave={problema && estado.fase !== "fim" ? `problema|${problema}` : estado.fase}>
+      <TelaDaSala e={estado} problema={problema} entrada={entrada} onSair={onSair} responder={responder} usar={usar} guardar={guardar} />
+    </TrocaDeTela>
+  );
+}
 
+function TelaDaSala({
+  e,
+  problema,
+  entrada,
+  onSair,
+  responder,
+  usar,
+  guardar,
+}: { e: EstadoDoAluno; entrada: Entrada; onSair: () => void } & Pick<ReturnType<typeof useSalaDoAluno>, "problema" | "responder" | "usar" | "guardar">) {
   if (problema && e.fase !== "fim")
     return (
       <Aviso
@@ -217,7 +236,7 @@ function NaSala({ entrada, onSair }: { entrada: Entrada; onSair: () => void }) {
     case "enviada":
       return <NaPergunta e={e} onResponder={responder} />;
     case "resultado":
-      return <Resultado e={e} />;
+      return e.ganhou ? <GanhouPoder e={e} onUsar={usar} onGuardar={guardar} /> : <Resultado e={e} onUsar={usar} />;
     case "fim":
       return <Fim e={e} onSair={onSair} />;
   }
@@ -241,7 +260,6 @@ function Espera({ e }: { e: EstadoDoAluno }) {
         <div className="mt-10 w-full border-t border-black/[.08] pt-6 text-left">
           <p className="flex flex-wrap items-baseline gap-x-3">
             <span className="text-xl font-semibold">{e.turma.length} na sala</span>
-            <span className="text-sm text-text-subtle">os colegas aparecem aqui quando entram</span>
           </p>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <li className="truncate rounded-full border border-aqua bg-aqua-50 px-5 py-2.5 text-[15px] font-semibold text-aqua-on">{e.apelido} · você</li>
@@ -253,13 +271,46 @@ function Espera({ e }: { e: EstadoDoAluno }) {
             {resto > 0 && <li className="rounded-full border border-dashed border-black/20 px-5 py-2.5 text-[15px] text-text-muted">+{resto} alunos</li>}
           </ul>
         </div>
-        <p className="mt-12 text-sm text-text-subtle">As perguntas aparecem no projetor e você responde por aqui.</p>
       </div>
     </Moldura>
   );
 }
 
-/* ---------- D3 · Responder · D4 · Resposta enviada ---------- */
+/* ---------- A tela "de jogo" (ALUNO v3, decisão 35): a Aqua do aluno à esquerda, o resto à direita ---------- */
+
+function Topo({ contador, assunto, restante, total }: { contador: string; assunto?: Assunto; restante?: number; total?: number }) {
+  return (
+    <header className="sticky top-0 z-10 bg-white">
+      <div className="flex h-16 items-center gap-3 px-6 lg:h-[70px] lg:px-20">
+        <span className="font-bold tabular-nums">{contador}</span>
+        {assunto && <ChipAssunto assunto={assunto} />}
+        {/* no computador o tempo fica na barra em pé ao lado da Aqua (TempoDoLado); no celular, aqui */}
+        {restante !== undefined && <span className={`ml-auto text-2xl font-bold tabular-nums lg:hidden ${restante <= 5 ? "text-[#E5736F]" : ""}`}>{restante} s</span>}
+      </div>
+      {restante !== undefined && total !== undefined && (
+        <div className="lg:hidden">
+          <BarraDeTempo restante={restante} total={total} />
+        </div>
+      )}
+    </header>
+  );
+}
+
+function TelaDeJogo({ topo, lado, fundo = "", children }: { topo: React.ReactNode; lado: React.ReactNode; fundo?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      {topo}
+      <div className="grid flex-1 lg:grid-cols-[43fr_57fr]">
+        {lado}
+        <section className={`flex flex-col items-center justify-center px-6 py-8 lg:px-[60px] ${fundo}`}>
+          <div className="flex w-full max-w-[680px] flex-col gap-5">{children}</div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- J1 a J3, J7 a J9 · Responder, resposta enviada e o "Sua vez!" ---------- */
 
 function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Resposta) => void }) {
   const agora = useAgora();
@@ -267,74 +318,134 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
   const restante = segundosAte(pt.prazo, agora);
   const acabou = restante === 0;
   const p = pt.pergunta;
+  const vez = pt.vez;
+  // o "Sua vez!" (decisão 24): quem respondeu antes e errou fica riscado
+  const antes = vez && vez.tipo !== "feita" ? vez.antes : [];
+  const riscadas: Riscada[] = antes.flatMap((x) => (x.como === "errou" ? [{ resposta: x.resposta, apelido: x.apelido }] : []));
+  const ditos = antes.map((x) => textoDaRevelada(p, x));
+  const seloDaVez = vez?.tipo === "sua" ? [...ditos, "! Sua vez: você responde primeiro"].join(" · ") : vez?.tipo === "turma" ? `${ditos.join(" · ")} · agora é a sua vez` : null;
+  const dobro = pt.poder === "dobro";
 
-  const topo = (
-    <header className="sticky top-0 z-10 bg-white">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:px-6">
-        <Aqua unidade={3} className="hidden sm:block" />
-        <span className="font-bold tabular-nums">
-          {pt.indice + 1} de {pt.perguntas}
-        </span>
-        <ChipAssunto assunto={p.assunto} />
-        <span className="ml-auto flex items-center gap-4">
-          <span className="hidden text-[15px] text-text-muted sm:inline">{e.apelido}</span>
-          <span className={`w-14 text-right text-lg font-bold tabular-nums ${restante <= 5 ? "text-[#E5736F]" : ""}`}>{restante} s</span>
-        </span>
-      </div>
-      <BarraDeTempo restante={restante} total={pt.tempo} />
-    </header>
+  const topo = <Topo contador={`${pt.indice + 1} de ${pt.perguntas}`} assunto={p.assunto} restante={restante} total={pt.tempo} />;
+  const lado = (anim: Animacao, rotulo: string, extra: Partial<React.ComponentProps<typeof LadoDaAqua>> = {}) => (
+    <LadoDaAqua apelido={e.apelido} anim={anim} rotulo={rotulo} poderes={e.poderes} placa={e.placa} palco={dobro ? "dobro" : "normal"} sobre={dobro ? <DobroNaCabeca /> : undefined} tempo={{ restante, total: pt.tempo }} {...extra} />
   );
 
+  // J3 (e SV4: quem foi sorteado no "Sua vez!" e já teve a vez dele)
+  const foiAVez = vez?.tipo === "sua" || vez?.tipo === "feita";
   if (e.fase === "enviada")
     return (
-      <div className="flex min-h-dvh flex-col">
-        {topo}
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
-          <AquaAnimada momento="pensando" unidade={8} rotulo="A Aqua pensando" />
-          <h1 className="text-3xl font-bold">Resposta enviada ✓</h1>
-          <p className="text-text-muted">Você respondeu:</p>
-          <p className="rounded-2xl bg-bg-subtle px-6 py-3 text-2xl font-bold">{textoDaResposta(p, e.resposta)}</p>
-          <p className="mt-4 text-text-muted">Esperando o tempo acabar…</p>
+      <TelaDeJogo topo={topo} lado={lado("aluno_espera", "A sua Aqua esperando", { sobre: <Pensando /> })}>
+        <div className="flex flex-col items-center gap-3 text-center">
+          <h1 className="text-[clamp(32px,3.4vw,48px)] font-bold">{foiAVez && !e.resposta ? "O tempo da sua vez acabou" : "Resposta enviada ✓"}</h1>
+          {/* a resposta não aparece aqui: o colega do lado não copia (ADR-0040, seção 2) */}
+          {foiAVez && <p className="text-lg text-text-muted">Agora a turma responde…</p>}
           {e.progresso && (
-            <p className="text-sm text-text-subtle">
+            <p className="text-lg text-text-muted">
               {e.progresso.responderam} de {e.progresso.de} já responderam
             </p>
           )}
-        </main>
-      </div>
+        </div>
+      </TelaDeJogo>
     );
 
-  return (
-    <div className="flex min-h-dvh flex-col">
-      {topo}
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
-        <div>
-          <p className="text-[15px] font-semibold text-aqua-ink">A pergunta está no projetor. Aqui você responde.</p>
-          <h1 className="mt-1 text-[28px] leading-snug font-semibold">{oQueResponder(p)}</h1>
+  // J7 (quem usou o "Sua vez!") e J8 (a turma): espere a sorteada responder
+  if (vez?.tipo === "esperando") {
+    const usou = pt.poder === "suavez";
+    return (
+      <TelaDeJogo topo={topo} lado={lado(usou ? "empurra_acena" : "aluno_olha", usou ? "A sua Aqua dando tchau" : "A sua Aqua olhando")}>
+        <div className="flex flex-col items-center gap-4 text-center">
+          {usou && <p className="rounded-full border-[1.5px] border-aqua-ink bg-aqua-50 px-5 py-1.5 text-[15px] font-bold text-aqua-ink">! Você usou o Sua vez!</p>}
+          {ditos.length > 0 && <p className="text-lg text-text-muted">{ditos.join(" · ")}</p>}
+          <h1 className="text-[clamp(28px,2.8vw,40px)] font-bold">Espere {vez.de} responder</h1>
+          <div className="w-[300px] max-w-full">
+            <AquaDaAnimacao anim="nervosa" apelido={vez.de} rotulo={`A Aqua de ${vez.de}, nervosa debaixo do holofote`} inteira fundo={<Holofote />} />
+          </div>
+          <span className="text-[26px] font-bold">{vez.de}</span>
         </div>
-        {acabou && <p className="rounded-xl bg-[#FFF4E8] px-4 py-3 font-semibold text-[#CE6A1F]">O tempo acabou. Espere o resultado.</p>}
-        <Responder p={p} desligado={acabou} onResponder={onResponder} />
-      </main>
-    </div>
+      </TelaDeJogo>
+    );
+  }
+
+  // J1, J1b, J1c, J2 (Dobro ou nada) e J9 (a sorteada, debaixo do holofote)
+  const sorteada = vez?.tipo === "sua";
+  return (
+    <TelaDeJogo
+      topo={topo}
+      lado={sorteada ? lado("nervosa", "A sua Aqua, nervosa debaixo do holofote", { palco: "holofote", sobre: undefined }) : lado("aluno_olha", "A sua Aqua olhando as respostas")}
+    >
+      {oQueResponder(p) && <h1 className="text-center text-[clamp(26px,2.4vw,34px)] leading-snug font-bold">{oQueResponder(p)}</h1>}
+      {dobro && <SeloLargo poder="dobro">{TEXTO_DO_DOBRO}</SeloLargo>}
+      {seloDaVez && <SeloLargo poder="suavez">{seloDaVez}</SeloLargo>}
+      {acabou && <p className="rounded-xl bg-[#FFF4E8] px-4 py-3 font-semibold text-[#CE6A1F]">O tempo acabou.</p>}
+      {/* key por pergunta: o campo de digitar começa vazio em cada pergunta (achado da Grace) */}
+      <Responder key={pt.indice} p={p} desligado={acabou} onResponder={onResponder} riscadas={riscadas} />
+    </TelaDeJogo>
   );
 }
 
-/* ---------- D5 · Certo ou errado (sem a explicação: ela fica no projetor, decisão 10) ---------- */
+/* ---------- J4 · Certo · J5 · Errado (sem a explicação: ela fica no projetor, decisão 10) ---------- */
 
-function Resultado({ e }: { e: EstadoDoAluno }) {
+function Resultado({ e, onUsar }: { e: EstadoDoAluno; onUsar: (caixa: number) => void }) {
   const r = e.resultado!;
+  const dobro = r.poder === "dobro";
+  // só o essencial (decisão 33): certo ou não e os pontos; o lugar e o total estão na placa
   return (
-    <Moldura apelido={e.apelido} contador={`${r.indice + 1} de ${r.perguntas}`}>
-      <div className={`flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center ${r.certo ? "bg-[#EAF7F0]" : ""}`}>
-        <AquaAnimada key={String(r.certo)} momento={r.certo ? "certa" : "duvida"} unidade={10} rotulo={r.certo ? "A Aqua comemorando" : "A Aqua em dúvida"} />
-        <h1 className={`mt-4 text-4xl font-bold ${r.certo ? "text-[#1E7A47]" : ""}`}>{r.certo ? "Certo!" : "Não foi dessa vez"}</h1>
-        <p className={`text-2xl font-bold ${r.certo ? "text-[#1E9E5A]" : "text-text-muted"}`}>{r.certo ? "+1000" : "0 pontos"}</p>
-        <p className="text-lg text-text-muted">
-          Total {r.pontos} · {ordinal(r.posicao)} lugar{r.empatados > 0 ? `, empate com mais ${r.empatados}` : ""}
+    <TelaDeJogo
+      topo={<Topo contador={`${r.indice + 1} de ${r.perguntas}`} />}
+      lado={
+        <LadoDaAqua
+          apelido={e.apelido}
+          anim={r.certo ? "festa" : "aluno_triste"}
+          rotulo={r.certo ? "A sua Aqua pulando de festa" : "A sua Aqua cabisbaixa"}
+          poderes={e.poderes}
+          onUsar={onUsar}
+          placa={e.placa}
+        />
+      }
+      fundo={r.certo ? "bg-[#E7F6EC]" : "bg-[#FBECEC]"}
+    >
+      <div className="flex flex-col items-center gap-2 text-center">
+        <h1 className={`font-bold ${r.certo ? "text-[clamp(48px,5.6vw,80px)] text-[#1E9E5A]" : "text-[clamp(36px,4.4vw,64px)] text-[#C63434]"}`}>{r.certo ? "Certo!" : "Não foi dessa vez"}</h1>
+        <p className={`text-[clamp(28px,3vw,44px)] font-bold ${r.ganhou < 0 ? "text-[#B84040]" : ""}`}>
+          {r.certo ? `+${r.ganhou}` : r.ganhou < 0 ? `−${-r.ganhou}` : "0 pontos"}
         </p>
-        <p className="mt-6 text-sm text-text-subtle">Olhe o projetor para ver a conta.</p>
+        {dobro && <p className="text-lg font-bold text-[#CE6A1F]">{r.certo ? "×2 Dobro ou nada" : "Dobro ou nada"}</p>}
       </div>
-    </Moldura>
+    </TelaDeJogo>
+  );
+}
+
+/* ---------- J6 · A roleta caiu aqui ---------- */
+
+function GanhouPoder({ e, onUsar, onGuardar }: { e: EstadoDoAluno; onUsar: (caixa: number) => void; onGuardar: () => void }) {
+  const poder = e.ganhou!;
+  const r = e.resultado;
+  // o que acabou de ganhar é a última caixa: ela brilha em cima da Aqua
+  const caixa = e.poderes.caixas.lastIndexOf(poder);
+  return (
+    <TelaDeJogo
+      topo={<Topo contador={r ? `${r.indice + 1} de ${r.perguntas}` : ""} />}
+      lado={<LadoDaAqua apelido={e.apelido} anim="aluno_ganhou" rotulo="A sua Aqua olhando o power-up novo" poderes={e.poderes} onUsar={onUsar} nova={caixa} placa={e.placa} />}
+    >
+      <div className="flex flex-col items-center gap-6 text-center">
+        <h1 className="text-[clamp(28px,2.8vw,40px)] font-bold tracking-[-0.02em]">Você ganhou um power-up!</h1>
+        <CartaoDoPoder poder={poder} />
+        <div className="flex flex-wrap justify-center gap-4">
+          <button type="button" onClick={onGuardar} className="h-16 w-[228px] rounded-full border border-[#D1D1D6] bg-white font-bold hover:bg-black/[.03]">
+            Guardar
+          </button>
+          <button
+            type="button"
+            disabled={!e.poderes.podeUsar || caixa < 0}
+            onClick={() => onUsar(caixa)}
+            className="h-16 w-[228px] rounded-full bg-text font-bold text-white hover:opacity-90 disabled:opacity-30"
+          >
+            Usar na próxima pergunta
+          </button>
+        </div>
+      </div>
+    </TelaDeJogo>
   );
 }
 
@@ -345,11 +456,22 @@ function Fim({ e, onSair }: { e: EstadoDoAluno; onSair: () => void }) {
   return (
     <Moldura apelido={e.apelido} contador="Fim do quiz">
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12 text-center">
-        <AquaAnimada momento="certa" unidade={10} rotulo="A Aqua comemorando" />
+        <AquaDaAnimacao anim="festa" apelido={e.apelido} unidade={10} rotulo="A sua Aqua comemorando" />
         <h1 className="mt-4 text-4xl font-bold">Fim!</h1>
         <p className="text-lg text-text-muted">Você ficou em</p>
         <p className="text-6xl font-bold text-aqua-ink">{ordinal(f.posicao)}</p>
-        {f.empatadosCom.length > 0 && <p className="text-text-muted">empate com {juntarNomes(f.empatadosCom.slice(0, 3))}{f.empatadosCom.length > 3 ? ` e mais ${f.empatadosCom.length - 3}` : ""}</p>}
+        {f.empatadosCom.length > 0 ? (
+          <p className="text-text-muted">
+            empate com {juntarNomes(f.empatadosCom.slice(0, 3))}
+            {f.empatadosCom.length > 3 ? ` e mais ${f.empatadosCom.length - 3}` : ""}
+          </p>
+        ) : (
+          f.faltaram !== null && (
+            <p className="text-text-muted">
+              faltaram {f.faltaram} pontos para o {ordinal(f.posicao - 1)}
+            </p>
+          )
+        )}
         <p className="mt-2 text-lg font-semibold">
           {f.acertos} de {f.perguntas} certas · {f.pontos}
         </p>
@@ -366,16 +488,15 @@ function Fim({ e, onSair }: { e: EstadoDoAluno; onSair: () => void }) {
 function Moldura({ children, apelido, contador }: { children: React.ReactNode; apelido?: string; contador?: string }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-black/[.06]">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2" aria-label="LearningThinking, início">
-            <Aqua unidade={4} />
-            <span className="hidden text-[15px] font-bold sm:inline">LearningThinking</span>
-          </Link>
-          {contador && <span className="font-bold">{contador}</span>}
-          {apelido && <span className="ml-auto text-[15px] font-semibold">{apelido}</span>}
-        </div>
-      </header>
+      {/* sem logo e sem nome no quiz (ADR-0042): o topo só existe quando tem o contador ou o apelido */}
+      {(contador || apelido) && (
+        <header className="border-b border-black/[.06]">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+            {contador && <span className="font-bold">{contador}</span>}
+            {apelido && <span className="ml-auto text-[15px] font-semibold">{apelido}</span>}
+          </div>
+        </header>
+      )}
       <main className="flex flex-1 flex-col">{children}</main>
     </div>
   );

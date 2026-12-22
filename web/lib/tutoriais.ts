@@ -436,24 +436,24 @@ export const tutoriais: Tutorial[] = [
       },
       {
         assunto: "Taxa de aprendizado",
-        titulo: "O passinho",
+        titulo: "A taxa de aprendizado",
         texto: [
           "Agora o peso anda contra a culpa. Culpa positiva: o peso desce. Culpa negativa: o peso sobe.",
-          "Quanto ele anda é o passinho vezes a culpa. Mexa no passinho e veja o peso e a resposta mudarem.",
+          "Quanto ele anda é a taxa de aprendizado vezes a culpa. Mexa na taxa e veja o peso e a resposta mudarem.",
         ],
-        termos: ["passinho (taxa de aprendizado): o tamanho de cada ajuste"],
+        termos: ["taxa de aprendizado: o tamanho de cada ajuste"],
         visual: { tipo: "passinho", interativo: true },
-        conta: { linhas: ["peso novo = peso − passinho × culpa", "−0,50 − 0,5 × 0,50 = −0,75"], nota: "Com o passinho 0,5, como no Médio do laboratório." },
+        conta: { linhas: ["peso novo = peso − taxa × culpa", "−0,50 − 0,5 × 0,50 = −0,75"], nota: "Com a taxa 0,5, como na Média do laboratório." },
         quebra: {
           titulo: "Passo grande demais",
-          texto: "Aqui, com uma cor só, um passo maior parece melhor. Com muitas cores, um passo grande faz os pesos pularem longe: no laboratório, o passinho Grande pode travar a rede com o erro alto.",
+          texto: "Aqui, com uma cor só, um passo maior parece melhor. Com muitas cores, um passo grande faz os pesos pularem longe: no laboratório, a taxa Grande pode travar a rede com o erro alto.",
         },
       },
       {
         assunto: "Época",
         titulo: "De novo, e de novo",
         texto: [
-          "Uma volta melhora só um pouco. Treinar é repetir: a cada repetição a rede vê todas as cores dos Dados, mede o erro, volta a culpa e anda um passinho.",
+          "Uma volta melhora só um pouco. Treinar é repetir: a cada repetição a rede vê todas as cores dos Dados, mede o erro, volta a culpa e anda um pouco.",
           "Mexa nas repetições e veja o erro médio cair. A curva é de um treino de verdade, na montagem básica.",
         ],
         termos: ["repetição (época): uma passada por todas as cores dos Dados"],
@@ -471,8 +471,8 @@ export const tutoriais: Tutorial[] = [
       {
         pergunta: "A culpa de um peso deu positiva. Para o erro diminuir, o peso…",
         opcoes: [{ texto: "sobe" }, { texto: "desce", certa: true }, { texto: "fica igual" }],
-        explicacao: "Isso. O peso anda contra a culpa: peso novo = peso − passinho × culpa. Culpa positiva, o peso desce.",
-        aprendeu: ["O erro", "A culpa volta (backward pass)", "O passinho (taxa de aprendizado)", "Repetir (época)"],
+        explicacao: "Isso. O peso anda contra a culpa: peso novo = peso − taxa de aprendizado × culpa. Culpa positiva, o peso desce.",
+        aprendeu: ["O erro", "A culpa volta (backward pass)", "A taxa de aprendizado", "Repetir (época)"],
         noLab: "Ligue o bloco Backward pass na Saída, deixe em Mostrar e clique em Rodar: depois da ida vem a volta, linha por linha. Depois, clique em Treinar no mesmo bloco.",
       },
     ],

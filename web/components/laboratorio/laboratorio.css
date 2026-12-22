@@ -5,7 +5,7 @@
   --border: rgba(0, 0, 0, 0.08);
   --text: #1d1d1f;
   --text-muted: #6e6e73;
-  --text-subtle: #86868b;
+  --text-subtle: #737378; /* igual ao globals.css (ADR-0042): o :root daqui vazava para o quiz */
   --destaque: #5ed3db;
   --destaque-texto: #0e7c86;
   --destaque-fundo: #e8fafb;
