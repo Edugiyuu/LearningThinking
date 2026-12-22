@@ -150,7 +150,7 @@ export function FimDaRedeEscondido({ rede, projetado = false }: { rede: FimDaRed
           {rede.valores.map((v, i) => (
             <g key={i}>
               <Neuronio x={de[i].x} y={de[i].y} valor={v} r={36} fonte={22} />
-              <text x={de[i].x} y={de[i].y + 60} fontSize={15} fill="#86868B" textAnchor="middle">
+              <text x={de[i].x} y={de[i].y + 60} fontSize={15} fill="#737378" textAnchor="middle">
                 neurônio {i + 1}
               </text>
             </g>
@@ -159,7 +159,7 @@ export function FimDaRedeEscondido({ rede, projetado = false }: { rede: FimDaRed
           <text x={s.x} y={s.y + 69} fontSize={16} fontWeight={700} fill="#1D1D1F" textAnchor="middle">
             Saída
           </text>
-          <text x={s.x} y={s.y + 89} fontSize={15} fill="#86868B" textAnchor="middle">
+          <text x={s.x} y={s.y + 89} fontSize={15} fill="#737378" textAnchor="middle">
             sigmoide
           </text>
           <path d={`M${s.x + 54} ${s.y} L${s.x + 90} ${s.y}`} stroke="#AEAEB2" strokeWidth={2} />

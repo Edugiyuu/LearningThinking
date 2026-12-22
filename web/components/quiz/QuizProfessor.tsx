@@ -6,17 +6,17 @@ import { AQUA, Aqua, OLHO, PORTA, Pixels, type Celula } from "@/components/masco
 import { escolherCenas, type TipoDeCena } from "@/lib/quiz/cenas";
 import { abrirSala } from "@/lib/quiz/conexao";
 import { ehConta, nomeAssunto, textoDaCerta, textoDaResposta, type Pergunta } from "@/lib/quiz/perguntas";
-import { nomeNeuronio } from "@/lib/quiz/rede-quiz";
 import { SalaDoProfessor, reveladas, type AlunoNaSala, type EstadoDoProfessor } from "@/lib/quiz/professor";
 import { CONTAGEM_MS, NOME_TEMA, classificar, gerarCodigo, juntarNomes, montarPlano, tempoDoModelo, type Config, type NaFila } from "@/lib/quiz/quiz";
-import { AquaDaCor, ChipAssunto, CronometroRedondo, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora, useBarraDeEspaco } from "./comum";
+import { AquaDaCor, ChipAssunto, LETRAS, linkDoAluno, ordinal, segundosAte, useAgora, useBarraDeEspaco } from "./comum";
 import { NOME_POWERUP, POWERUPS } from "@/lib/quiz/powerups";
 import { AquaDaAnimacao } from "./cenas/AquaDaAnimacao";
 import { CenasDaPergunta, SequenciaDeCenas } from "./cenas/CenasDaPergunta";
 import { roteiroDaTita, roteiroDoEmpurrao } from "./cenas/cenas";
 import { COR_DO_PODER, EFEITO_DO_PODER, MarcaDoErro, SeloDaVez, respostaCurta } from "./PowerUps";
 import { CriarSala } from "./CriarSala";
-import { VisualDaPergunta } from "./Responder";
+import { oQueDigitar, VisualDaPergunta } from "./Responder";
+import { TempoDoTopo } from "./Tempo";
 import { CartaoDoArrasto, GraficoDaPergunta } from "./Arrastar";
 import { fmtPeso } from "@/lib/quiz/numeros";
 import { RetaDoPesoResultado } from "./RetaDoPeso";
@@ -143,11 +143,7 @@ function Topo({ children, direita }: { children?: React.ReactNode; direita?: Rea
   const som = useContext(SomDaSala);
   return (
     <header className="border-b border-black/[.06]">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-4 px-4 sm:px-6">
-        <span className="flex items-center gap-2">
-          <Aqua unidade={4} />
-          <span className="hidden text-[15px] font-bold lg:inline">LearningThinking</span>
-        </span>
+      <div className="mx-auto flex h-[clamp(64px,9.8dvh,88px)] max-w-[1248px] items-center gap-6 px-6">
         {children}
         <span className="ml-auto flex items-center gap-4">
           {direita}
@@ -174,6 +170,10 @@ function Espera({ e, onComecar, onFechar, onTirar }: { e: EstadoDoProfessor; onC
   const enderecoCurto = link.replace(/^https?:\/\//, "").replace(/\/\?codigo=.*$/, "").replace(/\/entrar$/, "");
   const presentes = e.alunos.filter((a) => a.conectado);
   const ultimo = presentes[presentes.length - 1]?.id;
+  // cabem 3 fileiras de 6 (P2): com mais gente, os primeiros, o último que entrou e "+N alunos"
+  const CABEM = 18;
+  const mostrados = presentes.length > CABEM ? [...presentes.slice(0, CABEM - 2), presentes[presentes.length - 1]] : presentes;
+  const escondidos = presentes.length - mostrados.length;
   const lista = useRef<HTMLUListElement>(null);
 
   // quem entra aparece com um pulinho (GSAP)
@@ -196,33 +196,41 @@ function Espera({ e, onComecar, onFechar, onTirar }: { e: EstadoDoProfessor; onC
           <span className="size-2.5 rounded-full bg-[#1E9E5A]" /> Quiz ao vivo · sala aberta
         </span>
       </Topo>
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-10 sm:px-6">
+      <main className="mx-auto w-full max-w-[1248px] flex-1 px-6 pt-[clamp(24px,5.3dvh,48px)] pb-8">
+        {/* P2 no Figma: o endereço, o cartão do código (880 × 210), a turma em 6 colunas e o aviso do × */}
         <div className="flex flex-col items-center text-center">
-          <p className="text-2xl text-text-muted">
-            No computador, entre em <b className="text-text">{enderecoCurto}</b> e digite o código da sala:
+          <p className="text-[clamp(18px,1.8vw,26px)] text-text-muted">
+            Entre em {enderecoCurto} e digite o código da sala:
           </p>
-          <p className="mt-6 rounded-[32px] bg-aqua-50 px-12 py-6 font-mono text-[clamp(72px,11vw,156px)] leading-none font-bold tracking-[0.14em] text-aqua-on ring-2 ring-aqua">
+          <p className="mt-8 grid h-[clamp(110px,min(14.6vw,23.3dvh),210px)] w-full max-w-[880px] place-items-center rounded-[36px] bg-aqua-50 font-mono text-[clamp(56px,min(10.8vw,17.3dvh),156px)] leading-none font-bold tracking-[0.12em] text-aqua-on ring-2 ring-aqua-ink">
             {e.codigo}
           </p>
         </div>
-        <div className="mt-10 border-t border-black/[.08] pt-8">
-          <p className="flex flex-wrap items-baseline gap-x-4">
-            <span className="text-2xl font-semibold">{presentes.length} na sala</span>
+        <div className="mt-11 border-t border-black/[.08] pt-7">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Aqua unidade={3} />
+            <span className="text-2xl font-bold">{presentes.length} na sala</span>
+            <span className="text-[15px] text-text-subtle">os apelidos aparecem aqui quando cada um entra</span>
           </p>
-          <ul ref={lista} className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-            {presentes.map((a) => (
-              <li key={a.id} data-id={a.id} className={`flex items-center gap-2 rounded-full py-3 pr-3 pl-6 text-[17px] font-semibold ${a.id === ultimo ? "border border-aqua bg-aqua-50" : "bg-bg-subtle"}`}>
-                <span className="min-w-0 flex-1 truncate">{a.apelido}</span>
-                <button type="button" onClick={() => onTirar(a)} aria-label={`Tirar ${a.apelido} da sala`} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-lg font-medium text-text-subtle hover:bg-black/[.06] hover:text-text">
+          <ul ref={lista} className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
+            {mostrados.map((a) => (
+              <li key={a.id} data-id={a.id} className={`flex h-[46px] items-center gap-2 rounded-full pr-2 pl-5 text-[17px] font-semibold ${a.id === ultimo ? "border border-aqua bg-aqua-50" : "bg-bg-subtle"}`}>
+                <span className="min-w-0 flex-1 truncate">
+                  {a.apelido}
+                  {a.id === ultimo && presentes.length > 1 && " · entrou agora"}
+                </span>
+                <button type="button" onClick={() => onTirar(a)} aria-label={`Tirar ${a.apelido} da sala`} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xl font-medium text-text-subtle hover:bg-black/[.06] hover:text-text">
                   ×
                 </button>
               </li>
             ))}
+            {escondidos > 0 && <li className="flex h-[46px] items-center rounded-full border border-dashed border-[#C7C7CC] pl-5 text-[17px] text-text-muted">+{escondidos} alunos</li>}
           </ul>
+          {presentes.length > 0 && <p className="mt-3 text-sm text-aqua-ink">O × em cada apelido tira o aluno da sala, depois de confirmar. Aquele apelido não entra de novo.</p>}
         </div>
       </main>
       <footer className="border-t border-black/[.08] bg-[#FAFAFA]">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:px-6">
+        <div className="mx-auto flex max-w-[1248px] flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:px-6">
           <div className="flex-1">
             <p className="text-[17px] font-semibold">
               {NOME_TEMA[e.config.tema]} · {e.plano.length} perguntas
@@ -268,8 +276,7 @@ function oQueFazer(p: Pergunta, riscadas: number[] = []): string {
   }
   if (f.tipo === "linha") return "subir, descer ou não mudar";
   if (f.tipo === "arrastar") return "arraste a barra";
-  if (f.alvo) return `digite o número do ${nomeNeuronio(f.alvo.id)}`;
-  return `digite ${f.rotulo.toLowerCase()}`;
+  return `digite ${oQueDigitar(f.rotulo)}`;
 }
 
 /** Acertou: verde, com a Aqua de festa; errou: vermelho, com a Aqua triste (decisão 36, P3u e P3t). */
@@ -349,24 +356,23 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
     if (momento?.como === "acertou") tocar("vitoria");
   }, [momento?.ate, momento?.como]);
 
+  // com o desenho da rede, ela ocupa toda a altura que sobra (a rede é o principal, não o texto)
+  const estica = f.tipo === "arrastar" || (temVisual && !(f.tipo === "alternativas" && desenhadas));
+  // V5 no Figma: com o desenho da rede, ela fica com ~900 px e as alternativas numa coluna estreita ao lado
+  const redeGrande = f.tipo === "alternativas" && Boolean(desenho) && !desenhadas;
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col lg:h-dvh">
       <Topo
         direita={
           <>
             {daVez ? (
               <span className="text-lg font-bold">Vez de {daVez.apelido}</span>
             ) : (
-              <span className="hidden items-center gap-3 sm:flex">
-                <span className="h-3 w-40 overflow-hidden rounded-full bg-black/[.08]">
-                  <span className="block h-full bg-aqua" style={{ width: `${e.participando ? (e.responderam / e.participando) * 100 : 0}%` }} />
-                </span>
-                <span className="text-lg font-bold tabular-nums">
-                  {e.responderam} de {e.participando} responderam
-                </span>
+              <span className="hidden text-xl font-bold tabular-nums sm:inline">
+                {e.responderam} de {e.participando} responderam
               </span>
             )}
-            <CronometroRedondo restante={restante} total={total} />
+            <TempoDoTopo restante={restante} />
           </>
         }
       >
@@ -376,9 +382,9 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
         <ChipAssunto assunto={item.assunto} />
       </Topo>
       {momento && <MomentoDaVez apelido={momento.apelido} como={momento.como} depois={daVez ? `agora é a vez de ${daVez.apelido}` : "agora é a vez da turma"} />}
-      <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+      <main className="mx-auto flex min-h-0 w-full max-w-[1248px] flex-1 flex-col gap-[clamp(12px,2.6dvh,24px)] px-4 py-[clamp(16px,3.5dvh,32px)] sm:px-6">
         <div className="flex flex-col gap-3">
-          <h1 className="text-[clamp(26px,3vw,40px)] leading-snug font-semibold">{p.enunciado}</h1>
+          <h1 className={`${f.tipo === "alternativas" ? "text-[clamp(24px,min(3.1vw,4.9dvh),44px)]" : "text-[clamp(24px,min(2.8vw,4.4dvh),40px)]"} leading-[1.2] font-bold`}>{p.enunciado}</h1>
           {selo &&
             (tomDoSelo ? (
               <SeloDoQueDeu texto={selo} apelido={ultimo.apelido} como={tomDoSelo} />
@@ -387,24 +393,25 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
             ))}
         </div>
         {/* sem desenho, as alternativas ocupam a largura toda; com desenho, metade cada (ADR-0035, C6) */}
-        <div className={`grid flex-1 gap-6 ${f.tipo === "alternativas" && temVisual ? "lg:grid-cols-2" : ""}`}>
-          <div className={temVisual ? "flex flex-col gap-4" : "hidden"}>
+        <div className={`grid min-h-0 flex-1 gap-6 ${estica ? "lg:grid-rows-[minmax(0,1fr)]" : "content-start"} ${redeGrande ? "lg:grid-cols-[minmax(0,900fr)_minmax(270px,300fr)] lg:gap-8" : f.tipo === "alternativas" && temVisual ? "lg:grid-cols-[560fr_600fr] lg:gap-10" : ""}`}>
+          <div className={temVisual ? "flex min-h-0 flex-col gap-4" : "hidden"}>
             <VisualDaPergunta p={p} projetado />
             {desenho && (
-              <div className="rounded-[24px] border border-black/[.08] bg-[#FAFAFA] p-4">
-                <RedeDesenho desenho={desenho} linhaDaPergunta={f.tipo === "linha" ? f.linha : undefined} />
+              <div className="flex min-h-0 flex-1 flex-col justify-center rounded-[24px] border border-black/[.08] bg-[#FAFAFA] p-4">
+                {/* a rede ocupa todo o espaço que sobra, na proporção do desenho (900 × 400), sem nunca fazer a página rolar */}
+                <div className="grid min-h-[200px] flex-1 place-items-center [container-type:size]">
+                  <RedeDesenho desenho={desenho} linhaDaPergunta={f.tipo === "linha" ? f.linha : undefined} className="mx-auto max-w-[min(100cqw,calc(100cqh*2.25))]" />
+                </div>
                 <p className="mt-2 text-center text-[13px] text-text-subtle">Linha verde: peso positivo · vermelha: negativo · mais grossa: peso maior.</p>
               </div>
             )}
           </div>
           {f.tipo === "arrastar" && (
             // A1 e B1 no Figma: o gráfico sem a Aqua (cada aluno arrasta no computador) e a dica ao lado
-            <div className="grid gap-6 lg:grid-cols-[1fr_270px]">
-              <GraficoDaPergunta f={f} />
-              <div className="flex flex-col items-center justify-center gap-3 rounded-[20px] border border-black/[.12] bg-white p-6 text-center">
-                <p className="text-base font-bold">No seu computador:</p>
-                <p className="text-base">arraste a barra</p>
-                <p className="mt-4 text-sm text-text-muted">{f.grafico.tipo === "sigmoide" ? "a Aqua anda na curva" : "a Aqua anda na ReLU"}</p>
+            // B1 no Figma: o gráfico na largura toda, sem cartão ao lado (o rodapé já diz "arraste a barra")
+            <div className="grid min-h-0 place-items-center [container-type:size]">
+              <div className={`w-full ${f.grafico.tipo === "sigmoide" ? "max-w-[min(100cqw,calc(100cqh*2.25))]" : "max-w-[min(100cqw,calc(100cqh*2.6))]"}`}>
+                <GraficoDaPergunta f={f} />
               </div>
             </div>
           )}
@@ -435,7 +442,7 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
             </ol>
           )}
           {f.tipo === "alternativas" && !desenhadas && (
-            <ol className={temVisual ? "flex flex-col gap-4" : "grid gap-4 lg:grid-cols-2"}>
+            <ol className={redeGrande ? "flex min-h-0 flex-col justify-center gap-4" : temVisual ? "flex min-h-0 flex-col gap-[clamp(10px,2.2dvh,20px)]" : "grid content-start gap-5 lg:grid-cols-2"}>
               {f.opcoes.map((o, i) => {
                 const erraram = errouNa(i);
                 const riscada = erraram.length > 0;
@@ -444,11 +451,11 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
                 return (
                   <li
                     key={i}
-                    className={`flex min-h-[96px] flex-1 items-center gap-5 rounded-2xl px-6 py-4 text-[clamp(22px,2.2vw,32px)] font-semibold ${
-                      riscada ? "border border-black/10 bg-[#F2F2F5] text-text-subtle/60" : certa ? `border-2 border-[#1E9E5A] bg-[#E9F7EF]` : "border border-black/10 bg-white"
+                    className={`flex items-center ${redeGrande ? "min-h-[72px] gap-4 px-5 py-3 text-[clamp(18px,1.6vw,24px)]" : `flex-1 gap-5 px-6 py-3 text-[clamp(22px,2.2vw,32px)] ${temVisual ? "min-h-[56px]" : "min-h-[128px]"}`} rounded-[24px] border-2 font-bold ${
+                      riscada ? "border-[#E5E5EA] bg-[#F2F2F5] text-text-subtle/60" : certa ? `border-[#1E9E5A] bg-[#E9F7EF]` : "border-[#D2D2D7] bg-white"
                     }`}
                   >
-                    <span className={`grid size-12 shrink-0 place-items-center rounded-xl text-2xl font-bold text-white ${riscada ? "bg-[#C7C7CC]" : certa ? `bg-[#1E9E5A]` : "bg-text"}`}>{LETRAS[i]}</span>
+                    <span className={`grid ${redeGrande ? "size-10 text-xl" : "size-12 text-2xl"} shrink-0 place-items-center rounded-full font-bold ${riscada ? "bg-[#E5E5EA] text-[#A1A1A6]" : certa ? "bg-[#1E9E5A] text-white" : "bg-aqua-50 text-aqua-ink"}`}>{LETRAS[i]}</span>
                     {p.fimDaRede && <QuadradoDaCor texto={o.texto} />}
                     <span className={riscada ? "line-through" : undefined}>{o.texto}</span>
                     {riscada && <MarcaDoErro apelidos={erraram} />}
@@ -460,14 +467,15 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
           )}
         </div>
       </main>
-      <footer className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-3 px-4 pb-8 sm:px-6">
-        <span className="rounded-full bg-aqua-50 px-6 py-3 text-xl font-semibold text-aqua-on">
+      <footer className="mx-auto flex w-full max-w-[1248px] flex-wrap items-center gap-3 px-6 pt-[clamp(8px,1.8dvh,16px)] pb-[clamp(16px,4.4dvh,40px)]">
+        {/* discreto: o aluno já sabe que responde no computador; só lembra o que fazer (pedido do autor, 2026-12-21) */}
+        <span className="flex items-center text-[15px] text-text-muted">
           {daVez ? (
             `Vez de ${daVez.apelido}`
           ) : (
-            <>
-              Responda no seu computador: <b>{oQueFazer(p, riscadas)}</b>
-            </>
+            <span>
+              No computador: <b className="font-semibold text-text">{oQueFazer(p, riscadas)}</b>
+            </span>
           )}
         </span>
         {acertosForaDasLetras.map((v) => (
@@ -481,10 +489,10 @@ function PerguntaAoVivo({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfess
           </span>
         ))}
         <span className="ml-auto flex gap-3">
-          <button type="button" onClick={() => prof.maisTempo(15)} className="rounded-full border border-black/15 bg-white px-6 py-3 font-semibold hover:bg-black/[.03]">
+          <button type="button" onClick={() => prof.maisTempo(15)} className="h-[clamp(44px,6.7dvh,60px)] min-w-[120px] rounded-full border-2 border-[#D1D1D6] bg-white px-6 text-[clamp(15px,2dvh,18px)] font-bold hover:bg-black/[.03]">
             +15 s
           </button>
-          <button type="button" onClick={() => prof.encerrar()} className="rounded-full border border-black/15 bg-white px-6 py-3 font-semibold hover:bg-black/[.03]">
+          <button type="button" onClick={() => prof.encerrar()} className="h-[clamp(44px,6.7dvh,60px)] min-w-[180px] rounded-full border-2 border-[#D1D1D6] bg-white px-6 text-[clamp(15px,2dvh,18px)] font-bold hover:bg-black/[.03]">
             Encerrar agora
           </button>
         </span>
@@ -567,29 +575,31 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
   const ultima = e.indice + 1 >= e.plano.length;
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col lg:h-dvh">
       <Topo direita={<span className="text-[15px] text-text-muted">{r.podio.every((a) => a.como !== "sem-resposta") ? "Todos responderam" : "Tempo esgotado"}</span>}>
         <span className="font-semibold">
           Pergunta {e.indice + 1} de {e.plano.length}
         </span>
         <ChipAssunto assunto={item.assunto} />
       </Topo>
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-6">
-        <p className="text-xl text-text-muted">{p.enunciado}</p>
-        <h1 className="mt-1 text-[clamp(40px,4.5vw,60px)] font-bold tracking-[-0.02em]">
+      <main className="mx-auto flex min-h-0 w-full max-w-[1248px] flex-1 flex-col px-4 py-[clamp(12px,3dvh,32px)] sm:px-6">
+        <p className="text-[clamp(16px,2.2dvh,20px)] text-text-muted">{p.enunciado}</p>
+        <h1 className="mt-1 text-[clamp(32px,min(4.5vw,6.7dvh),60px)] font-bold tracking-[-0.02em]">
           {r.acertaram} de {r.participaram} {r.acertaram === 1 ? "acertou" : "acertaram"}
         </h1>
 
-        <div className="mt-6 grid gap-5 lg:grid-cols-[1.7fr_1fr]">
+        <div className="mt-[clamp(12px,2.6dvh,24px)] grid min-h-0 flex-1 content-start gap-5 lg:grid-cols-[1.7fr_1fr] lg:grid-rows-[minmax(0,1fr)] lg:content-stretch">
           <PlacarDaPergunta fila={r.fila} indice={e.indice} />
 
           {p.forma.tipo === "arrastar" ? (
             // A3 e B3 no Figma: um título, o desenho com onde cada aluno soltou e uma frase
-            <section className="rounded-[24px] border border-aqua bg-aqua-50 p-6">
+            <section className="flex min-h-0 flex-col rounded-[24px] border border-aqua bg-aqua-50 p-[clamp(16px,2.6dvh,24px)]">
               <h2 className="text-xs font-semibold tracking-[0.1em] text-aqua-ink">
                 POR QUE {p.forma.grafico.tipo === "sigmoide" ? "NO 0" : fmtPeso(p.forma.certa)}?
               </h2>
-              <div className="mt-3">
+              {/* o desenho (384 × 380) encolhe com a altura: a frase de baixo não sai do cartão */}
+              <div className="mt-3 grid min-h-0 flex-1 place-items-center [container-type:size]">
+                <div className="w-full max-w-[min(100cqw,100cqh)]">
                 <CartaoDoArrasto
                   f={p.forma}
                   pontos={e.alunos.flatMap((a) => {
@@ -597,11 +607,12 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
                     return x?.resposta?.tipo === "numero" ? [{ valor: x.resposta.valor, certo: x.certo }] : [];
                   })}
                 />
+                </div>
               </div>
             </section>
           ) : (
           /* a conta certa explicada (só aqui, decisão 10): a mesma para a turma toda */
-          <section className="rounded-[24px] border border-aqua bg-aqua-50 p-6">
+          <section className="min-h-0 overflow-y-auto rounded-[24px] border border-aqua bg-aqua-50 p-[clamp(16px,2.6dvh,24px)]">
             <h2 className="text-xs font-semibold tracking-[0.1em] text-aqua-ink">A CONTA CERTA</h2>
             {/* T2 no Figma: no resultado do treino a seta aparece inteira, como no tutorial */}
             {p.retaDoPeso && (
@@ -609,7 +620,7 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
                 <RetaDoPesoResultado antes={p.retaDoPeso.antes} depois={p.retaDoPeso.depois} />
               </div>
             )}
-            <ol className="mt-5 flex flex-col gap-4">
+            <ol className="mt-[clamp(10px,2.2dvh,20px)] flex flex-col gap-[clamp(8px,1.8dvh,16px)]">
               {p.conta.map((passo, i) => (
                 <li key={i} className="flex gap-3">
                   <span className="grid size-7 shrink-0 place-items-center rounded-full bg-aqua-ink text-sm font-bold text-white">{i + 1}</span>
@@ -621,11 +632,11 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
                 </li>
               ))}
             </ol>
-            <p className="mt-4 text-[17px]">
+            <p className="mt-[clamp(8px,1.8dvh,16px)] text-[17px]">
               A certa: <b>{textoDaCerta(p)}</b>
             </p>
             {p.porque && (
-              <div className="mt-5 border-t border-aqua pt-4 text-[15px] text-aqua-on">
+              <div className="mt-[clamp(10px,2.2dvh,20px)] border-t border-aqua pt-[clamp(8px,1.8dvh,16px)] text-[15px] text-aqua-on">
                 <p className="font-semibold">Por quê?</p>
                 <p className="mt-1">{p.porque}</p>
               </div>
@@ -635,7 +646,7 @@ function ResultadoDaPergunta({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoPr
         </div>
       </main>
       {/* o botão fica sempre à vista: com a conta das 4 redes, ele caía abaixo da tela (revisão de 2026-12-18) */}
-      <footer className="sticky bottom-0 mx-auto flex w-full max-w-[1280px] flex-col gap-4 bg-white/95 px-4 py-4 sm:flex-row sm:items-center sm:px-6 sm:pb-8">
+      <footer className="sticky bottom-0 mx-auto flex w-full max-w-[1248px] flex-col gap-4 bg-white/95 px-4 py-[clamp(8px,1.8dvh,16px)] sm:flex-row sm:items-center sm:px-6 sm:pb-[clamp(12px,3.5dvh,32px)]">
         <button type="button" onClick={() => prof.proxima()} className="ml-auto rounded-full bg-text px-8 py-3.5 font-semibold text-white hover:opacity-90">
           {ultima ? "Ver o resultado final →" : "Próxima pergunta →"}
         </button>
@@ -685,7 +696,7 @@ function LinhaDoPlacar({ x }: { x: NaFila }) {
   const andou = x.antes === null ? 0 : x.antes - x.posicao;
   const como = x.como === "acertou" ? "acertou" : x.como === "errou" ? "errou" : "sem-resposta";
   return (
-    <li data-linha-placar className={`flex h-[62px] items-center gap-3 rounded-xl px-3.5 ${errou ? "bg-[#FFEFEF]" : "bg-[#F5F5F7]"}`}>
+    <li data-linha-placar className={`flex h-[clamp(40px,calc((100dvh-500px)/5),62px)] items-center gap-3 rounded-xl px-3.5 ${errou ? "bg-[#FFEFEF]" : "bg-[#F5F5F7]"}`}>
       <span className="w-9 text-xl font-bold tabular-nums">{ordinal(x.posicao)}</span>
       <AquaDaCor apelido={x.apelido} como={como} unidade={4} />
       <span className="min-w-0 flex-1 truncate text-[17px] font-bold">{x.apelido}</span>
@@ -843,17 +854,17 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
 
   const n = roleta.candidatos.length;
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col px-4 pt-[30px] pb-8 sm:px-20">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col px-4 pt-[clamp(16px,3.3dvh,30px)] pb-[clamp(12px,3.5dvh,32px)] sm:px-20">
       <p className="text-[15px] font-bold text-text-muted">
         Depois da pergunta {e.indice + 1} de {e.plano.length} · power-ups a cada {e.config.powerUps.aCada} perguntas
       </p>
       {etapa === "quem" ? (
         <>
-          <h1 className="mt-[50px] text-[clamp(36px,4.2vw,60px)] leading-tight font-bold">Hora do power-up!</h1>
+          <h1 className="mt-[clamp(16px,5.5dvh,50px)] text-[clamp(32px,min(4.2vw,6.7dvh),60px)] leading-tight font-bold">Hora do power-up!</h1>
           <p className="mt-2 text-2xl text-text-muted">
             {n === 3 ? "A roleta escolhe um dos 3 primeiros" : `A roleta escolhe entre ${juntarNomes(roleta.candidatos.map((c) => c.apelido))}`}
           </p>
-          <ol className="relative mt-16 flex flex-wrap justify-center gap-[clamp(16px,2.8vw,40px)]">
+          <ol className="relative mt-[clamp(20px,7dvh,64px)] flex flex-wrap justify-center gap-[clamp(16px,2.8vw,40px)]">
             <Marcador ref={marcador} />
             {roleta.candidatos.map((c, i) => {
               const acesa = luz === i;
@@ -865,12 +876,12 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
                   }}
                   className="relative"
                 >
-                  <div className={`flex h-[400px] w-[min(340px,26vw)] min-w-[240px] flex-col items-center rounded-[24px] border-[3px] border-transparent p-6 ${acesa ? "bg-aqua-50" : "bg-[#F5F5F7]"}`}>
+                  <div className={`flex h-[clamp(260px,calc(100dvh-400px),400px)] w-[min(340px,26vw)] min-w-[240px] flex-col items-center rounded-[24px] border-[3px] border-transparent p-6 ${acesa ? "bg-aqua-50" : "bg-[#F5F5F7]"}`}>
                     <span className={`self-start text-2xl font-bold ${acesa ? "text-aqua-ink" : "text-text-subtle"}`}>{ordinal(c.posicao)}</span>
-                    <span className="mt-10">
+                    <span className="mt-[clamp(16px,4.4dvh,40px)]">
                       <AquaDaCor apelido={c.apelido} como="acertou" unidade={10} />
                     </span>
-                    <span className="mt-10 text-[28px] font-bold">{c.apelido}</span>
+                    <span className="mt-[clamp(16px,4.4dvh,40px)] text-[28px] font-bold">{c.apelido}</span>
                     <span className="text-lg text-text-muted">{c.pontos} pontos</span>
                   </div>
                 </li>
@@ -880,9 +891,9 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
         </>
       ) : (
         <>
-          <h1 className="mt-[50px] text-[clamp(36px,4.2vw,60px)] leading-tight font-bold">{ganhador.apelido} ganhou um power-up!</h1>
+          <h1 className="mt-[clamp(16px,5.5dvh,50px)] text-[clamp(32px,min(4.2vw,6.7dvh),60px)] leading-tight font-bold">{ganhador.apelido} ganhou um power-up!</h1>
           <p className="mt-2 text-2xl text-text-muted">Agora a roleta sorteia qual</p>
-          <div className="relative mt-16 flex flex-wrap items-center justify-center gap-[clamp(16px,2.8vw,40px)]">
+          <div className="relative mt-[clamp(20px,7dvh,64px)] flex flex-wrap items-center justify-center gap-[clamp(16px,2.8vw,40px)]">
             <Marcador ref={marcadorDoPoder} />
             <div className="flex flex-col items-center gap-6">
               <AquaDaCor apelido={ganhador.apelido} como="acertou" unidade={10} />
@@ -900,7 +911,7 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
                   className="relative"
                 >
                   <div
-                    className="flex h-[300px] w-[min(440px,30vw)] min-w-[260px] flex-col items-center justify-center gap-3 rounded-[24px] border-[3px] border-transparent px-4 text-center"
+                    className="flex h-[clamp(200px,calc(100dvh-480px),300px)] w-[min(440px,30vw)] min-w-[260px] flex-col items-center justify-center gap-3 rounded-[24px] border-[3px] border-transparent px-4 text-center"
                     style={{ background: acesa ? c.fundo : "#F5F5F7" }}
                   >
                     <span className="text-[80px] leading-none font-bold" style={{ color: acesa ? c.borda : "#C7C7CC" }}>
@@ -914,7 +925,7 @@ function HoraDoPowerUp({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfesso
             })}
           </div>
           {etapa === "pronto" && (
-            <p className="mx-auto mt-12 w-full max-w-[920px] rounded-full bg-text px-8 py-5 text-center text-xl font-bold text-white">
+            <p className="mx-auto mt-[clamp(16px,5dvh,48px)] w-full max-w-[920px] rounded-full bg-text px-8 py-[clamp(12px,2.2dvh,20px)] text-center text-xl font-bold text-white">
               Guardado com {ganhador.apelido}
             </p>
           )}
@@ -994,8 +1005,8 @@ const acertosDe = (a: AlunoNaSala) => a.respostas.filter((r) => r?.certo).length
 /** O pódio do Figma (P5 com as Aquas, K4): degraus de 260 px; a Aqua em cima, na grade 30 x 24 a 7 px. */
 const DEGRAU = {
   1: { altura: 280, numero: "text-[64px] text-aqua-ink", fundo: "border-2 border-b-0 border-aqua-ink bg-[#E6F8FA]", nome: "text-[32px]" },
-  2: { altura: 200, numero: "text-[56px] text-[#86868B]", fundo: "bg-[#F2F2F5]", nome: "text-[28px]" },
-  3: { altura: 140, numero: "text-[48px] text-[#86868B]", fundo: "bg-[#F2F2F5]", nome: "text-[28px]" },
+  2: { altura: 200, numero: "text-[56px] text-[#737378]", fundo: "bg-[#F2F2F5]", nome: "text-[28px]" },
+  3: { altura: 140, numero: "text-[48px] text-[#737378]", fundo: "bg-[#F2F2F5]", nome: "text-[28px]" },
 } as const;
 
 function Podio({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
@@ -1057,7 +1068,7 @@ function Podio({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
 
   return (
     <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 py-8 sm:px-6">
-      <div ref={raiz} className="mx-auto max-w-[1100px] pt-16">
+      <div ref={raiz} className="mx-auto max-w-[1100px] pt-[clamp(16px,7dvh,64px)]">
         <div className="flex items-end justify-center gap-6">
           {ordemVisual.map((d) => {
             const estilo = DEGRAU[d.degrau];
@@ -1077,7 +1088,7 @@ function Podio({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
                     </div>
                   ))}
                 </div>
-                <div data-degrau={d.degrau} className={`flex w-full justify-center rounded-t-[20px] pt-6 ${estilo.fundo}`} style={{ height: estilo.altura }}>
+                <div data-degrau={d.degrau} className={`flex w-full justify-center rounded-t-[20px] pt-6 ${estilo.fundo}`} style={{ height: `min(${estilo.altura}px, ${((estilo.altura / 900) * 100).toFixed(2)}dvh)` }}>
                   <span className={`font-bold leading-none ${estilo.numero}`}>{ordinal(d.pos)}</span>
                 </div>
               </div>
@@ -1131,7 +1142,7 @@ function Turma({ e, prof }: { e: EstadoDoProfessor; prof: SalaDoProfessor }) {
   const escolhido = e.alunos.find((a) => a.id === aberto) ?? null;
 
   return (
-    <main className="mx-auto grid w-full max-w-[1280px] flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[1fr_380px]">
+    <main className="mx-auto grid w-full max-w-[1248px] flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[1fr_380px]">
       <div>
         <p className="rounded-xl bg-[#FFF4E8] px-5 py-3 text-[15px] font-semibold text-[#CE6A1F]">⚠ Esta aba mostra os erros de cada aluno. Cuidado ao projetar.</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">

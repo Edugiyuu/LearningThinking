@@ -36,7 +36,7 @@ O **claro é o padrão**. O escuro fica guardado para uma opção futura e não 
 | `--border` | `rgba(0,0,0,.08)` | Bordas de 1px (cards usam `.06`, campos `.15`) |
 | `--text` | `#1D1D1F` | Texto principal; botão principal da Home (fundo) |
 | `--text-muted` | `#6E6E73` | Texto secundário |
-| `--text-subtle` | `#86868B` | Legendas, rodapé |
+| `--text-subtle` | `#737378` | Legendas, rodapé (era `#86868B`, 3,6:1; agora 4,7:1, [ADR-0042](adr/0042-quiz-em-tamanho-real-igual-ao-figma.md)) |
 | `--focus` | `#0071E3` | Anel de foco |
 
 <details><summary>Escuro (futuro, fora da v1)</summary>
@@ -154,6 +154,13 @@ Regras:
 - **Uma coisa por vez** no modo aula; no laboratório pode haver movimento simultâneo.
 - **Controle de velocidade** global: 0,5× · 1× · 2× · pausa.
 - **`prefers-reduced-motion`:** transições viram *crossfade* curto ou troca direta; nada de partículas ou parallax ([ADR-0011](adr/0011-acessibilidade-e-movimento.md)).
+
+**Fluidez da Aqua quadro a quadro** (revisão do Toby, 2026-12-21). A referência que o autor aprovou é a `festa`: um desenho novo a cada 1/30 s, a subida com ease-out, uma parada curta no topo e a descida com ease-in até amassar.
+- Nenhum quadro fica parado mais de 10 a 12 quadros (≈ 0,4 s) sem que algo se mexa. As exceções são pausas de propósito: o "normal" do respirar (≈ 1 s), o fundo do suspiro triste, o olhar parado lendo, o sono, o pisca do holofote e o tremor da nervosa.
+- Os passos são de 1 pixel da grade, com 1 a 2 quadros cada e 3 quadros nas pontas (o ease desenhado em quadros). Nada de subir 2 pixels de uma vez ("teletransporte"). A exceção é o fim de uma queda rápida, porque ali é a gravidade.
+- O corpo inteiro pode subir e descer com um tween do GSAP (`power2.out` na subida, `power2.in` na descida), mas só arredondado a células inteiras e junto com o amassar, o esticar e os olhos desenhados. Mover só a imagem não conta como animação. Um passo de 1 pixel tem que ser desenhado.
+- Um tamanho de pixel só: nada de meio pixel nem de escalar o desenho.
+
 
 ## 4. Componentes
 

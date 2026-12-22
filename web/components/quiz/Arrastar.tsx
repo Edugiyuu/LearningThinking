@@ -52,34 +52,36 @@ export type PontoDaTurma = { valor: number; certo: boolean };
  * A curva da sigmoide com a régua da cor no eixo da saída (azul até 0,50, laranja acima). `aqua`: a
  * soma onde a Aqua está (tela do aluno). Sem linha no 0 nem no 0,50 por dentro: isso entregava.
  */
-export function GraficoSigmoide({ aqua }: { aqua?: number }) {
+export function GraficoSigmoide({ aqua, aluno = false }: { aqua?: number; aluno?: boolean }) {
+  // no aluno a coluna tem ~650 px: recorte justo (sem a margem vazia) e textos 1,25× maiores
+  const k = aluno ? 1.25 : 1;
   const [X0, X1, Y0, Y1] = [150, 850, 50, 320];
   const x = (s: number) => X0 + ((s + 6) / 12) * (X1 - X0);
   const y = (v: number) => Y1 - v * (Y1 - Y0);
   const meio = (Y0 + Y1) / 2;
   return (
-    <svg viewBox="0 0 900 380" className="h-auto w-full" role="img" aria-label="A curva da sigmoide: a soma embaixo, a saída de 0 a 1 do lado, azul até 0,50 e laranja acima">
+    <svg viewBox={aluno ? "64 22 806 368" : "0 0 900 380"} className="h-auto w-full" role="img" aria-label="A curva da sigmoide: a soma embaixo, a saída de 0 a 1 do lado, azul até 0,50 e laranja acima">
       <line x1={X0} y1={Y0} x2={X0} y2={Y1} {...EIXO} />
       <line x1={X0} y1={Y1} x2={X1} y2={Y1} {...EIXO} />
       <rect x={X0 - 14} y={Y0} width={10} height={meio - Y0} rx={3} fill={LARANJA} />
       <rect x={X0 - 14} y={meio} width={10} height={Y1 - meio} rx={3} fill={AZUL} />
-      <text x={X0 - 22} y={Y0 + 5} textAnchor="end" fontSize={14} fill={CINZA}>1</text>
-      <text x={X0 - 22} y={meio + 5} textAnchor="end" fontSize={14} fontWeight={700} fill="#1D1D1F">0,50</text>
-      <text x={X0 - 22} y={Y1 + 5} textAnchor="end" fontSize={14} fill={CINZA}>0</text>
-      <text x={X0 - 14} y={Y0 - 14} fontSize={15} fontWeight={700} fill={CINZA}>saída</text>
-      <text x={X0 + 8} y={Y0 + 22} fontSize={14} fontWeight={700} fill="#B45309">laranja</text>
-      <text x={X0 + 8} y={Y1 - 10} fontSize={14} fontWeight={700} fill="#1F5A99">azul</text>
+      <text x={X0 - 22 * k} y={Y0 + 5} textAnchor="end" fontSize={14 * k} fill={CINZA}>1</text>
+      <text x={X0 - 22 * k} y={meio + 5} textAnchor="end" fontSize={14 * k} fontWeight={700} fill="#1D1D1F">0,50</text>
+      <text x={X0 - 22 * k} y={Y1 + 5} textAnchor="end" fontSize={14 * k} fill={CINZA}>0</text>
+      <text x={X0 - 14} y={Y0 - 14} fontSize={15 * k} fontWeight={700} fill={CINZA}>saída</text>
+      <text x={X0 + 8} y={Y0 + 22} fontSize={14 * k} fontWeight={700} fill="#B45309">laranja</text>
+      <text x={X0 + 8} y={Y1 - 10} fontSize={14 * k} fontWeight={700} fill="#1F5A99">azul</text>
       {[-6, -3, 0, 3, 6].map((s) => (
-        <text key={s} x={x(s)} y={Y1 + 26} textAnchor="middle" fontSize={14} fill={CINZA}>
+        <text key={s} x={x(s)} y={Y1 + 26 * k} textAnchor="middle" fontSize={14 * k} fill={CINZA}>
           {sinal(s)}
         </text>
       ))}
-      <text x={X1} y={Y1 + 50} textAnchor="end" fontSize={14} fontWeight={700} fill={CINZA}>soma →</text>
+      <text x={X1} y={Y1 + 50 * k} textAnchor="end" fontSize={14 * k} fontWeight={700} fill={CINZA}>soma →</text>
       <polyline points={curvaSigmoide(x, y)} fill="none" stroke={CURVA} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
       {aqua !== undefined && (
         <>
           <circle cx={x(aqua)} cy={y(sigmoide(aqua))} r={8} fill={TINTA} stroke="#fff" strokeWidth={2} />
-          <AquaNoPonto cx={x(aqua)} cy={y(sigmoide(aqua))} />
+          <AquaNoPonto cx={x(aqua)} cy={y(sigmoide(aqua))} p={4.5 * k} />
         </>
       )}
     </svg>
@@ -123,10 +125,12 @@ function CartaoSigmoide({ pontos }: { pontos: PontoDaTurma[] }) {
 type Relu = Extract<GraficoArrastar, { tipo: "relu" }>;
 
 /** As duas entradas, os pesos e o neurônio da ReLU (B1 e B2). `peso`: o do vermelho (undefined: "?"). */
-function RedeDaRelu({ g, peso, ox = 40, oy = 80 }: { g: Relu; peso?: number; ox?: number; oy?: number }) {
+function RedeDaRelu({ g, peso, ox = 40, oy = 80, k = 1 }: { g: Relu; peso?: number; ox?: number; oy?: number; k?: number }) {
   const V = [ox + 90, oy + 60];
   const R = [ox + 90, oy + 210];
   const N = [ox + 360, oy + 135];
+  const r = k; // os círculos crescem junto com os textos ("vermelho" cabe dentro)
+  const desce = (k - 1) * 75; // a pílula da soma desce para não encostar na do peso
   const negativo = peso !== undefined && peso < 0;
   const corPeso = peso === undefined ? "#AEAEB2" : negativo ? "#E5736F" : "#3FAE79";
   const soma = peso === undefined ? null : somaDoArrasto(g, peso);
@@ -135,8 +139,8 @@ function RedeDaRelu({ g, peso, ox = 40, oy = 80 }: { g: Relu; peso?: number; ox?
     const cy = (a[1] + b[1]) / 2 - 17 + dy;
     return (
       <g>
-        <rect x={cx - 57} y={cy - 22} width={114} height={32} rx={16} fill={fundo} stroke={borda} strokeWidth={2} />
-        <text x={cx} y={cy} textAnchor="middle" fontSize={16} fontWeight={700} fill="#1D1D1F">{t}</text>
+        <rect x={cx - 57 * k} y={cy - 22 * k} width={114 * k} height={32 * k} rx={16 * k} fill={fundo} stroke={borda} strokeWidth={2} />
+        <text x={cx} y={cy} textAnchor="middle" fontSize={16 * k} fontWeight={700} fill="#1D1D1F">{t}</text>
       </g>
     );
   };
@@ -146,21 +150,21 @@ function RedeDaRelu({ g, peso, ox = 40, oy = 80 }: { g: Relu; peso?: number; ox?
       <line x1={R[0]} y1={R[1]} x2={N[0]} y2={N[1]} stroke={corPeso} strokeWidth={6} strokeLinecap="round" />
       {pilula(V, N, fmt(g.pesoVerde), "#E5736F", "#fff")}
       {pilula(R, [N[0], N[1] + 90], peso === undefined ? "peso ?" : `peso ${fmtPeso(peso)}`, TINTA, "#E6F8FA")}
-      <circle cx={V[0]} cy={V[1]} r={42} fill="#fff" stroke="#1D1D1F" strokeWidth={2} />
-      <text x={V[0]} y={V[1] - 6} textAnchor="middle" fontSize={14} fontWeight={700} fill="#3FAE79">verde</text>
-      <text x={V[0]} y={V[1] + 16} textAnchor="middle" fontSize={20} fontWeight={700} fill="#1D1D1F">{fmt(g.verde)}</text>
-      <circle cx={R[0]} cy={R[1]} r={42} fill="#fff" stroke="#1D1D1F" strokeWidth={2} />
-      <text x={R[0]} y={R[1] - 6} textAnchor="middle" fontSize={13} fontWeight={700} fill="#DC2626">vermelho</text>
-      <text x={R[0]} y={R[1] + 16} textAnchor="middle" fontSize={20} fontWeight={700} fill="#1D1D1F">{fmt(g.vermelho)}</text>
-      <circle cx={N[0]} cy={N[1]} r={48} fill={soma !== null && soma > 0 ? "#5ED3DB" : "#fff"} stroke="#1D1D1F" strokeWidth={2} />
-      <text x={N[0]} y={N[1] + 6} textAnchor="middle" fontSize={16} fontWeight={700} fill={soma !== null && soma > 0 ? "#06363A" : TINTA}>ReLU</text>
-      <line x1={N[0] + 48} y1={N[1]} x2={N[0] + 140} y2={N[1]} stroke="#AEAEB2" strokeWidth={4} strokeLinecap="round" />
+      <circle cx={V[0]} cy={V[1]} r={42 * r} fill="#fff" stroke="#1D1D1F" strokeWidth={2} />
+      <text x={V[0]} y={V[1] - 8 * k} textAnchor="middle" fontSize={14 * k} fontWeight={700} fill="#3FAE79">verde</text>
+      <text x={V[0]} y={V[1] + 16 * k} textAnchor="middle" fontSize={20 * k} fontWeight={700} fill="#1D1D1F">{fmt(g.verde)}</text>
+      <circle cx={R[0]} cy={R[1]} r={42 * r} fill="#fff" stroke="#1D1D1F" strokeWidth={2} />
+      <text x={R[0]} y={R[1] - 8 * k} textAnchor="middle" fontSize={13 * k} fontWeight={700} fill="#DC2626">vermelho</text>
+      <text x={R[0]} y={R[1] + 16 * k} textAnchor="middle" fontSize={20 * k} fontWeight={700} fill="#1D1D1F">{fmt(g.vermelho)}</text>
+      <circle cx={N[0]} cy={N[1]} r={48 * r} fill={soma !== null && soma > 0 ? "#5ED3DB" : "#fff"} stroke="#1D1D1F" strokeWidth={2} />
+      <text x={N[0]} y={N[1] + 6} textAnchor="middle" fontSize={16 * k} fontWeight={700} fill={soma !== null && soma > 0 ? "#06363A" : TINTA}>ReLU</text>
+      <line x1={N[0] + 48 * r} y1={N[1]} x2={N[0] + 140} y2={N[1]} stroke="#AEAEB2" strokeWidth={4} strokeLinecap="round" />
       <path d={`M${N[0] + 134},${N[1] - 9} L${N[0] + 148},${N[1]} L${N[0] + 134},${N[1] + 9} Z`} fill="#AEAEB2" />
       {soma !== null && (
         // a soma ao vivo (pedido do Miguel): o aluno vê a conta andar junto com a barra
         <g>
-          <rect x={N[0] - 60} y={N[1] + 59} width={120} height={32} rx={16} fill="#fff" stroke="#AEAEB2" strokeWidth={2} />
-          <text x={N[0]} y={N[1] + 81} textAnchor="middle" fontSize={16} fontWeight={700} fill="#1D1D1F">soma {fmt(soma)}</text>
+          <rect x={N[0] - 60 * k} y={N[1] + 59 + desce} width={120 * k} height={32 * k} rx={16 * k} fill="#fff" stroke="#AEAEB2" strokeWidth={2} />
+          <text x={N[0]} y={N[1] + 59 + desce + 22 * k} textAnchor="middle" fontSize={16 * k} fontWeight={700} fill="#1D1D1F">soma {fmt(soma)}</text>
         </g>
       )}
     </g>
@@ -168,7 +172,7 @@ function RedeDaRelu({ g, peso, ox = 40, oy = 80 }: { g: Relu; peso?: number; ox?
 }
 
 /** O gráfico da ReLU: o que o neurônio passa para cada soma. */
-function PlanoDaRelu({ X0, X1, Y0, Y1, aqua, pontos, titulo = "o que o neurônio passa", zeroForte = false }: { X0: number; X1: number; Y0: number; Y1: number; aqua?: number; pontos?: PontoDaTurma[]; titulo?: string; zeroForte?: boolean }) {
+function PlanoDaRelu({ X0, X1, Y0, Y1, aqua, pontos, titulo = "o que o neurônio passa", zeroForte = false, k = 1 }: { X0: number; X1: number; Y0: number; Y1: number; aqua?: number; pontos?: PontoDaTurma[]; titulo?: string; zeroForte?: boolean; k?: number }) {
   const x = (s: number) => X0 + ((s + 2) / 4) * (X1 - X0);
   const y = (v: number) => Y1 - (v / 2) * (Y1 - Y0);
   const no = (s: number) => [x(Math.max(-2, Math.min(2, s))), y(Math.max(0, Math.min(2, s)))];
@@ -176,16 +180,16 @@ function PlanoDaRelu({ X0, X1, Y0, Y1, aqua, pontos, titulo = "o que o neurônio
     <g>
       <line x1={X0} y1={Y0} x2={X0} y2={Y1} {...EIXO} />
       <line x1={X0} y1={Y1} x2={X1} y2={Y1} {...EIXO} />
-      <text x={X0 - 14} y={Y0 - 14} fontSize={15} fontWeight={700} fill={CINZA}>{titulo}</text>
+      <text x={X0 - 14} y={Y0 - 14} fontSize={15 * k} fontWeight={700} fill={CINZA}>{titulo}</text>
       {[0, 1, 2].map((v) => (
-        <text key={v} x={X0 - 10} y={y(v) + 5} textAnchor="end" fontSize={14} fill={CINZA}>{v}</text>
+        <text key={v} x={X0 - 10} y={y(v) + 5} textAnchor="end" fontSize={14 * k} fill={CINZA}>{v}</text>
       ))}
       {[-2, -1, 0, 1, 2].map((s) => (
-        <text key={s} x={x(s)} y={Y1 + 26} textAnchor="middle" fontSize={s === 0 && zeroForte ? 15 : 14} fontWeight={s === 0 && zeroForte ? 700 : 400} fill={s === 0 && zeroForte ? "#1D1D1F" : CINZA}>
+        <text key={s} x={x(s)} y={Y1 + 26 * k} textAnchor="middle" fontSize={(s === 0 && zeroForte ? 15 : 14) * k} fontWeight={s === 0 && zeroForte ? 700 : 400} fill={s === 0 && zeroForte ? "#1D1D1F" : CINZA}>
           {sinal(s)}
         </text>
       ))}
-      <text x={X1} y={Y1 + 50} textAnchor="end" fontSize={14} fontWeight={700} fill={CINZA}>soma →</text>
+      <text x={X1} y={Y1 + 50 * k} textAnchor="end" fontSize={14 * k} fontWeight={700} fill={CINZA}>soma →</text>
       <polyline points={`${x(-2)},${y(0)} ${x(0)},${y(0)} ${x(2)},${y(2)}`} fill="none" stroke={CURVA} strokeWidth={5} strokeLinejoin="round" strokeLinecap="round" />
       {pontos &&
         [...pontos].sort((a, b) => Number(a.certo) - Number(b.certo)).map((pt, i) => {
@@ -197,7 +201,7 @@ function PlanoDaRelu({ X0, X1, Y0, Y1, aqua, pontos, titulo = "o que o neurônio
         return (
           <>
             <circle cx={cx} cy={cy} r={8} fill={TINTA} stroke="#fff" strokeWidth={2} />
-            <AquaNoPonto cx={cx} cy={cy} />
+            <AquaNoPonto cx={cx} cy={cy} p={4.5 * k} />
           </>
         );
       })()}
@@ -206,11 +210,20 @@ function PlanoDaRelu({ X0, X1, Y0, Y1, aqua, pontos, titulo = "o que o neurônio
 }
 
 /** B1 (projetor) e B2 (aluno): a rede pequena à esquerda e a ReLU à direita. */
-export function GraficoRelu({ g, peso }: { g: Relu; peso?: number }) {
+export function GraficoRelu({ g, peso, aluno = false }: { g: Relu; peso?: number; aluno?: boolean }) {
+  const aqua = peso === undefined ? undefined : somaDoArrasto(g, peso);
+  // no aluno a coluna tem ~650 px: a rede e o gráfico ficam juntos, sem o vazio entre eles, e os textos 1,3× maiores
+  if (aluno)
+    return (
+      <svg viewBox="0 30 900 400" className="h-auto w-full" role="img" aria-label="O verde e o vermelho entram no neurônio da ReLU; ao lado, o que o neurônio passa para cada soma">
+        <RedeDaRelu g={g} peso={peso} ox={-18} oy={70} k={1.3} />
+        <PlanoDaRelu X0={590} X1={880} Y0={90} Y1={340} aqua={aqua} k={1.3} />
+      </svg>
+    );
   return (
     <svg viewBox="0 0 1200 440" className="h-auto w-full" role="img" aria-label="O verde e o vermelho entram no neurônio da ReLU; ao lado, o que o neurônio passa para cada soma">
       <RedeDaRelu g={g} peso={peso} />
-      <PlanoDaRelu X0={720} X1={1140} Y0={70} Y1={360} aqua={peso === undefined ? undefined : somaDoArrasto(g, peso)} />
+      <PlanoDaRelu X0={720} X1={1140} Y0={70} Y1={360} aqua={aqua} />
     </svg>
   );
 }
@@ -278,7 +291,7 @@ export function ResponderArrastando({
   return (
     <div className="flex flex-col gap-5">
       <div className="rounded-[20px] border border-black/[.08] bg-[#F4F4F6] p-4">
-        {f.grafico.tipo === "sigmoide" ? <GraficoSigmoide aqua={valor} /> : <GraficoRelu g={f.grafico} peso={valor} />}
+        {f.grafico.tipo === "sigmoide" ? <GraficoSigmoide aqua={valor} aluno /> : <GraficoRelu g={f.grafico} peso={valor} aluno />}
       </div>
       {riscadas.length > 0 && (
         <ul className="flex flex-wrap gap-2">

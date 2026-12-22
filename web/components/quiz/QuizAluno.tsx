@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { AquaAnimada } from "@/components/aqua-animada";
 import { Aqua } from "@/components/mascote";
@@ -282,12 +281,17 @@ function Espera({ e }: { e: EstadoDoAluno }) {
 function Topo({ contador, assunto, restante, total }: { contador: string; assunto?: Assunto; restante?: number; total?: number }) {
   return (
     <header className="sticky top-0 z-10 bg-white">
-      <div className="flex h-16 items-center gap-3 px-6 lg:px-20">
+      <div className="flex h-16 items-center gap-3 px-6 lg:h-[70px] lg:px-20">
         <span className="font-bold tabular-nums">{contador}</span>
         {assunto && <ChipAssunto assunto={assunto} />}
-        {restante !== undefined && <span className={`ml-auto text-2xl font-bold tabular-nums ${restante <= 5 ? "text-[#E5736F]" : ""}`}>{restante} s</span>}
+        {/* no computador o tempo fica na barra em pé ao lado da Aqua (TempoDoLado); no celular, aqui */}
+        {restante !== undefined && <span className={`ml-auto text-2xl font-bold tabular-nums lg:hidden ${restante <= 5 ? "text-[#E5736F]" : ""}`}>{restante} s</span>}
       </div>
-      {restante !== undefined && total !== undefined && <BarraDeTempo restante={restante} total={total} />}
+      {restante !== undefined && total !== undefined && (
+        <div className="lg:hidden">
+          <BarraDeTempo restante={restante} total={total} />
+        </div>
+      )}
     </header>
   );
 }
@@ -324,7 +328,7 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
 
   const topo = <Topo contador={`${pt.indice + 1} de ${pt.perguntas}`} assunto={p.assunto} restante={restante} total={pt.tempo} />;
   const lado = (anim: Animacao, rotulo: string, extra: Partial<React.ComponentProps<typeof LadoDaAqua>> = {}) => (
-    <LadoDaAqua apelido={e.apelido} anim={anim} rotulo={rotulo} poderes={e.poderes} placa={e.placa} palco={dobro ? "dobro" : "normal"} sobre={dobro ? <DobroNaCabeca /> : undefined} {...extra} />
+    <LadoDaAqua apelido={e.apelido} anim={anim} rotulo={rotulo} poderes={e.poderes} placa={e.placa} palco={dobro ? "dobro" : "normal"} sobre={dobro ? <DobroNaCabeca /> : undefined} tempo={{ restante, total: pt.tempo }} {...extra} />
   );
 
   // J3 (e SV4: quem foi sorteado no "Sua vez!" e já teve a vez dele)
@@ -374,7 +378,8 @@ function NaPergunta({ e, onResponder }: { e: EstadoDoAluno; onResponder: (r: Res
       {dobro && <SeloLargo poder="dobro">{TEXTO_DO_DOBRO}</SeloLargo>}
       {seloDaVez && <SeloLargo poder="suavez">{seloDaVez}</SeloLargo>}
       {acabou && <p className="rounded-xl bg-[#FFF4E8] px-4 py-3 font-semibold text-[#CE6A1F]">O tempo acabou.</p>}
-      <Responder p={p} desligado={acabou} onResponder={onResponder} riscadas={riscadas} />
+      {/* key por pergunta: o campo de digitar começa vazio em cada pergunta (achado da Grace) */}
+      <Responder key={pt.indice} p={p} desligado={acabou} onResponder={onResponder} riscadas={riscadas} />
     </TelaDeJogo>
   );
 }
@@ -483,16 +488,15 @@ function Fim({ e, onSair }: { e: EstadoDoAluno; onSair: () => void }) {
 function Moldura({ children, apelido, contador }: { children: React.ReactNode; apelido?: string; contador?: string }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-black/[.06]">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2" aria-label="LearningThinking, início">
-            <Aqua unidade={4} />
-            <span className="hidden text-[15px] font-bold sm:inline">LearningThinking</span>
-          </Link>
-          {contador && <span className="font-bold">{contador}</span>}
-          {apelido && <span className="ml-auto text-[15px] font-semibold">{apelido}</span>}
-        </div>
-      </header>
+      {/* sem logo e sem nome no quiz (ADR-0042): o topo só existe quando tem o contador ou o apelido */}
+      {(contador || apelido) && (
+        <header className="border-b border-black/[.06]">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+            {contador && <span className="font-bold">{contador}</span>}
+            {apelido && <span className="ml-auto text-[15px] font-semibold">{apelido}</span>}
+          </div>
+        </header>
+      )}
       <main className="flex flex-1 flex-col">{children}</main>
     </div>
   );

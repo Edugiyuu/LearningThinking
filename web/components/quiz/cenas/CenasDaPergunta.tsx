@@ -51,11 +51,12 @@ function UmaCena({ roteiro, parado, topo, rodape, onProxima }: { roteiro: Roteir
         {texto.titulo}
       </h1>
       <p className="mt-2 min-h-[29px] text-2xl text-text-muted">{texto.subtitulo}</p>
-      <div className="mt-[41px] overflow-hidden rounded-[24px]">
+      {/* o palco (1280 × 440) encolhe com a altura da janela: a página nunca rola (ADR-0042) */}
+      <div className="mx-auto mt-[41px] w-full max-w-[calc((100dvh-370px)*2.909)] overflow-hidden rounded-[24px]">
         <Palco roteiro={roteiro} parado={parado} onTexto={mudarTexto} />
       </div>
       <div className="mt-auto flex items-center pt-8">
-        <p className="text-sm text-[#86868b]">{rodape}</p>
+        <p className="text-sm text-[#737378]">{rodape}</p>
         <button type="button" onClick={onProxima} className="ml-auto px-5 py-2 text-base font-bold text-aqua-ink hover:underline">
           Próxima → (espaço)
         </button>

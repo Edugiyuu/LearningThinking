@@ -255,3 +255,166 @@ O autor aprovou as telas da seção "REVISÃO 2026-12-19 · perguntas visuais" e
 - **ALUNO**, no fim da fileira "2 · Responder", depois da R2: A2 e B2. Cada nome começa com "ALUNO ·".
 
 **Agentes:** o Bento (testador no navegador) saiu. Entrou a Emily (`.claude/agents/emily.md`), motion designer e artista de UI/UX, que desenha e redesenha as telas no Figma e não mexe no código. Os revisores agora são o Toby, a Grace, o Miguel e o Benicio.
+
+## Palco 3D e fluidez da Aqua na tela do aluno (2026-12-21)
+
+O autor achou o palco da tela do aluno "um círculo mal feito" e pediu um cenário 3D, com a Aqua continuando 2D. Pediu também para rever as animações que parecem ter pouco fps. A referência de fluida é a `festa`.
+
+**Palco:** a Emily desenhou três propostas no Figma, na seção ALUNO, fileira "6 · Proposta: palco 3D (Emily)":
+- **P1 · 438:383, pedestal.** Um disco com espessura, luz de cima e sombra macia. É a recomendação dela: mesma caixa do palco de hoje, funciona com 120 px e parece chão firme para a queda da festa.
+- **P2 · 438:477, arena em perspectiva.** As linhas do chão vão até um ponto de fuga, com uma poça de luz. O piso vira o fundo do lado da Aqua.
+- **P3 · 438:571, ilha flutuante low-poly.** É a mais bonita parada, mas o espaço é curto e tem detalhe demais.
+- No Dobro, o P1 e o P3 ficam laranja inteiros; no P2, só a marca do chão. No holofote, o palco some, como hoje.
+- **Falta o autor escolher.** Todos os tons saem da cor do aluno, então vai precisar de uma função `escurecer` ao lado de `clarear`.
+
+**Fluidez:** o Toby revisou os quadros, e a regra ficou em `docs/04-design-system.md` §3. Da mais travada para a menos:
+1. a aba da Aqua no lab (respirar com 2 desenhos e alegria subindo 2 px de uma vez);
+2. `aluno_triste` (3,4 trocas/s);
+3. `aluno_espera`;
+4. `aluno_olha` (6,3 trocas/s);
+5. `empurra_acena` (o bracinho pula 2–3 px);
+6. `aluno_ganhou`, que está quase fluida.
+
+A receita de cada uma (os desenhos do meio e os passos de 1 px com ease) está na revisão do Toby. Os desenhos novos vão primeiro para o Figma ("Aqua · quadros da animação").
+
+**Decisão do autor: a ilha P3.** Ela já está no código: `IlhaFlutuante` em `web/components/quiz/LadoDaAqua.tsx`, no lugar das duas elipses.
+- Os tons vêm de `clarear` e `escurecer` (`web/components/quiz/comum.tsx`), com os mesmos fatores medidos no Figma.
+- No Dobro, a ilha inteira usa o laranja `#CE6A1F`. No holofote, ela some.
+- A ponta da ilha passa uns 9% da caixa da Aqua para baixo. Por isso a caixa ganhou uma margem embaixo, que deixa o respiro do Figma até a placa.
+
+**A Aqua parada mexia os bracinhos (Toby).** O autor reclamou que, parada, ela "fica movendo os braços pra cima e pra baixo, ninguém faz isso parado".
+- O movimento vem de uma onda (senoide) no script `web/scripts/animar-aqua-quiz.py`, aplicada a `aluno_olha` e `aluno_espera`. Essas duas animações nunca foram desenhadas no Figma.
+- Também não têm quadros no Figma: `aluno_triste`, `aluno_ganhou` e o `respirar` do lab.
+- A Emily está desenhando a parada nova na seção ALUNO, fileira 7: os bracinhos ficam parados, e ela respira, pisca, olha para os lados e troca o peso de pé. Os quadros vão para o código só depois da aprovação.
+
+
+**Propostas da Emily (2026-12-21), esperando aprovação:**
+- **Fileira 7, a Aqua parada sem bracinho:**
+  - `aluno_olha`: A1–A18, 440:748…935, um laço de 156 quadros;
+  - `aluno_espera`: B1–B17, 440:946…1122, um laço de 150 quadros.
+  
+  Ela respira (só o topo e os olhos descem 1 px), pisca, olha para os lados e troca o peso de pé com um amassar curto. Os bracinhos ficam parados e só descem 1 px nesse amassar. A tabela dos desenhos e as sequências estão no relatório da Emily, e vão para `scripts/animar-aqua-quiz.py` e `quadros.ts` quando forem aprovadas.
+- **Fileira 8, o tempo sem a barra no topo** (o autor quer o aluno focado na pergunta):
+  - **T1 (440:1136):** um anel pequeno na placa da Aqua. Nos últimos 5 s fica vermelho e pulsa uma vez por segundo (440:1230).
+  - **T2 (440:1324):** uma barra em pé só no lado da Aqua. Nos últimos 5 s fica vermelha e mostra o número (440:1418).
+  - **T3 (440:1512):** o número pequeno e cinza no canto. Nos últimos 5 s fica grande e vermelho, e cinco pontinhos se apagam (440:1606).
+- **Para o autor decidir:**
+  - qual tempo usar (T1, T2 ou T3);
+  - se o número aparece antes dos últimos 5 s;
+  - se a espera da sala também usa a Aqua parada nova;
+  - se a troca de peso alterna o lado a cada volta.
+
+## Diferenças entre o site e o Figma no quiz (Grace, 2026-12-21)
+
+O autor viu no projetor a logo e o nome "LearningThinking", que o Figma não tem, e uma barra de rolagem lateral. A Grace comparou os quadros um a um.
+
+- **Logo:** o `Topo` de `QuizProfessor.tsx` (≈147–150) põe a Aqua e o nome em todas as telas do professor. O Figma não é igual entre os quadros:
+  - P3b não tem nada;
+  - P3a, S1, R1 e P3s têm só o nome;
+  - P2 e P4 têm os dois.
+  
+  O autor quer sem. Então, além do código, o Figma precisa ficar igual em todos os quadros.
+- **Barra de rolagem:** as telas usam `min-h-dvh`, e o desenho da rede ocupa a largura toda (1078 × 479 contra 852 × 343 no Figma). A pergunta de digitar chega a 846 px de altura: rola em 1366 × 768 e em 1536 × 730. A tela de criar sala (P1) rola até em 1440 × 900, porque o texto da roleta desce para uma linha só dele.
+- **Zoom de 90% (decisão pendente):** `globals.css` aplica `zoom: 0.9` no quiz (ADR-0034), mas o Figma desenha em 1440 a 100%. É a causa da maioria das diferenças de tamanho. Ou o quadro passa a valer para a tela em 90%, ou o zoom sai.
+- **Outras diferenças:**
+  - as alternativas do P3: letra num quadrado preto (no Figma é círculo teal) e cartões esticados até o rodapé;
+  - título 40 px semibold (no Figma, 44 bold);
+  - rodapé menor;
+  - "digite o número do Saída" (o certo é "a soma da Saída");
+  - a sala de espera P2 sem a Aqua, sem o aviso, sem "entrou agora" e sem "+N alunos";
+  - a aba do quiz P0 alinhada à esquerda;
+  - o P1 sem o topo do site;
+  - a contagem 90 px mais baixa;
+  - D1/D2 sem o menu e sem as notas.
+- **Onde o Figma é que está desatualizado:**
+  - o botão de som (ADR-0035);
+  - a ilha P3 nas telas J;
+  - o fundo aqua `#E6F8FA`, quando o token é `#E8FAFB`;
+  - o código da sala em fonte mono no site, que segue o design system.
+- **Contraste:** o cinza `#86868B` em texto de 13 px dá 3,6:1. Fica abaixo de 4,5:1 no site e no Figma.
+
+## Projetor igual ao Figma e o tempo novo (2026-12-21)
+
+Decisões do autor depois do relatório da Grace. Os detalhes estão na [ADR-0042](adr/0042-quiz-em-tamanho-real-igual-ao-figma.md).
+
+**Feito no código:**
+- Saiu o zoom de 90%.
+- Saíram a logo e o nome do topo do projetor.
+- Título, alternativas e rodapé ficaram com as medidas do Figma.
+- O rodapé agora diz "digite a soma da Saída"; o aluno vê "a soma da Saída", com maiúscula.
+- A sala de espera P2 ganhou a Aqua, a legenda, as 6 colunas, "entrou agora", "+N alunos" e o aviso do ×.
+- A página inicial P0 e a tela de criar sala P1 ficaram iguais ao Figma: entraram as 6 caixas do código (`CaixasDoCodigo.tsx`) e o topo do site no P1.
+- O cinza `text-subtle` mudou para #737378.
+- Com 1366 × 768, nenhuma pergunta rola. A tela de resultado do forward pass ainda passou da altura uma vez: falta conferir.
+
+**Feito no Figma:**
+- A logo e o nome saíram de todos os quadros do HOST, e o "Som: ligado" entrou em todos.
+- A ilha entrou nas telas J1 a J8 e R2.
+- O cinza foi trocado em 30 textos. Faltaram os textos dentro de grupos (S1, R1, E1…), H1, H2, P0, P1 e as mini-redes.
+
+**O tempo, propostas da Emily que o autor pediu:**
+- **HOST, 441:1724 (normal) e 441:1778 (últimos 5 s):**
+  - topo de 88 px, alinhado com o conteúdo (x de 120 a 1320);
+  - à direita, "X de Y responderam", o tempo "14 s" cinza e o "Som";
+  - saem o anel e a barra cinza das respostas;
+  - nos últimos 5 s, o número cresce para 44 px em vermelho #E5736F e cinco pontinhos se apagam, um por segundo.
+- **ALUNO, 442:1891 e 442:1984:**
+  - a barra em pé ao lado da Aqua, sem número, com a ilha;
+  - nos últimos 5 s, a barra fica vermelha, o número aparece grande e os cinco pontinhos em coluna se apagam.
+- **Para o autor decidir:**
+  - se o "Som" fica no topo ou vai para o rodapé;
+  - se a barra cinza das respostas pode sair;
+  - "4" ou "4 s" no aluno;
+  - se as fileiras novas ficam ao lado, porque embaixo não havia espaço livre.
+
+**O tempo novo já está no código (2026-12-21):** `web/components/quiz/Tempo.tsx`.
+- **`TempoDoTopo`, no projetor:**
+  - o topo tem 88 px;
+  - "X de Y responderam" aparece sem a barra cinza (decisão da Emily);
+  - o número fica cinza com 28 px;
+  - aos 5 s, ele cresce para 44 px em vermelho (`back.out(1.4)`, 0,35 s);
+  - os cinco pontinhos entram (`power2.out`, com stagger de 0,04) e se apagam um por segundo (`power1.in`, 0,2 s).
+  - O botão de som fica no topo (decisão da Emily: no rodapé, um clique errado encerra a pergunta).
+- **`TempoDoLado`, no aluno:**
+  - a barra em pé de 8 px na beira do lado da Aqua desce sem acelerar (`ease: "none"`, um tween por segundo até o segundo seguinte);
+  - nos últimos 5 s, a barra fica vermelha (0,3 s), e o número sem "s" cresce até 48 px com os pontinhos em coluna, ao lado da placa;
+  - no celular continuam o número e a barra fina no topo.
+- **Figma:** a Emily organizou o arquivo.
+  - Saíram as propostas antigas: os palcos P1, P2 e P3 e os tempos T1, T2 e T3.
+  - A Aqua parada (A1–A18 e B1–B17) foi para a seção de animações 307:2 (442:2367 e 442:2368).
+  - Os quadros de tempo foram para HOST, na fileira 1 (441:1724 e 441:1778), e para ALUNO, na fileira 2 (442:1891 e 442:1984).
+- **Falta:**
+  - ver o tempo andando no navegador: no teste, o painel não desenhava quadros;
+  - passar o tempo novo para as outras telas de pergunta no Figma;
+  - decidir o "(a aprovar)" que ainda está nos nomes de P3v, P3u, P3t e do pódio K1–K4.
+
+**Aprovações do autor (2026-12-21):**
+- **Nomes:** os quadros P3v, P3u e P3t e o pódio K1 a K4 perdem o "(a aprovar)" no Figma.
+- **Tempo novo em todas as telas:** o tempo novo vai para todas as telas de pergunta no Figma.
+  - No projetor, o número fica no topo, sem a barra cinza.
+  - No aluno, uma barra em pé fica ao lado da Aqua.
+  - Os modelos são os quadros 441:1724 e 441:1778 (projetor) e 442:1891 e 442:1984 (aluno).
+- **Rodapé:** "No computador: …", em 15 px, já está nos 17 quadros de pergunta do projetor.
+
+**O arrastar do aluno maior (2026-12-21):** no A2 e no B2, o gráfico era o do projetor espremido numa coluna de ~650 px. A rede e os textos ficavam com 7 a 11 px. O autor pediu: "faz agora arruma isso pfv". Agora, só na tela do aluno (`aluno` em `GraficoRelu` e `GraficoSigmoide`, `Arrastar.tsx`):
+- **ReLU:** a rede e o gráfico ficam juntos, sem o vazio do meio, e os textos e os círculos ficam 1,3× maiores.
+- **Sigmoide:** o recorte é justo, sem a margem vazia, e os textos ficam 1,25× maiores.
+- Na tela, os textos ficam entre 13 e 19 px.
+- O projetor (A1 e B1) não mudou.
+
+**Teste da Grace de ponta a ponta (2026-12-21).** O que já foi corrigido:
+1. O campo de digitar herdava a resposta da pergunta anterior, e um Enter mandava a resposta velha. Agora o `Responder` tem `key` por pergunta e o campo começa vazio.
+2. Nas perguntas com rede e alternativas, a tela agora segue o V5: a rede fica com ~900 px e as alternativas numa coluna estreita, com texto de 18 a 24 px.
+3. O B1 (ReLU de arrastar, no projetor) perdeu o cartão lateral "No seu computador…", e o gráfico ocupa o espaço que sobra.
+4. O lado da Aqua no aluno encolhe com a altura (`100dvh-400px`), e a tela do aluno não rola mais em janelas de 730 px.
+5. O cartão "Por que …?" do resultado do arrastar encolhe com a altura, e a frase não sai mais do cartão.
+6. O `laboratorio.css` redefinia `--text-subtle` como #86868B no `:root`, e isso vazava para o quiz. Ele passou para #737378, e os #86868B fixos do quiz também.
+
+**Ficam para depois:**
+- Diferenças com o Figma nos detalhes:
+  - S1, R1 e E1 começam mais alto que no Figma;
+  - D1, D2 e D6 têm textos e tamanhos diferentes;
+  - o P2 e o pódio têm pesos de fonte e espaços diferentes.
+- O T1 no Figma ainda usa margem de 40 px.
+- Textos das contas para o Miguel revisar: negativos sem parênteses, e a frase repetida no backward pass.
+- O anel de foco duplo no campo de digitar.

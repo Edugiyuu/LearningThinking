@@ -46,14 +46,19 @@ export function VisualDaPergunta({ p, projetado = false }: { p: Pergunta; projet
   );
 }
 
+/** O rótulo da conta no meio de uma frase: "Soma da Saída" vira "a soma da Saída" (o nome da camada fica com maiúscula). */
+export function oQueDigitar(rotulo: string): string {
+  const r = rotulo.charAt(0).toLowerCase() + rotulo.slice(1);
+  return rotulo.startsWith("Soma") ? `a ${r}` : r;
+}
+
 /** A frase curta da tela do aluno: o que ele faz aqui (a pergunta inteira está no projetor). */
 export function oQueResponder(p: Pergunta): string {
   const f = p.forma;
   if (f.tipo === "linha") return `A linha ${nomeLinha(f.linha)} deve…`;
   if (f.tipo === "alternativas") return ""; // as letras dos botões já dizem tudo
   if (f.tipo === "arrastar") return ""; // o título da pergunta já está no gráfico do aluno
-  const r = f.rotulo.startsWith("Soma") ? `a ${f.rotulo.toLowerCase()}` : f.rotulo.charAt(0).toLowerCase() + f.rotulo.slice(1);
-  return `Digite ${r}`;
+  return `Digite ${oQueDigitar(f.rotulo)}`;
 }
 
 const DIRECOES: Direcao[] = ["sobe", "desce", "nao-muda"];

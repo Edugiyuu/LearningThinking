@@ -51,7 +51,7 @@ function Titulos() {
       {TITULOS.map((t) => (
         <g key={t.texto}>
           <text x={t.x} y={t.y} fontSize={17} fontWeight={700} fill="#1D1D1F">{t.texto}</text>
-          {t.sub && <text x={t.x} y={t.y + 20} fontSize={13} fill="#86868B">{t.sub}</text>}
+          {t.sub && <text x={t.x} y={t.y + 20} fontSize={13} fill="#737378">{t.sub}</text>}
         </g>
       ))}
     </g>
@@ -131,7 +131,7 @@ export function RedeDesenho({ desenho: d, linhaDaPergunta, className = "" }: { d
 
         {/* a cor que entra */}
         <rect x={62} y={192} width={40} height={40} rx={10} fill={d.cor} stroke="#00000014" />
-        <text x={82} y={256} fontFamily="var(--font-inter)" fontSize={12} fill="#86868B" textAnchor="middle">a cor</text>
+        <text x={82} y={256} fontFamily="var(--font-inter)" fontSize={12} fill="#737378" textAnchor="middle">a cor</text>
 
         {/* os neurônios */}
         <g fontFamily="var(--font-inter)" textAnchor="middle">
@@ -153,7 +153,7 @@ export function RedeDesenho({ desenho: d, linhaDaPergunta, className = "" }: { d
               <g key={n} data-destaque={destacado(n) ? "sim" : undefined}>
                 <circle cx={p.x} cy={p.y} r={32} fill={alvo ? "#E6F8FA" : off ? "#F2F2F4" : "#FFFFFF"} stroke={alvo ? TEAL : off ? "#AEAEB2" : "#1D1D1F"} strokeWidth={alvo ? 3 : 2} strokeDasharray={alvo ? "6 5" : undefined} />
                 <text x={p.x} y={p.y + 6} fontSize={alvo ? 22 : 16} fontWeight={700} fill={alvo ? TEAL : off ? "#8E8E93" : "#1D1D1F"}>{texto(n)}</text>
-                <text x={p.x} y={p.y + 52} fontSize={12} fill="#86868B">{nomeNeuronio(n)}</text>
+                <text x={p.x} y={p.y + 52} fontSize={12} fill="#737378">{nomeNeuronio(n)}</text>
               </g>
             );
           })}
@@ -236,7 +236,7 @@ export function MiniRede({ neuronio, linha, className = "" }: { neuronio?: Neuro
                   strokeDasharray={alvo ? "8 6" : undefined}
                 />
                 {alvo && <text x={p.x} y={p.y + 9} fontSize={28} fontWeight={700} fill={TEAL}>?</text>}
-                {n !== "s" && <text x={p.x} y={p.y + r + 20} fontSize={13} fill="#86868B">{nomeNeuronio(n)}</text>}
+                {n !== "s" && <text x={p.x} y={p.y + r + 20} fontSize={13} fill="#737378">{nomeNeuronio(n)}</text>}
                 {alvo && (
                   <text x={p.x} y={p.y + r + (n === "s" ? 30 : 42)} fontSize={16} fontWeight={700} fill={TEAL}>
                     a sua resposta entra aqui
