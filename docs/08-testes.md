@@ -62,7 +62,8 @@ web/lib/
 ├─ rede.test.ts        # limitarPeso, formatar
 ├─ backward.test.ts    # a culpa voltando, pesoSalvo, sinalDaMudanca, formatarCulpa
 ├─ foco.test.ts        # conta armada do Modo Foco, quadro, mapa da rede
-└─ treino.test.ts      # corParaEntradas, forward, gradiente, treino
+├─ treino.test.ts      # corParaEntradas, forward, gradiente, treino
+└─ tutoriais.test.ts   # a trilha, os testes de cada tutorial, o progresso salvo, os números das telas
 ```
 
 Um arquivo novo é só `lib/<nome>.test.ts` — o `testMatch` do [jest.config.mjs](../web/jest.config.mjs) acha sozinho. Nada para registrar em lugar nenhum.

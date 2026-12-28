@@ -87,3 +87,19 @@ body {
     padding: 0;
   }
 }
+
+/* O controle dos tutoriais (ADR-0044) é invisível por cima do desenho: a bolinha dele tem o tamanho
+   da bolinha desenhada (24 de 860), para o arrasto cair no lugar certo em qualquer largura. */
+.controle-do-palco {
+  appearance: none;
+}
+.controle-do-palco::-webkit-slider-thumb {
+  appearance: none;
+  width: 2.79cqw;
+  height: 40px;
+}
+.controle-do-palco::-moz-range-thumb {
+  width: 2.79cqw;
+  height: 40px;
+  border: 0;
+}
