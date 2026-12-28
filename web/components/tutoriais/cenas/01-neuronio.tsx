@@ -67,23 +67,20 @@ const passo1 = cena(
       "três sinais",
       "Três sinais chegam a um neurônio do seu cérebro.",
       { d: [0, 0, 0], o: [1, 1, 1], luz: 0, sai: 0, os: 0, ot: 0, total: "forte", on: [1, 0, 0] },
-      1.6,
     ],
-    ["recebe", "Ele recebe os três.", { d: [1, 1, 1], o: [1, 1, 1], luz: 0, sai: 0, os: 0, ot: 0, total: "forte", on: [1, 0, 0] }, 1, 1.1],
-    ["junta", "E junta tudo num só. O total é forte.", { d: [1, 1, 1], o: [0, 0, 0], luz: 0.75, sai: 0, os: 0, ot: 1, total: "forte", on: [0, 1, 0] }, 1.8],
+    ["recebe", "Ele recebe os três.", { d: [1, 1, 1], o: [1, 1, 1], luz: 0, sai: 0, os: 0, ot: 0, total: "forte", on: [1, 0, 0] }, 1.1],
+    ["junta", "E junta tudo num só. O total é forte.", { d: [1, 1, 1], o: [0, 0, 0], luz: 0.75, sai: 0, os: 0, ot: 1, total: "forte", on: [0, 1, 0] }],
     [
       "passa adiante",
       "Total forte: ele passa um sinal adiante.",
       { d: [0, 0, 0], o: [0, 0, 0], luz: 0.3, sai: 1, os: 1, ot: 1, total: "forte", on: [0, 0, 1] },
-      1.8,
       1.2,
     ],
-    ["só um sinal", "E se chegar só um sinal?", { novo: true, d: [0, 0, 0], o: [0, 1, 0], luz: 0, sai: 1, os: 0, ot: 0, total: "forte", on: [1, 0, 0] }, 1.6],
+    ["só um sinal", "E se chegar só um sinal?", { novo: true, d: [0, 0, 0], o: [0, 1, 0], luz: 0, sai: 1, os: 0, ot: 0, total: "forte", on: [1, 0, 0] }],
     [
       "total fraco",
       "O total fica fraco, e ele não passa nada adiante.",
       { d: [1, 1, 1], o: [0, 0, 0], luz: 0.2, sai: 0, os: 0, ot: 1, total: "fraco", on: [0, 1, 0] },
-      2.4,
       1.1,
     ],
     [
@@ -118,11 +115,11 @@ const passo2 = cena(
     );
   },
   [
-    ["o do cérebro", "Este é o neurônio do cérebro: recebe, junta e passa adiante.", { b: 1, p: 0, o: 0, luz: 0, sai: 0, os: 0, on: [1, 1, 1] }, 2],
-    ["o da IA", "A IA copiou a ideia: bolinhas e linhas no lugar da célula.", { b: 0, p: 0, o: 0, luz: 0, sai: 0, os: 0, on: [0, 0, 0] }, 1.6, 1],
-    ["recebe", "Ele recebe números...", { b: 0, p: 0, o: 1, luz: 0, sai: 0, os: 0, on: [1, 0, 0] }, 1, 0.5],
-    ["junta", "...junta tudo numa conta...", { b: 0, p: 1, o: 0.6, luz: 1, sai: 0, os: 0, on: [0, 1, 0] }, 1.2, 1.1],
-    ["passa adiante", "...e passa um número adiante.", { b: 0, p: 1, o: 0, luz: 0.3, sai: 1, os: 1, on: [0, 0, 1] }, 1.6, 1.1],
+    ["o do cérebro", "Este é o neurônio do cérebro: recebe, junta e passa adiante.", { b: 1, p: 0, o: 0, luz: 0, sai: 0, os: 0, on: [1, 1, 1] }],
+    ["o da IA", "A IA copiou a ideia: bolinhas e linhas no lugar da célula.", { b: 0, p: 0, o: 0, luz: 0, sai: 0, os: 0, on: [0, 0, 0] }, 1],
+    ["recebe", "Ele recebe números...", { b: 0, p: 0, o: 1, luz: 0, sai: 0, os: 0, on: [1, 0, 0] }, 0.5],
+    ["junta", "...junta tudo numa conta...", { b: 0, p: 1, o: 0.6, luz: 1, sai: 0, os: 0, on: [0, 1, 0] }, 1.1],
+    ["passa adiante", "...e passa um número adiante.", { b: 0, p: 1, o: 0, luz: 0.3, sai: 1, os: 1, on: [0, 0, 1] }, 1.1],
     [
       "resumo",
       "O **neurônio artificial** faz as mesmas três etapas, só que com números.",

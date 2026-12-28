@@ -94,10 +94,10 @@ const passo1 = cena(
     { z: 1.35, cor: "#FFB380", nome: "laranja claro" },
   ]),
   [
-    ["antes", "Depois da soma vem uma regra. Embaixo fica a soma; a altura da linha é o que passa.", { k: [0, -1, -1] }, 2.6],
-    ["laranja", "O laranja somou 2,28. É positivo: passa 2,28.", { k: [1, -1, -1] }, 2.2, 1.3],
-    ["rosa", "O rosa somou 0,80. Passa 0,80.", { k: [1, 1, -1] }, 2, 1.1],
-    ["laranja claro", "O laranja claro somou 1,35. Passa 1,35.", { k: [1, 1, 1] }, 2, 1.1],
+    ["antes", "Depois da soma vem uma regra. Embaixo fica a soma; a altura da linha é o que passa.", { k: [0, -1, -1] }],
+    ["laranja", "O laranja somou 2,28. É positivo: passa 2,28.", { k: [1, -1, -1] }, 1.3],
+    ["rosa", "O rosa somou 0,80. Passa 0,80.", { k: [1, 1, -1] }, 1.1],
+    ["laranja claro", "O laranja claro somou 1,35. Passa 1,35.", { k: [1, 1, 1] }, 1.1],
     ["resumo", "Depois da soma vem uma regra: a **ReLU**. Se a soma é positiva, ela passa igual e o neurônio acende.", { k: [1, 1, 1] }],
   ],
 );
@@ -109,10 +109,10 @@ const passo2 = cena(
     { z: -0.375, cor: "#87CEEB", nome: "azul claro", dy: 168 },
   ]),
   [
-    ["antes", "Mesma regra, agora com somas negativas.", { k: [0, -1, -1] }, 1.4],
-    ["azul", "O azul somou −1,75. Passa 0.", { k: [1, -1, -1] }, 2, 1.3],
-    ["outro azul", "Outro azul somou −1,06. Também passa 0.", { k: [1, 1, -1] }, 2, 1.1],
-    ["azul claro", "Este ficou quase no zero: −0,38. Passa 0 do mesmo jeito.", { k: [1, 1, 1] }, 2.4, 1.1],
+    ["antes", "Mesma regra, agora com somas negativas.", { k: [0, -1, -1] }],
+    ["azul", "O azul somou −1,75. Passa 0.", { k: [1, -1, -1] }, 1.3],
+    ["outro azul", "Outro azul somou −1,06. Também passa 0.", { k: [1, 1, -1] }, 1.1],
+    ["azul claro", "Este ficou quase no zero: −0,38. Passa 0 do mesmo jeito.", { k: [1, 1, 1] }, 1.1],
     ["resumo", "Se a soma é negativa, passa 0. O neurônio fica apagado.", { k: [1, 1, 1] }],
   ],
 );

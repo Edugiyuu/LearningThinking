@@ -234,13 +234,12 @@ O site tem os 11 tutoriais, a lista em três grupos e a história.
 
 - **Como a cena funciona:** cada passo animado é uma lista de quadros. O quadro tem um **estado** (números) e uma função desenha o palco a partir dele. O GSAP é só o relógio: leva os números de um quadro ao outro, e o desenho acompanha. Assim, os meios do caminho são os mesmos que geraram os GIFs.
 - **Onde está:** as cenas em `web/components/tutoriais/cenas/` (um arquivo por tutorial), as peças de desenho em `desenho.tsx` e `pecas.tsx`, o tocador em `PalcoDoPasso.tsx`. A lista e os testes ficam em `web/lib/tutoriais.ts`.
-- **Conferido:** 478 imagens (os quadros, dois meios de caminho entre eles, os passos parados e os testes) comparadas pixel a pixel com os SVGs que geraram o Figma. Só sobraram diferenças no desenho de letras (→ e ≈). Os tempos dos quadros são iguais.
+- **Conferido:** 478 imagens (os quadros, dois meios de caminho entre eles, os passos parados e os testes) comparadas pixel a pixel com os SVGs que geraram o Figma. Só sobraram diferenças no desenho de letras (→ e ≈). As durações dos movimentos são iguais.
 
 ### O que o Figma não tinha e foi escrito agora (falta o autor revisar)
 
 - **O retorno de cada resposta do teste** e o "Agora no laboratório" dos outros 10 tutoriais. O modelo é o 04. O retorno de quem erra não entrega a certa.
 - **"Para quem quiser" aberto** (09.2 e 11.2), com os textos desta ADR.
-- **"Continuar"** no botão, quando a animação está pausada.
 - **07.3 e 11.3:** o rótulo muda de lado quando a bolinha chega perto da borda ou da fórmula.
 - **Celular:** a mesma tela em uma coluna. O texto do palco fica pequeno (cerca de 7 px), e falta um desenho próprio.
 
@@ -250,7 +249,18 @@ O site tem os 11 tutoriais, a lista em três grupos e a história.
 - **Endereços antigos** levam ao tutorial novo: `pesos` → `peso`, `camadas-e-fios` → `camada`, `como-a-rede-aprende` → `erro`.
 - **Progresso:** quem concluiu um tutorial antigo fica com os equivalentes concluídos (o 01 antigo vale do 01 ao 05; o 05 antigo, do 08 ao 11). O passo do meio não é aproveitado.
 - **Saíram da lista** os cartões "Também feitos com redes neurais" (Busca por significado e RAG), que não estão no quadro do Figma.
-- **"Menos movimento"** no sistema: aparece direto o último quadro, e "Ver de novo" toca a animação.
+- **"Menos movimento"** no sistema: cada parte aparece já pronta, sem o movimento.
+
+## Revisão 6 (2026-12-28): o aluno manda no ritmo
+
+O autor testou o site: "eu meio que sou obrigado a esperar a animação acontecer". O passo 03.1 levava 23 s e o 10.4, uns 50 s, quase tudo espera para ler. Das três saídas (no clique; toca sozinha com atalho; só mais rápida), ele escolheu **no clique**.
+
+- **Cada clique em Próximo (ou →) mostra uma parte** da cena, e ela para. Uma parte é uma frase: quadros seguidos com a mesma frase tocam juntos (a volta das cores no 11.1 é um clique).
+- **Clicar no meio do movimento** leva ao fim daquela parte, sem pular nada.
+- **Anterior (ou ←)** volta uma parte. No começo do passo, volta ao fim do passo anterior.
+- **O traço do passo**, em cima, enche a cada parte: mostra quanto falta.
+- **"Ver de novo"** só aparece no fim e volta à primeira parte. **"Pausar" saiu**, e a regra de 0,3 s por palavra (Revisão 3) deixou de valer.
+- Os desenhos são os mesmos. Os quadros do Figma ainda mostram o botão "Pausar".
 
 ## Consequências
 

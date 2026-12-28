@@ -24,11 +24,9 @@ export function misturar<T>(a: T, b: T, f: number): T {
 }
 
 /**
- * Quantos segundos o quadro fica parado: 0,3 s por palavra + 0,6 s, para dar tempo de ler, ou o
- * mínimo da cena. Se a frase não mudou, o aluno já leu: vale o mínimo. Um mínimo negativo é um tempo fixo.
+ * As partes de um passo: cada clique em Próximo mostra uma. Quadros seguidos com a mesma frase são
+ * uma parte só e tocam juntos. Devolve o quadro em que cada parte termina.
  */
-export function tempoDeLeitura(frase: string, anterior: string | undefined, minimo: number): number {
-  if (minimo < 0) return -minimo;
-  if (frase === anterior) return minimo;
-  return Math.max(minimo, Number((0.3 * frase.split(" ").length + 0.6).toFixed(1)));
+export function fimDasPartes(frases: string[]): number[] {
+  return frases.flatMap((f, i) => (f === frases[i + 1] ? [] : [i]));
 }

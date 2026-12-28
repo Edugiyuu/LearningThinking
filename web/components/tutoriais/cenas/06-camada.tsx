@@ -87,12 +87,12 @@ const passo1 = cena(
     );
   },
   [
-    ["azul entra", "Entrou um azul. Os dois neurônios olham a mesma cor.", { x: [0, 0.5, 1], nome: "azul", q: 0, o: 1, s: 0 }, 1.6],
-    ["azul chega", "Em cada linha, o número é multiplicado pelo peso dela.", { x: [0, 0.5, 1], nome: "azul", q: 0.5, o: 1, s: 0 }, 1.4, 0.9],
-    ["azul, resultado", "O detector de azul acende com 1,75. O de laranja fica em 0.", { x: [0, 0.5, 1], nome: "azul", q: 1, o: 0, s: 1 }, 2.6, 0.5],
-    ["laranja entra", "Agora um laranja, nos mesmos neurônios.", { novo: true, x: [1, 0.55, 0], nome: "laranja", q: 0, o: 0, s: 0 }, 1.4],
-    ["laranja chega", "Os pesos não mudaram. Só a cor.", { x: [1, 0.55, 0], nome: "laranja", q: 0.5, o: 1, s: 0 }, 1.4, 0.9],
-    ["laranja, resultado", "Virou: acende o detector de laranja, com 2,28.", { x: [1, 0.55, 0], nome: "laranja", q: 1, o: 0, s: 1 }, 2.6, 0.5],
+    ["azul entra", "Entrou um azul. Os dois neurônios olham a mesma cor.", { x: [0, 0.5, 1], nome: "azul", q: 0, o: 1, s: 0 }],
+    ["azul chega", "Em cada linha, o número é multiplicado pelo peso dela.", { x: [0, 0.5, 1], nome: "azul", q: 0.5, o: 1, s: 0 }, 0.9],
+    ["azul, resultado", "O detector de azul acende com 1,75. O de laranja fica em 0.", { x: [0, 0.5, 1], nome: "azul", q: 1, o: 0, s: 1 }, 0.5],
+    ["laranja entra", "Agora um laranja, nos mesmos neurônios.", { novo: true, x: [1, 0.55, 0], nome: "laranja", q: 0, o: 0, s: 0 }],
+    ["laranja chega", "Os pesos não mudaram. Só a cor.", { x: [1, 0.55, 0], nome: "laranja", q: 0.5, o: 1, s: 0 }, 0.9],
+    ["laranja, resultado", "Virou: acende o detector de laranja, com 2,28.", { x: [1, 0.55, 0], nome: "laranja", q: 1, o: 0, s: 1 }, 0.5],
     [
       "resumo",
       "Uma **camada** é um grupo de neurônios que olham a mesma entrada, cada um com os seus pesos.",
@@ -146,10 +146,10 @@ const passo2 = cena(
       ),
     ),
   [
-    ["sem linhas", "Três números de um lado, dois neurônios do outro. Falta ligar.", { n: [0, 0, 0], c: 0 }, 1.8],
-    ["vermelho", "O vermelho vai para os dois neurônios.", { n: [1, 0, 0], c: 2 }, 1.6, 1.1],
-    ["verde", "O verde também vai para os dois.", { n: [1, 1, 0], c: 4 }, 1.6, 1.1],
-    ["azul", "E o azul também. Ninguém fica de fora.", { n: [1, 1, 1], c: 6 }, 1.8, 1.1],
+    ["sem linhas", "Três números de um lado, dois neurônios do outro. Falta ligar.", { n: [0, 0, 0], c: 0 }],
+    ["vermelho", "O vermelho vai para os dois neurônios.", { n: [1, 0, 0], c: 2 }, 1.1],
+    ["verde", "O verde também vai para os dois.", { n: [1, 1, 0], c: 4 }, 1.1],
+    ["azul", "E o azul também. Ninguém fica de fora.", { n: [1, 1, 1], c: 6 }, 1.1],
     ["resumo", "Cada número da entrada vai para cada neurônio. São 3 × 2 = 6 linhas, cada uma com o seu peso.", { n: [1, 1, 1], c: 6 }],
   ],
 );
@@ -189,10 +189,10 @@ const passo3 = cena(
       ),
     ),
   [
-    ["blocos soltos", "No laboratório, você liga os blocos com fios.", { f: [0, 0, 0] }, 1.6],
-    ["primeiro fio", "Um fio da Entrada até a Camada 1 já cria as 6 linhas.", { f: [1, 0, 0] }, 2.4, 1],
-    ["segundo fio", "Da Camada 1 até a Camada 2: 2 neurônios × 1 neurônio, 2 linhas.", { f: [1, 1, 0] }, 2.4, 1],
-    ["terceiro fio", "A Camada 2 tem 1 neurônio: ele dá a resposta. Este fio só a leva até a Saída.", { f: [1, 1, 1] }, 1.8, 1],
+    ["blocos soltos", "No laboratório, você liga os blocos com fios.", { f: [0, 0, 0] }],
+    ["primeiro fio", "Um fio da Entrada até a Camada 1 já cria as 6 linhas.", { f: [1, 0, 0] }, 1],
+    ["segundo fio", "Da Camada 1 até a Camada 2: 2 neurônios × 1 neurônio, 2 linhas.", { f: [1, 1, 0] }, 1],
+    ["terceiro fio", "A Camada 2 tem 1 neurônio: ele dá a resposta. Este fio só a leva até a Saída.", { f: [1, 1, 1] }, 1],
     ["resumo", "Um fio entre a Entrada e uma camada, ou entre duas camadas, já cria todas as linhas.", { f: [1, 1, 1] }],
   ],
 );

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { misturar, tempoDeLeitura } from "@/lib/animacao-tutorial";
+import { fimDasPartes, misturar } from "@/lib/animacao-tutorial";
 
 // O formato de um passo dos tutoriais (ADR-0044): animado (uma cena com quadros, tocada pelo
 // GSAP em PalcoDoPasso) ou parado (quem mexe é o aluno, com o controle).
@@ -13,13 +13,15 @@ export const dia = (texto: string): Apoio => ({ tipo: "dia", texto });
 type Cabecalho = { assunto: string; titulo: string; apoio?: Apoio };
 
 /**
- * Um quadro da cena: nome (o do Figma), a frase ao lado, o estado do desenho, quanto espera parado
- * (segundos) e quanto dura a chegada até ele. Com `novo`, o quadro entra com fusão, sem andar para trás.
+ * Um quadro da cena: nome (o do Figma), a frase ao lado, o estado do desenho e quantos
+ * segundos dura o movimento até ele. Com `novo`, o quadro entra com fusão, sem andar para trás.
  */
-export type Quadro<E> = [nome: string, frase: string, estado: E & { novo?: boolean }, espera?: number, dura?: number];
+export type Quadro<E> = [nome: string, frase: string, estado: E & { novo?: boolean }, dura?: number];
 
 export type PassoAnimado = Cabecalho & {
-  quadros: { nome: string; frase: string; espera: number; dura: number; novo: boolean }[];
+  quadros: { nome: string; frase: string; dura: number; novo: boolean }[];
+  /** O último quadro de cada parte: um clique em Próximo leva ao fim da parte seguinte. */
+  partes: number[];
   /** O desenho do quadro i, ou a fração f do caminho dele até o seguinte. */
   desenhar: (i: number, f?: number) => ReactNode;
 };
@@ -51,13 +53,13 @@ export type Telas = { passos: Passo[]; teste?: () => ReactNode };
 export function cena<E extends object>(cabecalho: Cabecalho, desenha: (e: E) => ReactNode, quadros: Quadro<E>[]): PassoAnimado {
   return {
     ...cabecalho,
-    quadros: quadros.map(([nome, frase, estado, espera = 2, dura = 0.7], i) => ({
+    quadros: quadros.map(([nome, frase, estado, dura = 0.7]) => ({
       nome,
       frase,
-      espera: tempoDeLeitura(frase, quadros[i - 1]?.[1], espera),
       dura,
       novo: Boolean(estado.novo),
     })),
+    partes: fimDasPartes(quadros.map((q) => q[1])),
     desenhar: (i, f = 0) => desenha(f > 0 ? misturar<E>(quadros[i][2], quadros[i + 1][2], f) : quadros[i][2]),
   };
 }

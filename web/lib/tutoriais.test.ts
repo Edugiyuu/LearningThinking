@@ -1,4 +1,4 @@
-import { misturar, tempoDeLeitura } from "./animacao-tutorial";
+import { fimDasPartes, misturar } from "./animacao-tutorial";
 import { CORES_DA_EPOCA, respostasComAjustes, treinarPorAjuste } from "./exemplos-tutoriais";
 import { interpretar } from "./progresso-tutoriais";
 import { formatar } from "./rede";
@@ -43,10 +43,10 @@ describe("o estado entre dois quadros", () => {
   it("mostra a peça do quadro que chega e só troca o contador no fim", () => {
     expect(misturar({ f: 0, on: 1, c: 2, nome: "azul" }, { f: 1, on: 2, c: 4, nome: "laranja" }, 0.3)).toEqual({ f: 1, on: 2, c: 2, nome: "laranja" });
   });
-  it("dá tempo de ler a frase, e não espera de novo se ela não mudou", () => {
-    expect(tempoDeLeitura("uma frase de cinco palavras", undefined, 1)).toBe(2.1);
-    expect(tempoDeLeitura("igual", "igual", 0.7)).toBe(0.7);
-    expect(tempoDeLeitura("uma frase de cinco palavras", undefined, -0.5)).toBe(0.5);
+  it("cada frase é uma parte, e quadros seguidos com a mesma frase tocam juntos", () => {
+    expect(fimDasPartes(["a", "b", "b", "b", "c"])).toEqual([0, 3, 4]);
+    expect(fimDasPartes(["a", "a"])).toEqual([1]);
+    expect(fimDasPartes(["a", "b", "a"])).toEqual([0, 1, 2]);
   });
 });
 

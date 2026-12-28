@@ -1,12 +1,12 @@
 "use client";
 
 import gsap from "gsap";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import type { PassoAnimado, PassoParado } from "./cena";
 import { C, PALCO } from "./desenho";
 
 // O palco dos tutoriais (ADR-0044): o desenho em 860 × 772, do tamanho que couber, e por cima dele o
-// que o aluno usa de verdade (o botão da animação e os controles), nas posições do Figma.
+// que o aluno usa de verdade (o "Ver de novo" e os controles), nas posições do Figma.
 
 const pct = (v: number, total: number) => `${(v / total) * 100}%`;
 const lugar = (x: number, y: number, w: number, h: number) => ({
@@ -33,46 +33,61 @@ export function Moldura({ rotulo, desenho, children }: { rotulo: string; desenho
   );
 }
 
-/** A cena animada. O GSAP é só o relógio: ele anda com a posição, e o desenho sai da posição. */
-export function PalcoAnimado({ passo, onQuadro }: { passo: PassoAnimado; onQuadro: (i: number) => void }) {
+/** O que a aula pede ao palco: `terminar` leva o movimento direto ao fim e diz se havia algum. */
+export type MovimentoDoPalco = { terminar: () => boolean };
+
+/** Pausa curta entre dois quadros da mesma parte, em segundos. */
+const RESPIRO = 0.4;
+
+/**
+ * A cena animada, uma parte por clique. Quando `ate` avança, o GSAP leva a posição até lá e para; quem
+ * decide a hora da próxima parte é o aluno. Quando `ate` volta, o desenho aparece direto, sem andar para trás.
+ */
+export function PalcoAnimado({
+  passo,
+  ate,
+  prontoAoEntrar,
+  onRecomecar,
+  ref,
+}: {
+  passo: PassoAnimado;
+  /** O quadro em que a parte atual termina. */
+  ate: number;
+  /** Veio do passo seguinte, pelo Anterior: já mostra o fim. */
+  prontoAoEntrar: boolean;
+  onRecomecar: () => void;
+  ref: Ref<MovimentoDoPalco>;
+}) {
   const ultimo = passo.quadros.length - 1;
-  const [posicao, setPosicao] = useState(0); // 2,4 = a 40% do caminho do quadro 2 ao 3
-  const [situacao, setSituacao] = useState<"tocando" | "pausado" | "fim">("tocando");
+  const [posicao, setPosicao] = useState(prontoAoEntrar ? ate : 0); // 2,4 = a 40% do caminho do quadro 2 ao 3
+  const relogio = useRef({ posicao: prontoAoEntrar ? ate : 0 });
   const tempo = useRef<gsap.core.Timeline | null>(null);
-  const avisar = useRef(onQuadro);
-  useEffect(() => {
-    avisar.current = onQuadro;
-  });
+
+  useImperativeHandle(ref, () => ({
+    terminar: () => {
+      if (relogio.current.posicao >= ate) return false;
+      tempo.current?.progress(1);
+      return true;
+    },
+  }));
 
   useEffect(() => {
-    const relogio = { posicao: 0 };
-    const tl = gsap.timeline({
-      onUpdate: () => {
-        setPosicao(relogio.posicao);
-        // a frase troca quando o movimento começa, junto com o desenho
-        avisar.current(Math.ceil(relogio.posicao - 1e-6));
-      },
-      onComplete: () => setSituacao("fim"),
-    });
-    passo.quadros.slice(1).forEach((q, i) => {
-      tl.to(relogio, { posicao: i + 1, duration: q.dura, ease: "power2.inOut" }, `+=${passo.quadros[i].espera}`);
-    });
+    const r = relogio.current;
+    const tl = gsap.timeline({ onUpdate: () => setPosicao(r.posicao) });
+    const inicio = Math.floor(r.posicao);
+    if (ate < r.posicao) tl.to(r, { posicao: ate, duration: 0.1 }).progress(1);
+    else {
+      for (let i = inicio; i < ate; i++) {
+        tl.to(r, { posicao: i + 1, duration: passo.quadros[i + 1].dura, ease: "power2.inOut" }, i > inicio ? `+=${RESPIRO}` : 0);
+      }
+      // quem pediu menos movimento no sistema vê cada parte já pronta
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) tl.progress(1);
+    }
     tempo.current = tl;
-    // quem pediu menos movimento no sistema vê direto o último quadro, que resume o passo
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) tl.progress(1);
     return () => {
       tl.kill();
     };
-  }, [passo]);
-
-  function apertar() {
-    const tl = tempo.current;
-    if (!tl) return;
-    if (situacao === "tocando") tl.pause();
-    else if (situacao === "pausado") tl.play();
-    else tl.restart();
-    setSituacao(situacao === "tocando" ? "pausado" : "tocando");
-  }
+  }, [passo, ate]);
 
   const i = Math.min(ultimo, Math.floor(posicao + 1e-6));
   const f = Math.max(0, posicao - i);
@@ -94,15 +109,17 @@ export function PalcoAnimado({ passo, onQuadro }: { passo: PassoAnimado; onQuadr
         )
       }
     >
-      <button
-        type="button"
-        onClick={apertar}
-        className="absolute flex min-h-8 min-w-24 -translate-1/2 items-center justify-center rounded-full border border-[#D9D9DC] bg-white text-[max(12px,1.744cqw)] font-semibold whitespace-nowrap transition-colors hover:bg-bg-subtle"
-        // preso pelo centro, para caber no palco pequeno do celular
-        style={lugar(430, 728, 156, 44)}
-      >
-        {situacao === "tocando" ? "Pausar" : situacao === "pausado" ? "Continuar" : "Ver de novo"}
-      </button>
+      {ate === ultimo && posicao >= ultimo && (
+        <button
+          type="button"
+          onClick={onRecomecar}
+          className="absolute flex min-h-8 min-w-24 -translate-1/2 items-center justify-center rounded-full border border-[#D9D9DC] bg-white text-[max(12px,1.744cqw)] font-semibold whitespace-nowrap transition-colors hover:bg-bg-subtle"
+          // preso pelo centro, para caber no palco pequeno do celular
+          style={lugar(430, 728, 156, 44)}
+        >
+          Ver de novo
+        </button>
+      )}
     </Moldura>
   );
 }

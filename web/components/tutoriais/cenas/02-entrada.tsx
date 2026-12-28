@@ -116,12 +116,12 @@ const passo1 = cena(
     );
   },
   [
-    ["tudo apagado", "Uma tela apagada: as três luzes estão em 0.", { v: [0, 0, 0] }, 1.6],
-    ["vermelho", "Acende a vermelha no máximo: 1.", { v: [1, 0, 0] }, 1.6],
-    ["laranja", "Mais cerca de metade da verde: onde as duas se encontram, nasce o laranja.", { v: [1, 0.55, 0], n: "laranja" }, 2.4, 1],
-    ["amarelo", "Verde no máximo: o laranja vira amarelo.", { v: [1, 1, 0], n: "amarelo" }, 2],
-    ["azul", "Com a azul, nascem o magenta e o ciano.", { v: [1, 1, 1], n: "magenta ciano" }, 2, 1],
-    ["branco", "E no meio, as três juntas: branco.", { v: [1, 1, 1], n: "branco" }, 2, 0.3],
+    ["tudo apagado", "Uma tela apagada: as três luzes estão em 0.", { v: [0, 0, 0] }],
+    ["vermelho", "Acende a vermelha no máximo: 1.", { v: [1, 0, 0] }],
+    ["laranja", "Mais cerca de metade da verde: onde as duas se encontram, nasce o laranja.", { v: [1, 0.55, 0], n: "laranja" }, 1],
+    ["amarelo", "Verde no máximo: o laranja vira amarelo.", { v: [1, 1, 0], n: "amarelo" }],
+    ["azul", "Com a azul, nascem o magenta e o ciano.", { v: [1, 1, 1], n: "magenta ciano" }, 1],
+    ["branco", "E no meio, as três juntas: branco.", { v: [1, 1, 1], n: "branco" }, 0.3],
     ["resumo", "Toda cor da tela mistura três luzes: vermelho, verde e azul. Cada uma vai de 0 (apagada) a 1 (no máximo).", { v: [1, 1, 1] }],
   ],
 );
@@ -134,11 +134,11 @@ const passo2 = cena(
       camada("Lista", lista(e.x, 540)),
     ),
   [
-    ["laranja", "Laranja: vermelho no máximo, cerca de metade de verde e nada de azul.", { x: [1, 0.55, 0] }, 2.8],
-    ["amarelo", "Amarelo: vermelho e verde no máximo.", { x: [1, 1, 0] }, 2.2, 1],
-    ["roxo", "Roxo: metade de vermelho, nada de verde e azul no máximo.", { x: [0.5, 0, 1] }, 2.6, 1],
-    ["rosa", "Rosa: vermelho no máximo, bastante azul e menos verde.", { x: [1, 0.4, 0.7] }, 2.4, 1],
-    ["resumo", "Toda cor vira uma lista de três números. Essa lista se chama **entrada**.", { x: [1, 0.55, 0] }, 0, 1],
+    ["laranja", "Laranja: vermelho no máximo, cerca de metade de verde e nada de azul.", { x: [1, 0.55, 0] }],
+    ["amarelo", "Amarelo: vermelho e verde no máximo.", { x: [1, 1, 0] }, 1],
+    ["roxo", "Roxo: metade de vermelho, nada de verde e azul no máximo.", { x: [0.5, 0, 1] }, 1],
+    ["rosa", "Rosa: vermelho no máximo, bastante azul e menos verde.", { x: [1, 0.4, 0.7] }, 1],
+    ["resumo", "Toda cor vira uma lista de três números. Essa lista se chama **entrada**.", { x: [1, 0.55, 0] }, 1],
   ],
 );
 const mexe02 = (xs: number[]) => juntar(ret(280, 60, 300, 260, 28, hexDe(xs.map((v) => v * 255))), lista(xs, 370), tres(xs));

@@ -157,15 +157,14 @@ const passo1 = cena(
     );
   },
   [
-    ["uma rede só", "Agora é uma rede só para todas as cores. Cada cor passa por quatro momentos.", { f: 0, n: 0, ag: 0, on: -1, s: 0, er: 0, v: 0, w: 0 }, 3],
-    ["forward pass", "No **forward pass**, a cor atravessa a rede, e ela responde.", { f: 0, n: 0, ag: 0, on: 0, s: 1, er: 0, v: 0, w: 0 }, 3.4, 1],
-    ["erro", "O **erro (loss)** mede a distância entre a resposta e o certo.", { f: 0, n: 0, ag: 0, on: 1, s: 1, er: 1, v: 0, w: 0 }, 3.4, 0.5],
-    ["backward pass", "O **backward pass** volta da Saída e acha o gradiente de cada peso.", { f: 0, n: 0, ag: 0, on: 2, s: 1, er: 1, v: 1, w: 0 }, 3.6, 1],
+    ["uma rede só", "Agora é uma rede só para todas as cores. Cada cor passa por quatro momentos.", { f: 0, n: 0, ag: 0, on: -1, s: 0, er: 0, v: 0, w: 0 }],
+    ["forward pass", "No **forward pass**, a cor atravessa a rede, e ela responde.", { f: 0, n: 0, ag: 0, on: 0, s: 1, er: 0, v: 0, w: 0 }, 1],
+    ["erro", "O **erro (loss)** mede a distância entre a resposta e o certo.", { f: 0, n: 0, ag: 0, on: 1, s: 1, er: 1, v: 0, w: 0 }, 0.5],
+    ["backward pass", "O **backward pass** volta da Saída e acha o gradiente de cada peso.", { f: 0, n: 0, ag: 0, on: 2, s: 1, er: 1, v: 1, w: 0 }, 1],
     [
       "atualizar os pesos",
       "Agora, **atualizar os pesos**: cada peso anda contra o gradiente dele. Com gradiente 0, fica parado. Isso é 1 ajuste.",
       { f: 0, n: 0, ag: 0, on: 3, s: 1, er: 1, v: 1, w: 1 },
-      3.6,
       0.7,
     ],
     ...[2, 3, 6, 9, 12].map(
@@ -174,7 +173,7 @@ const passo1 = cena(
           `cor ${n}`,
           "Vem a próxima cor, e os quatro momentos de novo.",
           { f: 1, n, ag: n - 1, on: 9, s: 1, er: 1, v: 1, w: 1 },
-          0.7,
+
           n > 3 ? 1.2 : 0.5,
         ] as Quadro<EstadoDaEpoca>,
     ),
@@ -291,16 +290,15 @@ const passo2 = cena(
       fichas(() => e.on === 9),
     ),
   [
-    ["cores", "Aqui os exemplos eram cores. E fora do laboratório?", { t: 0, m: 0, v: 0, c: 0, on: -1 }, 3],
-    ["fotos", "Podem ser fotos: a rede aprende a separar gato de cachorro.", { t: 1, m: 0, v: 0, c: 1, on: -1 }, 3, 0.8],
+    ["cores", "Aqui os exemplos eram cores. E fora do laboratório?", { t: 0, m: 0, v: 0, c: 0, on: -1 }],
+    ["fotos", "Podem ser fotos: a rede aprende a separar gato de cachorro.", { t: 1, m: 0, v: 0, c: 1, on: -1 }, 0.8],
     [
       "1.000 fotos",
       "E são muitas: 1.000 fotos, por exemplo. É o **conjunto de dados** (dataset): a lista de todos os exemplos.",
       { t: 1, m: 1, v: 0, c: 2, on: -1 },
-      3,
       0.6,
     ],
-    ["1 época", "Os quatro momentos são os mesmos. Passou pelas 1.000 fotos: 1 época.", { t: 1, m: 1, v: 1, c: 3, on: 9 }, 3, 1.8],
+    ["1 época", "Os quatro momentos são os mesmos. Passou pelas 1.000 fotos: 1 época.", { t: 1, m: 1, v: 1, c: 3, on: 9 }, 1.8],
     ["resumo", "Fotos, e-mails ou músicas: muda o exemplo. Uma **época** é sempre uma passada por todos.", { t: 1, m: 1, v: 1, c: 3, on: 9 }],
   ],
 );
@@ -377,11 +375,11 @@ const passo4 = cena(
     );
   },
   [
-    ["o treino", "Para a rede acertar uma cor que ela nunca viu. Ela treinou só com estas 12.", { k: [-1, -1] }, 3],
-    ["azul escuro", "Este azul escuro não está entre as 12.", { k: [0, -1] }, 2.6, 0.5],
-    ["ela sabe", "Mesmo assim, ela responde azul, graças às 12 cores do treino. Ninguém escreveu essa regra.", { k: [1, -1] }, 3, 0.8],
-    ["foto nova", "Com fotos é igual: outra rede treina com 1.000 fotos.", { k: [1, 0] }, 2.6, 0.5],
-    ["o gato", "Depois, ela consegue reconhecer o gato de uma foto nova.", { k: [1, 1] }, 3, 0.8],
+    ["o treino", "Para a rede acertar uma cor que ela nunca viu. Ela treinou só com estas 12.", { k: [-1, -1] }],
+    ["azul escuro", "Este azul escuro não está entre as 12.", { k: [0, -1] }, 0.5],
+    ["ela sabe", "Mesmo assim, ela responde azul, graças às 12 cores do treino. Ninguém escreveu essa regra.", { k: [1, -1] }, 0.8],
+    ["foto nova", "Com fotos é igual: outra rede treina com 1.000 fotos.", { k: [1, 0] }, 0.5],
+    ["o gato", "Depois, ela consegue reconhecer o gato de uma foto nova.", { k: [1, 1] }, 0.8],
     ["resumo", "Isso se chama **generalização**: acertar um exemplo que nunca viu. É para isso que a rede treina. Às vezes ela ainda erra.", { k: [1, 1] }],
   ],
 );

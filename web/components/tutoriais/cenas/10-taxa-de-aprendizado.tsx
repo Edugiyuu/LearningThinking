@@ -78,12 +78,12 @@ const passo1 = cena(
       linha(60, 348, 800, 348, "#E5E5EA", 2),
     ),
   [
-    ["azul, antes", "Azul: saiu 0,50 e o certo é 0. A resposta precisa descer.", { k: [0, -1] }, 2.4],
-    ["azul, gradiente", "O **gradiente** (a culpa deste peso) é 0,219, positivo: subir o peso aumentaria o erro.", { k: [1, -1] }, 2, 1.1],
-    ["azul, desce", "Então o peso desce, de 0,00 para −0,11. A resposta cai para 0,45, mais perto do 0.", { k: [2, -1] }, 2.4, 0.9],
-    ["laranja, antes", "Laranja: saiu 0,50 e o certo é 1. A resposta precisa subir.", { novo: true, k: [2, 0] }, 2.2, 0.5],
-    ["laranja, gradiente", "Aqui o **gradiente** é −0,284, negativo: subir o peso diminuiria o erro.", { k: [2, 1] }, 2, 1.1],
-    ["laranja, sobe", "Então o peso sobe, de 0,00 para 0,14. A resposta vai para 0,58, mais perto do 1.", { k: [2, 2] }, 2.4, 0.9],
+    ["azul, antes", "Azul: saiu 0,50 e o certo é 0. A resposta precisa descer.", { k: [0, -1] }],
+    ["azul, gradiente", "O **gradiente** (a culpa deste peso) é 0,219, positivo: subir o peso aumentaria o erro.", { k: [1, -1] }, 1.1],
+    ["azul, desce", "Então o peso desce, de 0,00 para −0,11. A resposta cai para 0,45, mais perto do 0.", { k: [2, -1] }, 0.9],
+    ["laranja, antes", "Laranja: saiu 0,50 e o certo é 1. A resposta precisa subir.", { novo: true, k: [2, 0] }, 0.5],
+    ["laranja, gradiente", "Aqui o **gradiente** é −0,284, negativo: subir o peso diminuiria o erro.", { k: [2, 1] }, 1.1],
+    ["laranja, sobe", "Então o peso sobe, de 0,00 para 0,14. A resposta vai para 0,58, mais perto do 1.", { k: [2, 2] }, 0.9],
     ["resumo", "Isso é a **descida do gradiente**: o peso vai contra o gradiente. Quanto ele anda, quem decide é a taxa.", { k: [2, 2] }],
   ],
 );
@@ -132,14 +132,14 @@ function palco10(ks: number[], conta: string) {
   return juntar(texto(92, 660, "resposta", { tamanho: 17, peso: 600, cor: C.mudo, ancora: "middle" }), s);
 }
 const passo2 = cena({ assunto: "Deu certo?", titulo: "A resposta melhora" }, (e: { k: number[]; rot: string }) => palco10(e.k, e.rot), [
-  ["azul, antes", "Rede nova: para o azul, ela responde 0,50. O certo é 0.", { k: [0, -1, -1, -1], rot: "0 ajustes" }, 1.6, 0.4],
-  ["azul, 1 ajuste", "Um ajuste no peso e a resposta desce para 0,45. Mais perto do 0.", { k: [1, -1, -1, -1], rot: "1 ajuste" }, 2, 0.8],
-  ["laranja, antes", "Agora o laranja, em outra rede nova. O certo dele é 1.", { k: [1, 0, -1, -1], rot: "" }, 1.6, 0.4],
-  ["laranja, 1 ajuste", "Um ajuste e a resposta sobe para 0,58. Mais perto do 1.", { k: [1, 1, -1, -1], rot: "1 ajuste" }, 2, 0.8],
-  ["mais duas cores", "Mais duas cores. Cada uma também começa numa rede nova.", { k: [1, 1, 0, 0], rot: "" }, 1.2, 0.4],
-  ["quatro cores, 1 ajuste", "Azul desce, laranja sobe. Cada uma vai para o seu lado.", { k: [1, 1, 1, 1], rot: "1 ajuste" }, 2, 0.8],
-  ["5 ajustes", "E se ajustar de novo, com a mesma cor? Com 5 ajustes, mais perto ainda.", { k: [5, 5, 5, 5], rot: "5 ajustes" }, 1.8, 1.2],
-  ["12 ajustes", "Depois de 12 ajustes na mesma cor, cada rede chegou bem mais perto do certo.", { k: [12, 12, 12, 12], rot: "12 ajustes" }, 0, 1.2],
+  ["azul, antes", "Rede nova: para o azul, ela responde 0,50. O certo é 0.", { k: [0, -1, -1, -1], rot: "0 ajustes" }, 0.4],
+  ["azul, 1 ajuste", "Um ajuste no peso e a resposta desce para 0,45. Mais perto do 0.", { k: [1, -1, -1, -1], rot: "1 ajuste" }, 0.8],
+  ["laranja, antes", "Agora o laranja, em outra rede nova. O certo dele é 1.", { k: [1, 0, -1, -1], rot: "" }, 0.4],
+  ["laranja, 1 ajuste", "Um ajuste e a resposta sobe para 0,58. Mais perto do 1.", { k: [1, 1, -1, -1], rot: "1 ajuste" }, 0.8],
+  ["mais duas cores", "Mais duas cores. Cada uma também começa numa rede nova.", { k: [1, 1, 0, 0], rot: "" }, 0.4],
+  ["quatro cores, 1 ajuste", "Azul desce, laranja sobe. Cada uma vai para o seu lado.", { k: [1, 1, 1, 1], rot: "1 ajuste" }, 0.8],
+  ["5 ajustes", "E se ajustar de novo, com a mesma cor? Com 5 ajustes, mais perto ainda.", { k: [5, 5, 5, 5], rot: "5 ajustes" }, 1.2],
+  ["12 ajustes", "Depois de 12 ajustes na mesma cor, cada rede chegou bem mais perto do certo.", { k: [12, 12, 12, 12], rot: "12 ajustes" }, 1.2],
 ]);
 const TAXAS: [string, string, string, number, string][] = [
   ["Pequena", "taxa 0,10", "0,10 × 0,219 ≈ 0,02", 0.1, "−0,02"],
@@ -174,10 +174,10 @@ const passo3 = cena(
       ),
     ),
   [
-    ["o gradiente", "Mesmo peso, mesmo **gradiente**: 0,219. Muda só a taxa.", { k: [0, 0, 0] }, 2.4],
-    ["pequena", "Taxa pequena: o ajuste é de 0,02. O peso quase não sai do lugar.", { k: [1, 0, 0] }, 2.4, 0.7],
-    ["média", "Taxa média: o ajuste é de 0,11.", { k: [1, 1, 0] }, 2.4, 0.7],
-    ["grande", "Taxa grande: 3,28. Em 1 ajuste, o peso dá um salto enorme.", { k: [1, 1, 1] }, 2.6, 1],
+    ["o gradiente", "Mesmo peso, mesmo **gradiente**: 0,219. Muda só a taxa.", { k: [0, 0, 0] }],
+    ["pequena", "Taxa pequena: o ajuste é de 0,02. O peso quase não sai do lugar.", { k: [1, 0, 0] }, 0.7],
+    ["média", "Taxa média: o ajuste é de 0,11.", { k: [1, 1, 0] }, 0.7],
+    ["grande", "Taxa grande: 3,28. Em 1 ajuste, o peso dá um salto enorme.", { k: [1, 1, 1] }, 1],
     ["resumo", "A **taxa de aprendizado** decide o tamanho do ajuste: peso novo = peso − taxa × gradiente.", { k: [1, 1, 1] }],
   ],
 );
@@ -248,29 +248,22 @@ const passo4 = cena(
     );
   },
   [
-    [
-      "antes",
-      "Agora o treino inteiro, com 12 cores. São três redes iguais, cada uma com uma taxa. Todas começam respondendo 0,50.",
-      { k: [0, 0, 0], on: -1 },
-      3,
-    ],
-    ["pequena, 300", "Taxa pequena: vai para o lado certo, mas devagar.", { k: [300, 0, 0], on: 0 }, 2, 1.4],
-    ["pequena, 600", "Depois de 600 ajustes, o erro médio ainda é 0,13.", { k: [600, 0, 0], on: 0 }, 2.4, 1.4],
-    ["média, 120", "Taxa média: com só 120 ajustes, já chegou no mesmo 0,13.", { k: [600, 120, 0], on: 1 }, 2.4, 1.4],
-    ["média, 600", "E com 600, o erro médio é só 0,03.", { k: [600, 600, 0], on: 1 }, 2.2, 1.2],
-    ["grande, 3", "Taxa grande: em 3 ajustes, tudo salta. Os laranjas acertam, mas os azuis vão para o lado errado.", { k: [600, 600, 3], on: 2 }, 3, 1],
+    ["antes", "Agora o treino inteiro, com 12 cores. São três redes iguais, cada uma com uma taxa. Todas começam respondendo 0,50.", { k: [0, 0, 0], on: -1 }],
+    ["pequena, 300", "Taxa pequena: vai para o lado certo, mas devagar.", { k: [300, 0, 0], on: 0 }, 1.4],
+    ["pequena, 600", "Depois de 600 ajustes, o erro médio ainda é 0,13.", { k: [600, 0, 0], on: 0 }, 1.4],
+    ["média, 120", "Taxa média: com só 120 ajustes, já chegou no mesmo 0,13.", { k: [600, 120, 0], on: 1 }, 1.4],
+    ["média, 600", "E com 600, o erro médio é só 0,03.", { k: [600, 600, 0], on: 1 }, 1.2],
+    ["grande, 3", "Taxa grande: em 3 ajustes, tudo salta. Os laranjas acertam, mas os azuis vão para o lado errado.", { k: [600, 600, 3], on: 2 }, 1],
     [
       "grande, 4",
       "No 4º ajuste, o salto é tão grande que a soma dos dois neurônios do meio fica negativa em todas as cores. A **ReLU** passa 0.",
       { k: [600, 600, 4], on: 2 },
-      3,
       0.8,
     ],
     [
       "grande, 600",
       "Entrou 0, gradiente 0: nenhum peso muda mais. A rede travou em 0,50, e o erro ficou igual ao do começo.",
       { k: [600, 600, 600], on: 2 },
-      3,
       0.8,
     ],
     [

@@ -221,7 +221,7 @@ Desenhados no Figma:
 - **Home:** barra com logo e "Criar novo projeto"; herói "Veja a IA aprender." com uma rede neural clean (caminho aqua destacado); seções "Como funciona" (3 passos), "Explore" (Redes neurais disponível; Busca por significado e RAG em breve) e um CTA final.
 - **Novo projeto:** (1) tema: Redes neurais / Busca por significado / RAG; (2) como começar: **Básico pronto** (com miniatura da montagem) ou **Vazio**; campo "Nome do projeto"; botões Cancelar e Criar projeto. A escolha marcada tem borda aqua e ✓.
 - **Laboratório:** ver 4.3.
-- **Tutoriais** ([ADR-0044](adr/0044-tutoriais-um-conceito-por-vez.md)): a lista tem três grupos de cartões de 236 × 218, com o fio só dentro do grupo; o cartão da vez tem borda aqua. Na aula, o palco (860 × 772, fundo `#F5F5F7`, canto 24) fica à esquerda; à direita, o título, uma frase e no máximo um quadro de apoio. O palco toca uma cena em quadros, com o botão Pausar / Ver de novo.
+- **Tutoriais** ([ADR-0044](adr/0044-tutoriais-um-conceito-por-vez.md)): a lista tem três grupos de cartões de 236 × 218, com o fio só dentro do grupo; o cartão da vez tem borda aqua. Na aula, o palco (860 × 772, fundo `#F5F5F7`, canto 24) fica à esquerda; à direita, o título, uma frase e no máximo um quadro de apoio. Num passo animado, cada clique em Próximo mostra uma parte da cena; no fim aparece "Ver de novo".
 
 Propostas antigas da IA, ainda não desenhadas:
 - **Módulo:** herói com gradiente do acento, lista de aulas com duração e progresso.

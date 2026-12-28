@@ -11,10 +11,11 @@ import { proximoTutorial, type Teste, type Tutorial } from "@/lib/tutoriais";
 import { ehAnimado, type Apoio } from "./cena";
 import { TELAS } from "./cenas";
 import { C, aquaComLampada, juntar, textoMeio } from "./desenho";
-import { Moldura, PalcoAnimado, PalcoParado } from "./PalcoDoPasso";
+import { Moldura, PalcoAnimado, PalcoParado, type MovimentoDoPalco } from "./PalcoDoPasso";
 
 // Uma aula (ADR-0044), igual aos quadros da página "Tutoriais · um conceito por vez" do Figma:
 // o palco à esquerda; à direita, título, uma frase e no máximo um quadro de apoio.
+// Num passo animado, cada clique em Próximo mostra uma parte da cena, no ritmo do aluno.
 // As setas do teclado também avançam. O passo fica na URL (?passo=3) e o progresso, no navegador.
 
 const BOTAO = "flex h-12 items-center justify-center rounded-full px-5 text-[15px] whitespace-nowrap transition-[opacity,background-color]";
@@ -26,20 +27,36 @@ export default function Aula({ tutorial, passoInicial }: { tutorial: Tutorial; p
   const telas = TELAS[tutorial.slug];
   const total = telas.passos.length + (tutorial.teste ? 1 : 0);
   const [passo, setPasso] = useState(() => Math.min(Math.max(1, passoInicial), total));
-  const [quadro, setQuadro] = useState(0);
+  const [parte, setParte] = useState(0);
+  const [voltando, setVoltando] = useState(false); // entrou no passo pelo Anterior
   const [escolha, setEscolha] = useState<number | null>(null);
   const atual = telas.passos[passo - 1]; // undefined = o teste
+  const animado = atual && ehAnimado(atual) ? atual : undefined;
+  const partes = animado?.partes.length ?? 1;
   const teste = atual ? undefined : tutorial.teste;
   const acertou = escolha !== null && Boolean(teste?.opcoes[escolha]?.certa);
   const proximo = proximoTutorial(tutorial.slug);
   const router = useRouter();
 
-  function irPara(n: number) {
+  function irPara(n: number, peloFim = false) {
     const novo = Math.min(Math.max(1, n), total);
     if (novo === passo) return;
     setPasso(novo);
-    setQuadro(0);
+    const p = telas.passos[novo - 1];
+    setParte(peloFim && p && ehAnimado(p) ? p.partes.length - 1 : 0);
+    setVoltando(peloFim);
     setEscolha(null);
+  }
+
+  const palcoAnimado = useRef<MovimentoDoPalco>(null);
+  function avancar() {
+    if (palcoAnimado.current?.terminar()) return; // clicou no meio do movimento: vai para o fim dele
+    if (parte < partes - 1) setParte(parte + 1);
+    else irPara(passo + 1);
+  }
+  function voltar() {
+    if (parte > 0) setParte(parte - 1);
+    else irPara(passo - 1, true);
   }
 
   // abre o projeto básico que já existe; sem ele, vai criar um (ADR-0035, B6)
@@ -59,8 +76,9 @@ export default function Aula({ tutorial, passoInicial }: { tutorial: Tutorial; p
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
       if ((e.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) return; // o controle usa as setas
-      if (e.key === "ArrowRight" && atual) irPara(passo + 1);
-      if (e.key === "ArrowLeft") irPara(passo - 1);
+      if (e.repeat) return; // tecla presa não atropela as partes
+      if (e.key === "ArrowRight" && atual) avancar();
+      if (e.key === "ArrowLeft") voltar();
     }
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
@@ -75,9 +93,8 @@ export default function Aula({ tutorial, passoInicial }: { tutorial: Tutorial; p
     };
   }, [passo, acertou]);
 
-  const animado = atual && ehAnimado(atual) ? atual : undefined;
-  const frase = atual ? (ehAnimado(atual) ? atual.quadros[quadro].frase : atual.frase) : "";
-  const mostraApoio = atual?.apoio && (!animado || quadro === animado.quadros.length - 1);
+  const frase = atual ? (ehAnimado(atual) ? atual.quadros[atual.partes[parte]].frase : atual.frase) : "";
+  const mostraApoio = atual?.apoio && parte === partes - 1;
 
   return (
     <div className="flex min-h-screen flex-col lg:h-dvh lg:min-h-0">
@@ -97,8 +114,13 @@ export default function Aula({ tutorial, passoInicial }: { tutorial: Tutorial; p
                   onClick={() => irPara(i + 1)}
                   aria-label={`Ir para o passo ${i + 1}`}
                   aria-current={i + 1 === passo ? "step" : undefined}
-                  className={`relative block h-1 w-6 rounded-full transition-colors after:absolute after:-inset-y-2.5 after:inset-x-0 sm:w-10 ${i < passo ? "bg-aqua" : "bg-[#E5E5EA] hover:bg-black/20"}`}
-                />
+                  className={`relative block h-1 w-6 rounded-full transition-colors after:absolute after:-inset-y-2.5 after:inset-x-0 sm:w-10 ${i < passo - 1 ? "bg-aqua" : "bg-[#E5E5EA] hover:bg-black/20"}`}
+                >
+                  {/* o traço do passo atual enche a cada parte */}
+                  {i === passo - 1 && (
+                    <span className="block h-full rounded-full bg-aqua transition-[width] duration-300" style={{ width: `${((parte + 1) / partes) * 100}%` }} />
+                  )}
+                </button>
               </li>
             ))}
           </ol>
@@ -117,7 +139,7 @@ export default function Aula({ tutorial, passoInicial }: { tutorial: Tutorial; p
               desenho={acertou ? juntar(aquaComLampada(), textoMeio(430, 630, `Você entendeu ${artigo(tutorial.titulo)}.`, 28, C.texto, 600)) : telas.teste?.()}
             />
           ) : ehAnimado(atual) ? (
-            <PalcoAnimado key={passo} passo={atual} onQuadro={setQuadro} />
+            <PalcoAnimado key={passo} ref={palcoAnimado} passo={atual} ate={atual.partes[parte]} prontoAoEntrar={voltando} onRecomecar={() => setParte(0)} />
           ) : (
             <PalcoParado key={passo} passo={atual} />
           )}
@@ -154,12 +176,12 @@ export default function Aula({ tutorial, passoInicial }: { tutorial: Tutorial; p
             ) : (
               <>
                 {total > 1 && (
-                  <button type="button" className={`${CLARO} min-w-32`} disabled={passo === 1} onClick={() => irPara(passo - 1)}>
+                  <button type="button" className={`${CLARO} min-w-32`} disabled={passo === 1 && parte === 0} onClick={voltar}>
                     ← Anterior
                   </button>
                 )}
                 {passo < total ? (
-                  <button type="button" className={`${ESCURO} min-w-[127px]`} onClick={() => irPara(passo + 1)}>
+                  <button type="button" className={`${ESCURO} min-w-[127px]`} onClick={avancar}>
                     Próximo →
                   </button>
                 ) : teste ? (

@@ -138,11 +138,11 @@ const passo1 = cena(
     );
   },
   [
-    ["a conta", "O último neurônio também multiplica e soma. Para o azul, deu −2,625.", { c: 1, b: [0, 0], k: [0, 0] }, 2.8],
-    ["a soma", "Essa soma pode dar qualquer número: não tem limite.", { c: 1, b: [1, 0], k: [0, 0] }, 2, 0.5],
-    ["azul atravessa", "A **sigmoide** transforma a soma em um número entre 0 e 1. Aqui, 0,07.", { c: 1, b: [1, 0], k: [1, 0] }, 2, 1.4],
-    ["laranja, antes", "O laranja deu 3,41. Vira 0,97, pertinho do 1.", { c: 0, b: [1, 1], k: [1, 0] }, -0.5, 0.4],
-    ["laranja atravessa", "O laranja deu 3,41. Vira 0,97, pertinho do 1.", { c: 0, b: [1, 1], k: [1, 1] }, 3, 1.4],
+    ["a conta", "O último neurônio também multiplica e soma. Para o azul, deu −2,625.", { c: 1, b: [0, 0], k: [0, 0] }],
+    ["a soma", "Essa soma pode dar qualquer número: não tem limite.", { c: 1, b: [1, 0], k: [0, 0] }, 0.5],
+    ["azul atravessa", "A **sigmoide** transforma a soma em um número entre 0 e 1. Aqui, 0,07.", { c: 1, b: [1, 0], k: [1, 0] }, 1.4],
+    ["laranja, antes", "O laranja deu 3,41. Vira 0,97, pertinho do 1.", { c: 0, b: [1, 1], k: [1, 0] }, 0.4],
+    ["laranja atravessa", "O laranja deu 3,41. Vira 0,97, pertinho do 1.", { c: 0, b: [1, 1], k: [1, 1] }, 1.4],
     ["resumo", "A soma não tem limite; a resposta vai de 0 a 1. Quem faz a troca é a **sigmoide**. A conta dela vem agora.", { c: 0, b: [1, 1], k: [1, 1] }],
   ],
 );
@@ -249,26 +249,24 @@ const passo2 = cena(
     );
   },
   [
-    ["a soma", "Vamos fazer a conta da **sigmoide** com a soma do azul: −2,625.", { f: 0, a: 1, l: 0, b: [0, 0], on: 0 }, 2],
-    ["troca o sinal", "Primeiro, troca o sinal: 2,625.", { f: 0, a: 2, l: 0, b: [0, 0], on: 1 }, 2.4, 0.8],
+    ["a soma", "Vamos fazer a conta da **sigmoide** com a soma do azul: −2,625.", { f: 0, a: 1, l: 0, b: [0, 0], on: 0 }],
+    ["troca o sinal", "Primeiro, troca o sinal: 2,625.", { f: 0, a: 2, l: 0, b: [0, 0], on: 1 }, 0.8],
     [
       "e elevado",
       "O **e** é um número fixo, como o π: cerca de 2,718. Elevado a 2,625, dá 13,80. A calculadora faz essa parte.",
       { f: 0, a: 3, l: 0, b: [0, 0], on: 2 },
-      3,
       0.8,
     ],
-    ["soma 1", "Soma 1: dá 14,80.", { f: 0, a: 4, l: 0, b: [0, 0], on: 3 }, 2.2, 0.8],
-    ["1 dividido por isso", "E divide 1 por isso: 1 ÷ 14,80 = 0,07.", { f: 1, a: 5, l: 0, b: [0, 0], on: 4 }, 3, 0.8],
-    ["a barra do azul", "Na barra, 0,07 é 1 parte de 14,80: um pedacinho, perto do 0.", { f: 1, a: 5, l: 0, b: [1, 0], on: 0 }, 3, 0.8],
+    ["soma 1", "Soma 1: dá 14,80.", { f: 0, a: 4, l: 0, b: [0, 0], on: 3 }, 0.8],
+    ["1 dividido por isso", "E divide 1 por isso: 1 ÷ 14,80 = 0,07.", { f: 1, a: 5, l: 0, b: [0, 0], on: 4 }, 0.8],
+    ["a barra do azul", "Na barra, 0,07 é 1 parte de 14,80: um pedacinho, perto do 0.", { f: 1, a: 5, l: 0, b: [1, 0], on: 0 }, 0.8],
     [
       "laranja, as contas",
       "Laranja: a soma é 3,41, e trocando o sinal fica −3,41. Elevado a um número negativo, o **e** dá menos que 1: 0,03.",
       { f: 4, a: 5, l: 3, b: [1, 0], on: 2 },
-      3,
       1.6,
     ],
-    ["a barra do laranja", "Soma 1 e divide: 1 ÷ 1,03 = 0,97. A parte enche quase a barra toda.", { f: 2, a: 5, l: 5, b: [1, 1], on: 4 }, 3, 0.9],
+    ["a barra do laranja", "Soma 1 e divide: 1 ÷ 1,03 = 0,97. A parte enche quase a barra toda.", { f: 2, a: 5, l: 5, b: [1, 1], on: 4 }, 0.9],
     [
       "a fórmula",
       "Essa é a fórmula da **sigmoide**. A parte nunca passa do todo: com qualquer soma, a resposta fica entre 0 e 1.",
@@ -323,11 +321,11 @@ const passo4 = cena(
     );
   },
   [
-    ["azul", "O azul deu 0,07. Está abaixo de 0,50: a resposta é azul.", { v: 0.068, i: 0, k: [1, 0, 0, 0], q: [1, 0, 0, 0] }, 2.4],
-    ["laranja", "O laranja deu 0,97. Está acima de 0,50: a resposta é laranja.", { v: 0.968, i: 1, k: [1, 1, 0, 0], q: [1, 1, 0, 0] }, 2.4, 1.3],
-    ["outro azul", "Outro azul: 0,13. Também cai no lado azul.", { v: 0.129, i: 2, k: [1, 1, 1, 0], q: [1, 1, 1, 0] }, 2, 1.3],
-    ["laranja escuro", "Um laranja mais escuro: 0,92. Lado laranja.", { v: 0.919, i: 3, k: [1, 1, 1, 1], q: [1, 1, 1, 1] }, 2, 1.3],
-    ["resumo", "Abaixo de 0,50 a resposta é azul. Acima, é laranja.", { v: 0.068, i: 0, k: [1, 1, 1, 1], q: [1, 1, 1, 1] }, 0, 1.3],
+    ["azul", "O azul deu 0,07. Está abaixo de 0,50: a resposta é azul.", { v: 0.068, i: 0, k: [1, 0, 0, 0], q: [1, 0, 0, 0] }],
+    ["laranja", "O laranja deu 0,97. Está acima de 0,50: a resposta é laranja.", { v: 0.968, i: 1, k: [1, 1, 0, 0], q: [1, 1, 0, 0] }, 1.3],
+    ["outro azul", "Outro azul: 0,13. Também cai no lado azul.", { v: 0.129, i: 2, k: [1, 1, 1, 0], q: [1, 1, 1, 0] }, 1.3],
+    ["laranja escuro", "Um laranja mais escuro: 0,92. Lado laranja.", { v: 0.919, i: 3, k: [1, 1, 1, 1], q: [1, 1, 1, 1] }, 1.3],
+    ["resumo", "Abaixo de 0,50 a resposta é azul. Acima, é laranja.", { v: 0.068, i: 0, k: [1, 1, 1, 1], q: [1, 1, 1, 1] }, 1.3],
   ],
 );
 const passo5 = cena(
@@ -424,14 +422,14 @@ const passo5 = cena(
     );
   },
   [
-    ["azul entra", "Um azul atravessa a rede inteira.", { x: [0, 0.5, 1], nome: "azul", p: 0 }, 1.4],
-    ["azul, ReLU", "No meio, a ReLU: passa 0,00 em cima e 1,75 embaixo.", { x: [0, 0.5, 1], nome: "azul", p: 1 }, 2.4, 1.2],
-    ["azul, sigmoide", "No último, a sigmoide: −2,625 vira 0,07.", { x: [0, 0.5, 1], nome: "azul", p: 2 }, 2, 1.1],
-    ["azul, Saída", "A Saída recebe 0,07: azul.", { x: [0, 0.5, 1], nome: "azul", p: 3 }, 1.8, 0.9],
-    ["laranja entra", "Agora um laranja, na mesma rede.", { novo: true, x: [1, 0.55, 0], nome: "laranja", p: 0 }, 1.4, 0.5],
-    ["laranja, ReLU", "Na ReLU, troca: passa 2,28 em cima e 0,00 embaixo.", { x: [1, 0.55, 0], nome: "laranja", p: 1 }, 2.2, 1.2],
-    ["laranja, sigmoide", "Na sigmoide, 3,41 vira 0,97.", { x: [1, 0.55, 0], nome: "laranja", p: 2 }, 1.8, 1.1],
-    ["laranja, Saída", "A Saída recebe 0,97: laranja.", { x: [1, 0.55, 0], nome: "laranja", p: 3 }, 1.8, 0.9],
+    ["azul entra", "Um azul atravessa a rede inteira.", { x: [0, 0.5, 1], nome: "azul", p: 0 }],
+    ["azul, ReLU", "No meio, a ReLU: passa 0,00 em cima e 1,75 embaixo.", { x: [0, 0.5, 1], nome: "azul", p: 1 }, 1.2],
+    ["azul, sigmoide", "No último, a sigmoide: −2,625 vira 0,07.", { x: [0, 0.5, 1], nome: "azul", p: 2 }, 1.1],
+    ["azul, Saída", "A Saída recebe 0,07: azul.", { x: [0, 0.5, 1], nome: "azul", p: 3 }, 0.9],
+    ["laranja entra", "Agora um laranja, na mesma rede.", { novo: true, x: [1, 0.55, 0], nome: "laranja", p: 0 }, 0.5],
+    ["laranja, ReLU", "Na ReLU, troca: passa 2,28 em cima e 0,00 embaixo.", { x: [1, 0.55, 0], nome: "laranja", p: 1 }, 1.2],
+    ["laranja, sigmoide", "Na sigmoide, 3,41 vira 0,97.", { x: [1, 0.55, 0], nome: "laranja", p: 2 }, 1.1],
+    ["laranja, Saída", "A Saída recebe 0,97: laranja.", { x: [1, 0.55, 0], nome: "laranja", p: 3 }, 0.9],
     [
       "resumo",
       "Da Entrada até a Saída: esse caminho se chama **forward pass**. ReLU nos neurônios do meio, sigmoide no último.",

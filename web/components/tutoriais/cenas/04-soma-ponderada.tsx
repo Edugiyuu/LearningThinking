@@ -81,10 +81,10 @@ const passo1 = cena(
     );
   },
   [
-    ["laranja entra", "Entrou um laranja. Cada número segue pela sua linha.", { k: [0, 0, 0] }, 1.8],
-    ["vermelho", "Vermelho: 1,00 × 2,00 = 2,00.", { k: [1, 0, 0] }, 1.6, 1.1],
-    ["verde", "Verde: 0,55 × 0,50 = 0,28.", { k: [1, 1, 0] }, 1.6, 1.1],
-    ["azul", "Azul: 0,00 × −2,00 = 0,00. Não entrou azul, então não puxa nada.", { k: [1, 1, 1] }, 2.4, 1.1],
+    ["laranja entra", "Entrou um laranja. Cada número segue pela sua linha.", { k: [0, 0, 0] }],
+    ["vermelho", "Vermelho: 1,00 × 2,00 = 2,00.", { k: [1, 0, 0] }, 1.1],
+    ["verde", "Verde: 0,55 × 0,50 = 0,28.", { k: [1, 1, 0] }, 1.1],
+    ["azul", "Azul: 0,00 × −2,00 = 0,00. Não entrou azul, então não puxa nada.", { k: [1, 1, 1] }, 1.1],
     [
       "resumo",
       "Este neurônio é um **detector de laranja**: a soma sobe quando a cor é laranja. Primeiro, cada número é multiplicado pelo seu peso.",
@@ -96,10 +96,10 @@ const passo2 = cena(
   { assunto: "Somar", titulo: "Agora soma tudo", apoio: dia("Como a nota da escola: a prova vale mais que o trabalho, e no fim soma tudo.") },
   (e: { k: number[]; t: number }) => juntar(amostra(60, 40, C.laranja, "laranja"), somaDoLaranja(e)),
   [
-    ["começa no 0", "A soma começa no 0.", { k: [0, 0, 0], t: 0 }, 1.2],
-    ["vermelho", "O vermelho empurra 2,00 para a frente.", { k: [1, 0, 0], t: 0 }, 1.6, 1],
-    ["verde", "O verde continua de onde ele parou: mais 0,28.", { k: [1, 1, 0], t: 0 }, 1.8, 1],
-    ["azul", "O azul não mexe: 0,00.", { k: [1, 1, 1], t: 0 }, 1.4],
+    ["começa no 0", "A soma começa no 0.", { k: [0, 0, 0], t: 0 }],
+    ["vermelho", "O vermelho empurra 2,00 para a frente.", { k: [1, 0, 0], t: 0 }, 1],
+    ["verde", "O verde continua de onde ele parou: mais 0,28.", { k: [1, 1, 0], t: 0 }, 1],
+    ["azul", "O azul não mexe: 0,00.", { k: [1, 1, 1], t: 0 }],
     ["resumo", "As três contas juntas dão 2,28. O nome disso é **soma ponderada**. A IA chama o total de **z**.", { k: [1, 1, 1], t: 1 }],
   ],
 );
@@ -107,10 +107,10 @@ const passo3 = cena(
   { assunto: "Somar", titulo: "E se a cor for azul?" },
   (e: { k: number[]; t: number }) => juntar(amostra(60, 40, C.azul, "azul"), somaDoAzul(e)),
   [
-    ["começa no 0", "Mesmo neurônio, mesmos pesos. Agora entra um azul.", { k: [0, 0, 0], t: 0 }, 1.8],
-    ["vermelho", "Não tem vermelho: 0,00.", { k: [1, 0, 0], t: 0 }, 1.4],
-    ["verde", "O verde empurra só 0,25.", { k: [1, 1, 0], t: 0 }, 1.6, 1],
-    ["azul", "E o azul, com peso negativo, puxa 2,00 para trás.", { k: [1, 1, 1], t: 0 }, 2.2, 1.3],
+    ["começa no 0", "Mesmo neurônio, mesmos pesos. Agora entra um azul.", { k: [0, 0, 0], t: 0 }],
+    ["vermelho", "Não tem vermelho: 0,00.", { k: [1, 0, 0], t: 0 }],
+    ["verde", "O verde empurra só 0,25.", { k: [1, 1, 0], t: 0 }, 1],
+    ["azul", "E o azul, com peso negativo, puxa 2,00 para trás.", { k: [1, 1, 1], t: 0 }, 1.3],
     ["resumo", "O azul passa por um peso negativo e puxa a soma para trás. O total fica abaixo de zero.", { k: [1, 1, 1], t: 1 }],
   ],
 );
