@@ -21,7 +21,6 @@ Tutoriais ([ADR-0022](adr/0022-tutoriais-com-a-aqua.md)):
 - [x] Em código: lista em trilha e 4 tutoriais (O neurônio, Os pesos, A sigmoide, Camadas e fios), com progresso no navegador (trocados pelos 11 da linha de baixo)
 - [x] Em código: 11 tutoriais de um conceito cada, com cenas animadas ([ADR-0044](adr/0044-tutoriais-um-conceito-por-vez.md))
 - [ ] Desenho para celular dos tutoriais
-- [ ] 05 · Como a rede aprende (depois do Treinar)
 
 Próximos passos (a decidir com o autor):
 - [ ] Treinar (repetições, x100, saídas no fim)

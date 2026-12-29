@@ -260,7 +260,16 @@ O autor testou o site: "eu meio que sou obrigado a esperar a animação acontece
 - **Anterior (ou ←)** volta uma parte. No começo do passo, volta ao fim do passo anterior.
 - **O traço do passo**, em cima, enche a cada parte: mostra quanto falta.
 - **"Ver de novo"** só aparece no fim e volta à primeira parte. **"Pausar" saiu**, e a regra de 0,3 s por palavra (Revisão 3) deixou de valer.
-- Os desenhos são os mesmos. Os quadros do Figma ainda mostram o botão "Pausar".
+- Os desenhos são os mesmos. O botão "Pausar" saiu dos 151 quadros do Figma em 2026-12-29.
+
+## Revisão 7 (2026-12-29): "gradiente" também no lab e no quiz
+
+Os tutoriais usam **gradiente** como nome principal, mas o lab e o quiz falavam "culpa". O autor pediu para acertar.
+
+- **Lab:** painel da volta, Modo Foco, legenda, Treinar e bloco Backward pass dizem "gradiente". A explicação curta fica no primeiro cartão da volta: "o gradiente (quanto cada parte pesou no erro)".
+- **Quiz:** as perguntas do backward pass dizem "gradiente". Isso troca a decisão de 2026-12 de escrever "culpa (gradiente)" (docs/09).
+- **Falta:** a pergunta do peso novo (`treino-passinho`) e o desenho dela (`RetaDoPeso`). Estão sendo reescritos na branch `feat/quiz-polimento`, então a troca é feita lá.
+- **"Culpa" continua** só como explicação do gradiente nos tutoriais 09.2 e 10.1, e nos nomes internos do código.
 
 ## Consequências
 

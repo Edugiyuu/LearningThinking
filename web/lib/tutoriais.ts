@@ -179,7 +179,7 @@ export const grupos: Grupo[] = [
             { texto: "As duas, igual", retorno: "Quase. O erro é o mesmo, mas o que entrou é diferente." },
           ],
           noLab:
-            "Na montagem básica, ligue a Saída no bloco Backward pass, deixe em Mostrar e clique em Rodar. O painel mostra a culpa (gradiente) de cada linha.",
+            "Na montagem básica, ligue a Saída no bloco Backward pass, deixe em Mostrar e clique em Rodar. O painel mostra o gradiente de cada linha.",
         },
       },
       {
@@ -195,7 +195,7 @@ export const grupos: Grupo[] = [
             { texto: "1,10", certa: true, retorno: "Isso! Gradiente negativo: o peso sobe.", conta: "1,00 + 0,10 = 1,10" },
           ],
           noLab:
-            "No bloco Backward pass, treine com a taxa Pequena, a Média e a Grande e compare o erro. No painel, a culpa aparece sem sinal, e o + quer dizer que o peso ficou mais forte.",
+            "No bloco Backward pass, treine com a taxa Pequena, a Média e a Grande e compare o erro. No painel, o gradiente aparece sem sinal, e o + quer dizer que o peso ficou mais forte.",
         },
       },
       {

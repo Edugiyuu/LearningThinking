@@ -874,7 +874,7 @@ const MODELOS: Modelo[] = [
         ],
         porque:
           certa === "nao-muda"
-            ? `A ReLU apagou o ${nomeNeuronio(n)} (ele passou 0). Essa linha não fez nada na resposta, então não tem culpa (o gradiente dela é 0).`
+            ? `A ReLU apagou o ${nomeNeuronio(n)} (ele passou 0). Essa linha não fez nada na resposta, então o gradiente dela é 0.`
             : `O ${nomeNeuronio(n)} passou um número positivo. Peso maior empurra a resposta para cima, peso menor para baixo.`,
       };
     },
@@ -917,8 +917,8 @@ const MODELOS: Modelo[] = [
       const erros = [
         `O ${CANAIS[c]} não era 0.`,
         `O ${nomeNeuronio(n)} estava aceso: a ReLU não apagou.`,
-        certa < 2 ? "A linha não fez nada nesta resposta, então não tem culpa (gradiente 0) e não muda." : "O lado está trocado: a linha anda contra a culpa (o gradiente).",
-        certa < 2 ? "A linha não fez nada nesta resposta, então não tem culpa (gradiente 0) e não muda." : "O lado está trocado: a linha anda contra a culpa (o gradiente).",
+        certa < 2 ? "A linha não fez nada nesta resposta, então o gradiente dela é 0 e ela não muda." : "O lado está trocado: a linha anda contra o gradiente.",
+        certa < 2 ? "A linha não fez nada nesta resposta, então o gradiente dela é 0 e ela não muda." : "O lado está trocado: a linha anda contra o gradiente.",
       ];
       const ordem = embaralhar(r, [0, 1, 2, 3]);
       const { p, textos, apagados } = meioPreenchido(rede);
@@ -933,10 +933,10 @@ const MODELOS: Modelo[] = [
         ],
         porque:
           caso === "canal-zero"
-            ? `O ${CANAIS[c]} era 0: 0 × o peso dá 0. A linha não fez nada na resposta, então não tem culpa (gradiente 0).`
+            ? `O ${CANAIS[c]} era 0: 0 × o peso dá 0. A linha não fez nada na resposta, então o gradiente dela é 0.`
             : caso === "apagado"
-              ? `O ${nomeNeuronio(n)} foi apagado pela ReLU: nada do que entrou nele chegou na Saída. As linhas dele não têm culpa (gradiente 0).`
-              : `A culpa (o gradiente) volta da Saída pelo ${nomeNeuronio(n)}, que estava aceso, até a linha. Ela ${certa === 2 ? "sobe" : "desce"} para a resposta ficar ${objetivo === 1 ? "maior" : "menor"}.`,
+              ? `O ${nomeNeuronio(n)} foi apagado pela ReLU: nada do que entrou nele chegou na Saída. O gradiente das linhas dele é 0.`
+              : `O gradiente volta da Saída pelo ${nomeNeuronio(n)}, que estava aceso, até a linha. Ela ${certa === 2 ? "sobe" : "desce"} para a resposta ficar ${objetivo === 1 ? "maior" : "menor"}.`,
       };
     },
   },

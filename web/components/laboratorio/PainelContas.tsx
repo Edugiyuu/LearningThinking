@@ -277,7 +277,7 @@ function EAgora({ convites, aoConvidar }: { convites: Convites; aoConvidar: (c: 
     },
     treinar
       ? { c: "volta", titulo: "Treinar a rede", texto: "o botão Treinar fica no bloco Backward pass" }
-      : { c: "volta", titulo: "Ver a culpa voltar", texto: "ligue o bloco Backward pass na Saída" },
+      : { c: "volta", titulo: "Ver o gradiente voltar", texto: "ligue o bloco Backward pass na Saída" },
     { c: "aqua", titulo: "Perguntar à Aqua", texto: aquaAberta ? "ela usa esta rede numa cor nova" : "ainda não dá: veja o aviso no botão do topo", desligado: !aquaAberta },
   ];
   return (

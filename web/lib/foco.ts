@@ -369,12 +369,12 @@ export function ondeEstamos(rodada: Rodada, mapa: MapaDaRede, volta: PassoVolta[
     return { coluna: c, no: p.neuronio, seta: { de: c - 1, para: c }, sentido: "ida", frase: `os números estão indo para ${artigo(nome(c))}` };
   }
   const p = volta[atual - daIda];
-  if (!p || p.tipo === "erro") return { coluna: ultima, no: null, seta: null, sentido: "volta", frase: "a culpa começa na Saída" };
-  if (p.tipo === "fim") return { coluna: 0, no: null, seta: null, sentido: "volta", frase: "a culpa chegou na Entrada: fim da volta" };
+  if (!p || p.tipo === "erro") return { coluna: ultima, no: null, seta: null, sentido: "volta", frase: "o gradiente começa na Saída" };
+  if (p.tipo === "fim") return { coluna: 0, no: null, seta: null, sentido: "volta", frase: "o gradiente chegou na Entrada: fim da volta" };
   if (p.tipo === "culpa-neuronio") {
     const c = mapa.coluna.get(p.neuronio) ?? ultima;
-    return { coluna: c, no: p.neuronio, seta: c < ultima ? { de: c + 1, para: c } : null, sentido: "volta", frase: `a culpa chegou ${c === ultima ? "na Saída" : `na ${nome(c)}`}` };
+    return { coluna: c, no: p.neuronio, seta: c < ultima ? { de: c + 1, para: c } : null, sentido: "volta", frase: `o gradiente chegou ${c === ultima ? "na Saída" : `na ${nome(c)}`}` };
   }
   const c = mapa.coluna.get(p.de) ?? 0;
-  return { coluna: c, no: p.de, seta: { de: c + 1, para: c }, sentido: "volta", frase: `a culpa está voltando ${c + 1 === ultima ? "da Saída" : `da ${nome(c + 1)}`}` };
+  return { coluna: c, no: p.de, seta: { de: c + 1, para: c }, sentido: "volta", frase: `o gradiente está voltando ${c + 1 === ultima ? "da Saída" : `da ${nome(c + 1)}`}` };
 }
