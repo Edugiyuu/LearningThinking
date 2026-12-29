@@ -324,7 +324,7 @@ function Durante({ treino, exemplos }: { treino: Treino; exemplos: number }) {
       <div className="treinar-explica">
         <b>O que está acontecendo</b>
         <p>
-          A cada repetição a rede vê as {exemplos} cores, mede o erro, volta a culpa e ajusta cada peso um pouco. Repare nas linhas mudando de cor e
+          A cada repetição a rede vê as {exemplos} cores, mede o erro, volta o gradiente e ajusta cada peso um pouco. Repare nas linhas mudando de cor e
           espessura.
         </p>
       </div>

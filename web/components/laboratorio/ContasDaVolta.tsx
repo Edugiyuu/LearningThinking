@@ -32,7 +32,7 @@ export default function ContasDaVolta({ rodada, passos, atual, modo }: { rodada:
 
   return (
     <div className="contas volta">
-      <div className="volta-trilha-rotulo">O caminho da culpa</div>
+      <div className="volta-trilha-rotulo">O caminho do gradiente</div>
       <div className="volta-trilha" role="list">
         {passos.slice(0, atual + 1).map((p, i) =>
           p.tipo === "fim" ? null : (
@@ -59,7 +59,7 @@ function Simbolo({ p }: { p: PassoVolta }) {
 
 function tituloDoPasso(p: PassoVolta, nomeNeuronio: (id: string) => string, nomeLinha: (l: LinhaDaVolta) => string) {
   if (p.tipo === "erro") return `Erro na Saída: ${formatar(p.erro)}`;
-  if (p.tipo === "culpa-neuronio") return p.apagado ? `${nomeNeuronio(p.neuronio)} passou 0: a culpa para aqui` : `Culpa em ${nomeNeuronio(p.neuronio)}: ${formatarCulpa(p.culpa)}`;
+  if (p.tipo === "culpa-neuronio") return p.apagado ? `${nomeNeuronio(p.neuronio)} passou 0: o gradiente para aqui` : `Gradiente em ${nomeNeuronio(p.neuronio)}: ${formatarCulpa(p.culpa)}`;
   if (p.tipo === "culpa-linha") return `${nomeLinha(p)}: ${EFEITO[p.sinal]} (${formatar(p.antes)} → ${formatar(p.salvo)})`;
   return "";
 }
@@ -109,7 +109,7 @@ function Cartao({
             </>,
           ]}
         />
-        <p className="volta-pe">Agora a culpa (o gradiente: quanto cada parte pesou no erro) volta pela rede, da Saída até a Entrada.</p>
+        <p className="volta-pe">Agora o gradiente (quanto cada parte pesou no erro) volta pela rede, da Saída até a Entrada.</p>
       </div>
     );
   }
@@ -122,7 +122,7 @@ function Cartao({
             <MarcaSinal sinal="=" />
             <b>{nomeNeuronio(p.neuronio)} passou 0</b>
           </div>
-          <p className="volta-cadeia">A culpa para aqui: as linhas dele ficam iguais.</p>
+          <p className="volta-cadeia">O gradiente para aqui: as linhas dele ficam iguais.</p>
         </div>
       );
     }
@@ -130,7 +130,7 @@ function Cartao({
       <div className="volta-cartao">
         <div className="volta-cartao-topo">
           <Simbolo p={p} />
-          <b>{p.final ? "Passa pela sigmoide" : `A culpa chega em ${nomeNeuronio(p.neuronio)}`}</b>
+          <b>{p.final ? "Passa pela sigmoide" : `O gradiente chega em ${nomeNeuronio(p.neuronio)}`}</b>
         </div>
         {p.final ? (
           <Cadeia
@@ -140,7 +140,7 @@ function Cartao({
               </>,
               <>× {formatar(p.inclinacao)}</>,
               <>
-                culpa <b>{formatarCulpa(p.culpa)}</b>
+                gradiente <b>{formatarCulpa(p.culpa)}</b>
               </>,
             ]}
           />
@@ -148,12 +148,12 @@ function Cartao({
           <Cadeia
             elos={[
               <>
-                culpa <b>{formatarCulpa(p.culpa)}</b>
+                gradiente <b>{formatarCulpa(p.culpa)}</b>
               </>,
             ]}
           />
         )}
-        <p className="volta-pe">{p.final ? "Perto de 0 ou de 1 a sigmoide é quase plana: a culpa encolhe." : "Vem das linhas que saem dele."}</p>
+        <p className="volta-pe">{p.final ? "Perto de 0 ou de 1 a sigmoide é quase plana: o gradiente encolhe." : "Vem das linhas que saem dele."}</p>
       </div>
     );
   }
@@ -170,7 +170,7 @@ function Cartao({
       <Cadeia
         elos={[
           <>
-            culpa <b>{p.sinal === "=" ? "0" : formatarCulpa(p.culpa)}</b>
+            gradiente <b>{p.sinal === "=" ? "0" : formatarCulpa(p.culpa)}</b>
           </>,
           p.sinal === "=" ? (
             <>não anda</>
@@ -184,7 +184,7 @@ function Cartao({
           </>,
         ]}
       />
-      <p className="volta-pe">o peso anda = taxa de aprendizado × culpa (gradiente)</p>
+      <p className="volta-pe">o peso anda = taxa de aprendizado × gradiente</p>
     </div>
   );
 }

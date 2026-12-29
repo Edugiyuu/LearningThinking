@@ -221,7 +221,7 @@ Desenhados no Figma:
 - **Home:** barra com logo e "Criar novo projeto"; herói "Veja a IA aprender." com uma rede neural clean (caminho aqua destacado); seções "Como funciona" (3 passos), "Explore" (Redes neurais disponível; Busca por significado e RAG em breve) e um CTA final.
 - **Novo projeto:** (1) tema: Redes neurais / Busca por significado / RAG; (2) como começar: **Básico pronto** (com miniatura da montagem) ou **Vazio**; campo "Nome do projeto"; botões Cancelar e Criar projeto. A escolha marcada tem borda aqua e ✓.
 - **Laboratório:** ver 4.3.
-- **Tutoriais** ([ADR-0022](adr/0022-tutoriais-com-a-aqua.md), proposta da IA): a lista é uma **trilha** de cards ligados por fios (como blocos), cada um com miniatura e a Aqua; o card da vez tem borda aqua. A **aula** tem barra com "← Tutoriais", título e progresso em segmentos; **palco** à esquerda (`--bg-subtle`, raio 24px) e texto à direita (476px) com a caixa "A conta" (branca) e "Onde a ideia quebra" (fundo `#FFF7E6`, título `#8A5A00`). O último passo é o **teste rápido**: opção certa com borda `#10B981` e fundo `#ECFDF5`, errada com borda `#E5484D`; acertar acende a lâmpada da Aqua.
+- **Tutoriais** ([ADR-0044](adr/0044-tutoriais-um-conceito-por-vez.md)): a lista tem três grupos de cartões de 236 × 218, com o fio só dentro do grupo; o cartão da vez tem borda aqua. Na aula, o palco (860 × 772, fundo `#F5F5F7`, canto 24) fica à esquerda; à direita, o título, uma frase e no máximo um quadro de apoio. Num passo animado, cada clique em Próximo mostra uma parte da cena; no fim aparece "Ver de novo".
 
 Propostas antigas da IA, ainda não desenhadas:
 - **Módulo:** herói com gradiente do acento, lista de aulas com duração e progresso.
@@ -257,8 +257,6 @@ Propostas antigas da IA, ainda não desenhadas:
 | Dormindo | Olhos fechados (traço horizontal) e "z z" em cinza | Cards "Em breve" (Busca por significado, RAG) |
 | Pulando | Contente, com pixels soltos dos lados | CTA final "Pronto para ver por dentro?" |
 | Saída da rede | Ligado por fio aqua ao último neurônio do herói, com o valor `0,97` em cima | Herói |
-| Separando cores (cena) | Aqua **normal**, **sem ícone na cabeça**. Um cartão azul sai da porta direita; à frente, dois cestos: um com cartões laranja `#FF8C00`, outro com azuis `#378ADD`. Grade 28 × 13 | Tutorial 01, passo 2 |
-| Acendendo (cena) | Aqua **normal**, **sem ícone na cabeça**. Um fio aqua sai da porta direita até uma lâmpada amarela `#FFD54A` acesa, com raios laranja. Grade 22 × 13 | Tutorial 01, passo 8 |
 | Observando | Aqua normal + **lupa** cinza `#6E6E73` com lente `#D6EEFB` e cabo marrom | Revisão: entradas |
 | Pesando | Aqua normal + **balança** (travessão cinza, pratos âmbar `#E9A800`) | Revisão: pesos |
 | Somando | Aqua normal + **Σ** em `#0E7C86` | Revisão: soma ponderada |
@@ -267,7 +265,7 @@ Propostas antigas da IA, ainda não desenhadas:
 
 **Reações (frame "Aqua · reações" no Figma, 2026-10-20).** Grade 10 × 12: o ícone ocupa as linhas 0–4, a linha 5 fica vazia e o corpo original começa na 6. São sete reações: observando, pesando, somando, decidindo, pensando, preocupada e confiante. Servem para a Aqua "fazer" cada parte da conta na revisão e para reagir no teste rápido (pensando → decidindo se acertou, preocupada se errou).
 
-**Fantasias de época (tutorial 01, passo 3 · história, 2026-10-20, pedido do autor).** Na linha do tempo, a Aqua aparece "vestida" de cada pesquisador, sem mudar o rosto (olhos iguais, sem boca): só cabelo, óculos e roupa por cima, na mesma grade de 4 px, 40 × 36 (12 px de cabelo acima do corpo). **1943 · McCulloch**: laterais grisalhas (`#C7C7CC`), topo careca e barba clara (`#E5E5EA`); **1943 · Pitts**: cabelo escuro repartido de lado (`#3B2A1E`); **1958 · Rosenblatt**: topete castanho (`#4A3424`) e óculos de armação grossa em cima (`#1D1D1F`); **1986 · retropropagação**: cabelo volumoso dos anos 80 (`#8A5A3B`) e suéter vinho (`#C2476B`) com listra amarela (`#F5C542`); **hoje**: a Aqua normal.
+**Fantasias de época (extra "A história", 2026-10-20, pedido do autor).** Na linha do tempo, a Aqua aparece "vestida" de cada pesquisador, sem mudar o rosto (olhos iguais, sem boca): só cabelo, óculos e roupa por cima, na mesma grade de 4 px, 40 × 36 (12 px de cabelo acima do corpo). **1943 · McCulloch**: laterais grisalhas (`#C7C7CC`), topo careca e barba clara (`#E5E5EA`); **1943 · Pitts**: cabelo escuro repartido de lado (`#3B2A1E`); **1958 · Rosenblatt**: topete castanho (`#4A3424`) e óculos de armação grossa em cima (`#1D1D1F`); **1986 · retropropagação**: cabelo volumoso dos anos 80 (`#8A5A3B`) e suéter vinho (`#C2476B`) com listra amarela (`#F5C542`); **hoje**: a Aqua normal.
 
 **Com o mascote do Claude.** No card **"Veja por dentro"**, o mascote em pixel do Claude aparece **de lado, digitando num notebook**, num painel claro, como os outros cards (o fundo escuro foi testado e o autor pediu claro), seguindo uma referência enviada pelo autor. Corpo terracota `#D97757` com o lado direito na sombra `#B9603F`, olhos `#111113`, um bracinho no teclado; a tela do notebook solta uma luz aqua. Da cabeça dele sai um **balão de pensamento com a Aqua dentro**: a IA "por dentro" está pensando no que o aluno montou. Ele aparece de novo no CTA final, ao lado da Aqua.
 
@@ -275,7 +273,7 @@ Propostas antigas da IA, ainda não desenhadas:
 
 > ⚠️ **Em aberto:** o mascote do Claude é da Anthropic. Usar como homenagem num projeto de estudo é diferente de usar num site público; antes de publicar, rever se ele fica, troca por um personagem próprio ou ganha um aviso.
 
-**Cenas do tutorial 01** (2026-10-21, [ADR-0023](adr/0023-sigmoide-em-passos-e-tutorial-01-com-o-lab.md)): a Aqua original (10 × 6) mais um objeto da tarefa do laboratório (cestos de cor, lâmpada), **sem ícone de emoção na cabeça** e pequenas (unidade 3), só nos passos em que ajudam a entender. Substituem a cena da cozinha (frigideira e panqueca), que saiu junto com o exemplo da panqueca. **Regra do autor: o rosto da Aqua não muda.** Ela não ganha boca nem sobrancelha; quando há emoção, ela vem de um **ícone acima da cabeça**, como nos jogos. Versões descartadas: sobrancelhas e olhos em arco (rosto poluído) e depois uma boca (o autor achou horrível).
+**Cenas do tutorial 01**: a Aqua com os cestos e com a lâmpada saíram com a [ADR-0044](adr/0044-tutoriais-um-conceito-por-vez.md). No fim do teste, a Aqua contente aparece embaixo de uma lâmpada acesa.
 
 **Poses de corpo inteiro** (2026-11-02, [ADR-0028](adr/0028-aba-da-aqua.md); revisão da regra acima, pedido do autor). Continua **sem boca e sem sobrancelha**, mas **os olhos passam a mudar com a reação**: ^ ^ (feliz), > < (comemorando), meio fechados (hmm), olhando para cima (pensando) ou para o lado, fechados (dormindo). Para caber olhos com forma, as poses usam o corpo na **grade de 16 × 10 pixels** (o dobro da original), com **um tamanho de pixel só** no desenho inteiro (nada de "mini pixel" de outro pincel). **Os bracinhos são as portas laterais (2 × 2 pixels)**: mudam de lugar, nunca esticam. Referência de estilo: o Clawd do Claude Code. Figma: frame "Mascote · versões", seção "Aqua · poses de corpo inteiro" (12 poses).
 

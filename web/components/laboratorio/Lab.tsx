@@ -716,7 +716,7 @@ function Laboratorio({ projeto }: { projeto: Projeto | null }) {
               {volta ? (
                 <>
                   <span>
-                    <i className="legenda-culpa" /> culpa voltando
+                    <i className="legenda-culpa" /> gradiente voltando
                   </span>
                   <span className="legenda-sinais">
                     <b className="sinal mais">+</b> mais forte <b className="sinal menos">−</b> mais fraca <b className="sinal igual">=</b> igual
@@ -787,7 +787,7 @@ const Paleta = memo(function Paleta({ aviso }: { aviso: string | null }) {
       {bloco("camada", "Camada", "Agrupa neurônios")}
       {bloco("neuronio", "Neurônio", "Solte numa camada")}
       {bloco("saida", "Saída", "A resposta da rede")}
-      {bloco("backward", "Backward pass", "Liga na Saída · a culpa volta")}
+      {bloco("backward", "Backward pass", "Liga na Saída · o gradiente volta")}
       {aviso && <p className="aviso">{aviso}</p>}
     </aside>
   );

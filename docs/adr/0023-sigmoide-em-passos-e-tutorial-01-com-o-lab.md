@@ -1,6 +1,7 @@
 # ADR-0023 · Sigmoide em passos e tutorial 01 com o exemplo do laboratório
 
 - **Status:** Aceita
+- **Trocada em parte** pela [ADR-0044](0044-tutoriais-um-conceito-por-vez.md): os tutoriais 01 e 03 (o laboratório continua igual)
 - **Data:** 2026-10-21
 - **Decisores:** Eduardo (autor), com propostas da IA
 

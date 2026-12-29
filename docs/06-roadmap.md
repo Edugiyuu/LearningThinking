@@ -18,8 +18,9 @@ Projeto real em [`web/`](../web) ([ADR-0019](adr/0019-projeto-real-home.md)):
 
 Tutoriais ([ADR-0022](adr/0022-tutoriais-com-a-aqua.md)):
 - [x] Telas no Figma: Tutoriais e a aula O neurônio (cérebro, cérebro × IA, fim com teste rápido)
-- [x] Em código: lista em trilha e 4 tutoriais (O neurônio, Os pesos, A sigmoide, Camadas e fios), com progresso no navegador
-- [ ] 05 · Como a rede aprende (depois do Treinar)
+- [x] Em código: lista em trilha e 4 tutoriais (O neurônio, Os pesos, A sigmoide, Camadas e fios), com progresso no navegador (trocados pelos 11 da linha de baixo)
+- [x] Em código: 11 tutoriais de um conceito cada, com cenas animadas ([ADR-0044](adr/0044-tutoriais-um-conceito-por-vez.md))
+- [ ] Desenho para celular dos tutoriais
 
 Próximos passos (a decidir com o autor):
 - [ ] Treinar (repetições, x100, saídas no fim)

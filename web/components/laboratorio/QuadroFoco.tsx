@@ -436,7 +436,7 @@ function LousaOndeEstamos({ mapa, onde, passo }: { mapa: MapaDaRede; onde: OndeE
     setZoom(
       naIda
         ? { passo, de, para: onde.coluna, titulo: "Próxima camada!", frase: `Os resultados da ${nomes[de]} viram as entradas da ${nomes[onde.coluna]}.`, fase: "sobe" }
-        : { passo, de, para: onde.coluna, titulo: "Camada anterior!", frase: `A culpa volta da ${nomes[de]} para a ${nomes[onde.coluna]}.`, fase: "sobe" },
+        : { passo, de, para: onde.coluna, titulo: "Camada anterior!", frase: `O gradiente volta da ${nomes[de]} para a ${nomes[onde.coluna]}.`, fase: "sobe" },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- o zoom recomeça a cada passo
   }, [passo]);
@@ -613,7 +613,7 @@ function Volta({
             { n: formatar(q.erro), nome: "erro", destaque: true },
           ]}
         />
-        <p className="foco-nota">Agora a culpa volta pela rede, da Saída até a Entrada.</p>
+        <p className="foco-nota">Agora o gradiente volta pela rede, da Saída até a Entrada.</p>
       </div>
     );
   }
@@ -623,20 +623,20 @@ function Volta({
       <div className="foco-centro">
         <h2 className="foco-titulo">Fim da volta</h2>
         <Cadeia elos={[{ n: formatar(q.erroAntes), nome: "erro antes" }, { op: "→" }, { n: formatar(q.erroDepois), nome: "erro depois", destaque: true }]} />
-        <p className="foco-nota">Cada peso andou um pouco contra a sua culpa. O resumo está no painel.</p>
+        <p className="foco-nota">Cada peso andou um pouco contra o seu gradiente. O resumo está no painel.</p>
       </div>
     );
   }
 
   const nome = nomeNeuronio(q.neuronio);
   const origemDaCulpa = (final: boolean, chegou: number, inclinacao: number, culpa: number, conta: boolean) => [
-    { n: final ? formatar(chegou) : culpaComSinal(chegou), nome: final ? "erro" : "culpa que chegou" },
+    { n: final ? formatar(chegou) : culpaComSinal(chegou), nome: final ? "erro" : "gradiente que chegou" },
     { op: "×" as const },
     { n: formatar(inclinacao), nome: final ? "inclinação da sigmoide" : "inclinação da ReLU" },
     { op: "=" as const },
     {
       n: culpaComSinal(culpa),
-      nome: final ? "culpa da Saída" : `culpa do ${nome}`,
+      nome: final ? "gradiente da Saída" : `gradiente do ${nome}`,
       destaque: true,
       conta:
         conta && final
@@ -646,7 +646,7 @@ function Volta({
                 b: formatar(inclinacao),
                 nomeA: "erro",
                 nomeB: "inclinação da sigmoide",
-                nomeResultado: "culpa da Saída",
+                nomeResultado: "gradiente da Saída",
                 casas: 3,
               })
           : undefined,
@@ -658,16 +658,16 @@ function Volta({
       return (
         <div className="foco-centro">
           <h2 className="foco-titulo">{nome} passou 0</h2>
-          <p className="foco-grande">A culpa para aqui: as linhas dele ficam iguais.</p>
-          <p className="foco-nota">Com a ReLU, quem passou 0 não mudou a resposta. Então não tem culpa.</p>
+          <p className="foco-grande">O gradiente para aqui: as linhas dele ficam iguais.</p>
+          <p className="foco-nota">Com a ReLU, quem passou 0 não mudou a resposta. Então o gradiente é 0.</p>
         </div>
       );
     }
     return (
       <div className="foco-centro">
-        <h2 className="foco-titulo">A culpa chega {q.final ? "na Saída" : `no ${nome}`}</h2>
+        <h2 className="foco-titulo">O gradiente chega {q.final ? "na Saída" : `no ${nome}`}</h2>
         <Cadeia elos={origemDaCulpa(q.final, q.chegou, q.inclinacao, q.culpa, true)} />
-        {q.final && <p className="foco-nota">Perto de 0 ou de 1 a sigmoide é quase plana: a culpa encolhe.</p>}
+        {q.final && <p className="foco-nota">Perto de 0 ou de 1 a sigmoide é quase plana: o gradiente encolhe.</p>}
       </div>
     );
   }
@@ -679,7 +679,7 @@ function Volta({
   return (
     <>
       <h2 className="foco-titulo">
-        A culpa volta: {nome} → {de}
+        O gradiente volta: {nome} → {de}
       </h2>
       <DiagramaVolta de={de} para={nome} passou={q.passou} peso={q.antes} final={q.final} resposta={q.resposta} objetivo={q.objetivo} />
       <Cadeia
@@ -693,16 +693,16 @@ function Volta({
           { op: "=" },
           {
             n: culpaComSinal(q.culpa),
-            nome: "culpa da linha",
+            nome: "gradiente da linha",
             destaque: true,
             conta: podeContar(culpaN)
               ? () =>
                   verConta({
                     a: culpaN.replace(/^\+/, ""),
                     b: formatar(q.passou),
-                    nomeA: q.final ? "culpa da Saída" : `culpa do ${nome}`,
+                    nomeA: q.final ? "gradiente da Saída" : `gradiente do ${nome}`,
                     nomeB: "o que passou",
-                    nomeResultado: "culpa da linha",
+                    nomeResultado: "gradiente da linha",
                     casas: 3,
                   })
               : undefined,
@@ -713,7 +713,7 @@ function Volta({
         <div className="foco-ese">
           <div className="foco-ese-topo">
             <span>E se o peso…</span>
-            <b>culpa {q.culpa > 0 ? "+ = subir piora" : "− = subir melhora"}</b>
+            <b>gradiente {q.culpa > 0 ? "+ = subir piora" : "− = subir melhora"}</b>
           </div>
           {(["sobe", "desce"] as const).map((lado) => {
             const l = q.eSe![lado];
@@ -734,7 +734,7 @@ function Volta({
           })}
         </div>
       ) : (
-        <p className="foco-nota">Culpa 0: o peso fica igual.</p>
+        <p className="foco-nota">Gradiente 0: o peso fica igual.</p>
       )}
     </>
   );
@@ -760,7 +760,7 @@ function DiagramaVolta({
 }) {
   const cor = peso < 0 ? "var(--erro)" : "var(--positivo)";
   return (
-    <svg className="foco-diagrama volta" viewBox="0 0 640 134" role="img" aria-label={`A culpa volta de ${para} para ${de}`}>
+    <svg className="foco-diagrama volta" viewBox="0 0 640 134" role="img" aria-label={`O gradiente volta de ${para} para ${de}`}>
       <line x1={132} y1={56} x2={508} y2={56} stroke={cor} strokeWidth={5} strokeLinecap="round" />
       <path d="M 146 56 l 14 -9 v 18 z" className="foco-seta" />
       <g transform="translate(310 82)">
@@ -896,7 +896,7 @@ function BolinhaDeCulpa() {
     <g ref={ref} aria-hidden>
       <circle r={10} className="foco-culpa" />
       <text y={-22} textAnchor="middle" className="foco-culpa-nome">
-        culpa
+        gradiente
       </text>
     </g>
   );

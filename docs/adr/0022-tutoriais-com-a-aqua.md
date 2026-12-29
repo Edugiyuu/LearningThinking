@@ -1,6 +1,7 @@
 # ADR-0022 · Tutoriais: trilha com a Aqua e aulas passo a passo
 
 - **Status:** Aceita (autor) para fazer a aba de tutoriais, visual e com a Aqua; o formato e os detalhes são *proposta da IA*, aguardando a revisão do autor
+- **Trocada em parte** pela [ADR-0044](0044-tutoriais-um-conceito-por-vez.md): a lista e o formato do passo
 - **Data:** 2026-10-20
 - **Decisores:** autor do projeto
 
